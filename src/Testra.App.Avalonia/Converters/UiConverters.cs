@@ -51,27 +51,34 @@ public sealed class MethodToBrushConverter : IValueConverter
 {
     public static readonly MethodToBrushConverter Instance = new();
 
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        new SolidColorBrush(MethodPalette.Solid(ToMethodName(value)));
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+
+    private static string ToMethodName(object? value) => value switch
+    {
+        HttpMethodType t => t.ToString(),
+        string s => s,
+        _ => string.Empty
+    };
+}
+
+/// <summary>Soft tinted background for a method pill.</summary>
+public sealed class MethodToSoftBrushConverter : IValueConverter
+{
+    public static readonly MethodToSoftBrushConverter Instance = new();
+
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        var method = value switch
+        var name = value switch
         {
             HttpMethodType t => t.ToString(),
             string s => s,
             _ => string.Empty
         };
-
-        var color = method.ToUpperInvariant() switch
-        {
-            "GET" => Color.Parse("#60A5FA"),
-            "POST" => Color.Parse("#34D399"),
-            "PUT" => Color.Parse("#FBBF24"),
-            "PATCH" => Color.Parse("#C4B5FD"),
-            "DELETE" => Color.Parse("#F87171"),
-            "HEAD" or "OPTIONS" => Color.Parse("#9AA8BF"),
-            _ => Color.Parse("#5C6B82")
-        };
-
-        return new SolidColorBrush(color);
+        return new SolidColorBrush(MethodPalette.Soft(name));
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
@@ -97,4 +104,29 @@ public sealed class StatusCodeToBrushConverter : IValueConverter
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
+}
+
+internal static class MethodPalette
+{
+    public static Color Solid(string? method) => method?.ToUpperInvariant() switch
+    {
+        "GET" => Color.Parse("#60A5FA"),
+        "POST" => Color.Parse("#34D399"),
+        "PUT" => Color.Parse("#FBBF24"),
+        "PATCH" => Color.Parse("#C4B5FD"),
+        "DELETE" => Color.Parse("#F87171"),
+        "HEAD" or "OPTIONS" => Color.Parse("#9AA8BF"),
+        _ => Color.Parse("#64748B")
+    };
+
+    public static Color Soft(string? method) => method?.ToUpperInvariant() switch
+    {
+        "GET" => Color.Parse("#2260A5FA"),
+        "POST" => Color.Parse("#2234D399"),
+        "PUT" => Color.Parse("#22FBBF24"),
+        "PATCH" => Color.Parse("#22C4B5FD"),
+        "DELETE" => Color.Parse("#22F87171"),
+        "HEAD" or "OPTIONS" => Color.Parse("#1F9AA8BF"),
+        _ => Color.Parse("#1F64748B")
+    };
 }

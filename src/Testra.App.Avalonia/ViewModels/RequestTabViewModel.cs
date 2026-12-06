@@ -68,6 +68,7 @@ public partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private string? _errorMessage;
     [ObservableProperty] private int _selectedEditorTab;
     [ObservableProperty] private int _selectedResponseTab;
+    [ObservableProperty] private bool _isActive;
 
     public string TabTitle => IsDirty ? $"{Name} *" : Name;
 

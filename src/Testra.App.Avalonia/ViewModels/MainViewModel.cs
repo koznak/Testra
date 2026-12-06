@@ -449,11 +449,25 @@ public partial class MainViewModel : ObservableObject
         await RefreshHistoryAsync();
     }
 
+    [RelayCommand]
+    private void ToggleHistory()
+    {
+        IsHistoryOpen = !IsHistoryOpen;
+    }
+
     partial void OnSelectedNodeChanged(TreeNodeViewModel? value)
     {
         if (value?.Kind == TreeNodeKind.Request)
         {
             _ = OpenRequestAsync(value.Id);
+        }
+    }
+
+    partial void OnSelectedTabChanged(RequestTabViewModel? value)
+    {
+        foreach (var tab in OpenTabs)
+        {
+            tab.IsActive = ReferenceEquals(tab, value);
         }
     }
 
@@ -551,3 +565,4 @@ public partial class MainViewModel : ObservableObject
         }
     }
 }
+

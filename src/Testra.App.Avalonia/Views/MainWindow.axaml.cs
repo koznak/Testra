@@ -35,7 +35,6 @@ public partial class MainWindow : Window
         if (ViewModel is null) return;
         ViewModel.IsHistoryOpen = !ViewModel.IsHistoryOpen;
     }
-
     private async void ManageEnvironments_Click(object? sender, RoutedEventArgs e)
     {
         if (ViewModel is null) return;
@@ -151,5 +150,24 @@ public partial class MainWindow : Window
         {
             await ViewModel!.ReopenHistoryCommand.ExecuteAsync(item);
         }
+    }
+
+    private async void CopyResponse_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.SelectedTab is null || string.IsNullOrEmpty(ViewModel.SelectedTab.ResponseBody))
+        {
+            return;
+        }
+
+        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (clipboard is null)
+        {
+            return;
+        }
+
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.CreateText(ViewModel.SelectedTab.ResponseBody));
+        await clipboard.SetDataAsync(data);
+        ViewModel.StatusMessage = "Response copied to clipboard";
     }
 }
