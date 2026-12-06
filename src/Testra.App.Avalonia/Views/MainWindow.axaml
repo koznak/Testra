@@ -299,7 +299,8 @@
                           Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveSelectedTabCommand}"
                           ToolTip.Tip="Save request (Ctrl+S)">
                     <StackPanel Orientation="Horizontal" Spacing="5">
-                      <ctl:Glyph Data="{DynamicResource IconSave}" Size="12" VerticalAlignment="Center" />
+                      <ctl:Glyph Data="{DynamicResource IconSave}" Size="14" Weight="1.25"
+                                 VerticalAlignment="Center" />
                       <TextBlock Text="Save" FontSize="11.5" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>

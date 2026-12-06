@@ -541,6 +541,14 @@
     <Setter Property="FontSize" Value="11.5" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="MinHeight" Value="30" />
+    <!--
+      The pill (the Border around this control) sets the width; the ComboBox has to fill it.
+      Left to its own measured width the control was narrower than the pill and sat against its
+      left edge, so the method name hugged the border while the chevron floated right - the
+      label looked off-centre even though it was centred inside the control.
+    -->
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
 
   <Style Selector="ComboBox.methodSelect /template/ Border#Background">
@@ -548,8 +556,23 @@
     <Setter Property="BorderThickness" Value="0" />
   </Style>
 
+  <!--
+    The content host must stretch rather than shrink to its text: a centred host is only as wide
+    as the label, which leaves the label parked at the control's left edge.
+  -->
   <Style Selector="ComboBox.methodSelect /template/ ContentControl#ContentPresenter">
-    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Margin" Value="0" />
+  </Style>
+
+  <!--
+    The dropdown host splits into a starred content column and a fixed 32px chevron column, so a
+    centred label was centred inside the left column only and sat roughly half the chevron column
+    left of the pill's middle. Spanning the content across both columns centres it on the pill
+    itself; the method names are short enough that they never reach the chevron.
+  -->
+  <Style Selector="ComboBox.methodSelect /template/ ContentControl#ContentPresenter">
+    <Setter Property="Grid.ColumnSpan" Value="2" />
   </Style>
 
   <!-- Keep a real chevron: the method pill must read as a control, not a label. -->
@@ -557,7 +580,7 @@
     <Setter Property="Width" Value="8" />
     <Setter Property="Height" Value="8" />
     <Setter Property="Opacity" Value="0.6" />
-    <Setter Property="Margin" Value="0,0,0,0" />
+    <Setter Property="Margin" Value="0,0,7,0" />
     <Setter Property="IsVisible" Value="True" />
   </Style>
 

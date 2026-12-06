@@ -20,7 +20,21 @@ public class Glyph : Control
         AvaloniaProperty.Register<Glyph, Geometry?>(nameof(Data));
 
     public static readonly StyledProperty<IBrush?> ForegroundProperty =
-        AvaloniaProperty.Register<Glyph, IBrush?>(nameof(Foreground));
+        AvaloniaProperty.Register<Glyph, IBrush?>(nameof(Foreground), inherits: true);
+
+    /// <summary>
+    /// Fallback stroke colour, used when no Foreground is inherited or set.
+    /// <para>
+    /// Glyph derives from Control rather than TemplatedControl, so it has no TextElement.Foreground
+    /// to inherit from: an icon placed inside a button inherited nothing, drew nothing, and yet
+    /// still reported its full size to the layout. That is why labels in icon buttons sat off
+    /// centre - the empty icon slot was still reserving width. Registering the property as
+    /// inheriting lets an explicit Foreground (or an ancestor's TextElement.Foreground) win, and
+    /// this default keeps an unset icon visible instead of silently blank.
+    /// </para>
+    /// </summary>
+    private static readonly IBrush FallbackForeground =
+        new SolidColorBrush(Color.FromRgb(0x9A, 0xA3, 0xB2));
 
     public static readonly StyledProperty<double> SizeProperty =
         AvaloniaProperty.Register<Glyph, double>(nameof(Size), 16d);
@@ -91,9 +105,8 @@ public class Glyph : Control
 
         // The geometry lives in a 24x24 box; pre-dividing the pen keeps the stroke at the
         // requested pixel weight once the transform is applied.
-        var pen = Foreground is { } brush
-            ? new Pen(brush, Weight / scale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round)
-            : null;
+        var stroke = Foreground ?? FallbackForeground;
+        var pen = new Pen(stroke, Weight / scale, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
 
         context.DrawGeometry(Fill, pen, geometry);
     }

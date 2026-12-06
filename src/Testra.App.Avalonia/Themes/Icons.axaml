@@ -11,7 +11,12 @@
   <StreamGeometry x:Key="IconStop">M8.5 8.5h7v7h-7z</StreamGeometry>
 
   <!-- Files and content -->
-  <StreamGeometry x:Key="IconSave">M6.5 4.5h8.2l3.3 3.3v11.7H6.5zM9.4 4.5v4.7h6V4.5M9.4 14.2h6.2</StreamGeometry>
+  <!--
+    Save is drawn as a downward arrow into a tray rather than a floppy disk. A floppy's inner
+    shutter and label are two features inside a 14px box, and at that size the strokes merge into
+    a solid block; the arrow form keeps a single clear silhouette at button sizes.
+  -->
+  <StreamGeometry x:Key="IconSave">M12 4.2v9.6M8.3 10.2 12 14l3.7-3.8M5.4 16.4v1.6h13.2v-1.6</StreamGeometry>
   <StreamGeometry x:Key="IconCopy">M9.2 9.2h9.3v10.3H9.2zM15.6 9.2V5.2H5.9v9.6h3.3</StreamGeometry>
   <StreamGeometry x:Key="IconImport">M12 4v10.4M8.2 10.9 12 14.7l3.8-3.8M5 17.5v1.8h14v-1.8</StreamGeometry>
   <StreamGeometry x:Key="IconExport">M12 14.8V4.4M8.2 8.2 12 4.4l3.8 3.8M5 17.5v1.8h14v-1.8</StreamGeometry>
