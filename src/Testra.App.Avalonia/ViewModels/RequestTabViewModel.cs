@@ -3,6 +3,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Testra.Application.Abstractions.Messaging;
+using Testra.Application.Common;
 using Testra.Application.DTOs;
 using Testra.Application.Features.Collections;
 using Testra.Application.Features.Requests;
@@ -62,6 +63,9 @@ public partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private bool _isSending;
     [ObservableProperty] private string _statusText = "Ready";
     [ObservableProperty] private string _responseBody = string.Empty;
+    [ObservableProperty] private string _responseBodyFull = string.Empty;
+    [ObservableProperty] private string _responseBodyNote = string.Empty;
+    [ObservableProperty] private bool _isResponseBodyPartial;
     [ObservableProperty] private string _responseHeadersText = string.Empty;
     [ObservableProperty] private string _responseMeta = string.Empty;
     [ObservableProperty] private int? _statusCode;
@@ -75,6 +79,18 @@ public partial class RequestTabViewModel : ObservableObject
     public string MethodDisplay => Method.ToString().ToUpperInvariant();
 
     public bool HasResponse => !string.IsNullOrWhiteSpace(ResponseBody) || StatusCode is not null || !string.IsNullOrWhiteSpace(ErrorMessage);
+
+    /// <summary>
+    /// True when the body is small enough to render as wrapped, pretty-printed text.
+    /// </summary>
+    public bool UseInlineBody => ResponseBody.Length <= InlineBodyLimit;
+
+    /// <summary>
+    /// True for large bodies, rendered unwrapped and without reformatting.
+    /// </summary>
+    public bool UseEditorBody => ResponseBody.Length > InlineBodyLimit;
+
+    public bool HasBodyNote => !string.IsNullOrEmpty(ResponseBodyNote);
 
     public bool IsBearerAuth => AuthType == AuthType.Bearer;
 
@@ -117,7 +133,14 @@ public partial class RequestTabViewModel : ObservableObject
         MarkDirtyIfNeeded();
     }
 
-    partial void OnResponseBodyChanged(string value) => OnPropertyChanged(nameof(HasResponse));
+    partial void OnResponseBodyChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasResponse));
+        OnPropertyChanged(nameof(UseInlineBody));
+        OnPropertyChanged(nameof(UseEditorBody));
+    }
+
+    partial void OnResponseBodyNoteChanged(string value) => OnPropertyChanged(nameof(HasBodyNote));
     partial void OnStatusCodeChanged(int? value) => OnPropertyChanged(nameof(HasResponse));
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasResponse));
     partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(TabTitle));
@@ -206,8 +229,16 @@ public partial class RequestTabViewModel : ObservableObject
             }
 
             var response = result.Value;
+
+            // Formatting and pretty-printing can be expensive for large payloads, so
+            // keep it off the UI thread; only the final small assignment runs on it.
+            var formatted = await Task.Run(() => ResponseBodyFormatter.Format(response.Body));
+
             StatusCode = response.StatusCode;
-            ResponseBody = PrettyPrintIfJson(response.Body);
+            ResponseBody = formatted.Text;
+            ResponseBodyFull = response.Body;
+            ResponseBodyNote = formatted.Note;
+            IsResponseBodyPartial = formatted.IsPartial;
             ResponseHeadersText = string.Join(Environment.NewLine,
                 response.Headers.Select(h => $"{h.Key}: {h.Value}"));
             ResponseMeta = response.Succeeded
@@ -330,6 +361,8 @@ public partial class RequestTabViewModel : ObservableObject
     private void ClearResponse()
     {
         ResponseBody = string.Empty;
+        ResponseBodyFull = string.Empty;
+        ResponseBodyNote = string.Empty;
         ResponseHeadersText = string.Empty;
         ResponseMeta = string.Empty;
         StatusCode = null;
@@ -344,29 +377,49 @@ public partial class RequestTabViewModel : ObservableObject
             return;
         }
 
+        // Fingerprinting allocates a string over the whole body, so it must never
+        // run per keystroke on a large document. Mark dirty optimistically and
+        // fall back to the exact comparison only for small editors.
+        if (BodyContent.Length > FingerprintBodyLimit)
+        {
+            IsDirty = true;
+            return;
+        }
+
         IsDirty = ComputeFingerprint() != _savedFingerprint;
     }
 
+    /// <summary>
+    /// Bodies above this size are not included verbatim in dirty-check fingerprints.
+    /// </summary>
+    private const int FingerprintBodyLimit = 64 * 1024;
+
     private string ComputeFingerprint() =>
-        $"{Name}|{Method}|{Url}|{BodyMode}|{BodyContent}|{AuthType}|{BearerToken}|{BasicUsername}|{BasicPassword}|{ApiKeyName}|{ApiKeyValue}|{ApiKeyLocation}|{string.Join(';', QueryParams.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}|{string.Join(';', Headers.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}";
+        $"{Name}|{Method}|{Url}|{BodyMode}|{BodyFingerprint()}|{AuthType}|{BearerToken}|{BasicUsername}|{BasicPassword}|{ApiKeyName}|{ApiKeyValue}|{ApiKeyLocation}|{string.Join(';', QueryParams.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}|{string.Join(';', Headers.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}";
 
-    private static string PrettyPrintIfJson(string body)
+    /// <summary>
+    /// Describes the body cheaply. For large bodies, only the length and the head
+    /// and tail are sampled: building a full-length string or hashing megabytes on
+    /// every keystroke would itself stall the UI thread.
+    /// </summary>
+    private string BodyFingerprint()
     {
-        if (string.IsNullOrWhiteSpace(body))
+        const int sample = 512;
+
+        if (BodyContent.Length <= FingerprintBodyLimit)
         {
-            return body;
+            return BodyContent;
         }
 
-        try
-        {
-            using var doc = JsonDocument.Parse(body);
-            return JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true });
-        }
-        catch
-        {
-            return body;
-        }
+        return $"len:{BodyContent.Length}|{BodyContent[..sample]}|{BodyContent[^sample..]}";
     }
+
+    /// <summary>
+    /// Body length (characters) below which the response is pretty-printed and
+    /// rendered with wrapping. Long wrapped text runs are expensive to lay out,
+    /// so anything larger is shown unwrapped and preview-capped instead.
+    /// </summary>
+    internal const int InlineBodyLimit = ResponseBodyFormatter.DefaultInlineLimit;
 
     private static string FormatSize(long bytes) => bytes switch
     {

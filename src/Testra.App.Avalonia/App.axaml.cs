@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Serilog;
 using Testra.App.Avalonia.Services;
 using Testra.App.Avalonia.ViewModels;
 using Testra.App.Avalonia.Views;
@@ -48,14 +50,6 @@ public partial class App : global::Avalonia.Application
 
         Services = _host.Services;
 
-        using (var scope = Services.CreateScope())
-        {
-            var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
-            await initializer.InitializeAsync();
-            var settings = await scope.ServiceProvider.GetRequiredService<IWorkspaceRepository>().GetSettingsAsync();
-            ThemeService.Apply(settings.Theme);
-        }
-
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var mainWindow = new MainWindow
@@ -64,8 +58,37 @@ public partial class App : global::Avalonia.Application
             };
             desktop.MainWindow = mainWindow;
             desktop.Exit += (_, _) => _host?.Dispose();
+
+            // Show the window immediately, then initialize the database and apply
+            // persisted settings in the background. Doing this inline kept the
+            // window invisible (and the UI thread busy) during startup.
+            desktop.Startup += async (_, _) => await InitializeStorageAsync();
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static async Task InitializeStorageAsync()
+    {
+        try
+        {
+            await Task.Run(async () =>
+            {
+                using var scope = Services.CreateScope();
+                var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
+                await initializer.InitializeAsync();
+
+                var settings = await scope.ServiceProvider
+                    .GetRequiredService<IWorkspaceRepository>()
+                    .GetSettingsAsync();
+
+                await Dispatcher.UIThread.InvokeAsync(() => ThemeService.Apply(settings.Theme));
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Storage initialization failed");
+            await Dispatcher.UIThread.InvokeAsync(() => ThemeService.Apply("Dark"));
+        }
     }
 }

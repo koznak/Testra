@@ -347,7 +347,7 @@
                           <ComboBox ItemsSource="{Binding BodyModes}" SelectedItem="{Binding BodyMode}" Width="180" />
                           <TextBox Text="{Binding BodyContent}"
                                    AcceptsReturn="True"
-                                   TextWrapping="Wrap"
+                                   TextWrapping="NoWrap"
                                    FontFamily="Cascadia Mono, Consolas, monospace"
                                    FontSize="12"
                                    MinHeight="190"
@@ -438,6 +438,13 @@
                                FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0"
                                TextTrimming="CharacterEllipsis" />
 
+                    <TextBlock Grid.Column="1" Text="{Binding ResponseBodyNote}"
+                               IsVisible="{Binding HasBodyNote}"
+                               Foreground="{DynamicResource TestraWarningBrush}"
+                               FontSize="11.5" VerticalAlignment="Center" Margin="12,0,0,0"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding ResponseBodyNote}" />
+
                     <Button Grid.Column="2" Classes="icon" IsVisible="{Binding HasResponse}"
                             ToolTip.Tip="Copy response" Click="CopyResponse_Click" Width="28" Height="28">
                       <TextBlock Text="⧉" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Center" />
@@ -445,21 +452,32 @@
                   </Grid>
 
                   <Panel Grid.Row="1">
+                    <!-- Small/typical responses: rich selectable text is fine. -->
                     <TabControl Classes="editorTabs" SelectedIndex="{Binding SelectedResponseTab}"
                                 IsVisible="{Binding HasResponse}">
                       <TabItem Header="Pretty">
                         <ScrollViewer>
-                          <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono" TextWrapping="Wrap" />
+                          <Panel>
+                            <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono"
+                                                 TextWrapping="Wrap"
+                                                 IsVisible="{Binding UseInlineBody}" />
+                            <!-- Large responses render unwrapped: wrapping a huge text run
+                                 forces a full layout pass on the UI thread. -->
+                            <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono"
+                                                 TextWrapping="NoWrap"
+                                                 IsVisible="{Binding UseEditorBody}" />
+                          </Panel>
                         </ScrollViewer>
                       </TabItem>
                       <TabItem Header="Raw">
                         <ScrollViewer>
-                          <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono" TextWrapping="Wrap" />
+                          <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono"
+                                               TextWrapping="NoWrap" />
                         </ScrollViewer>
                       </TabItem>
                       <TabItem Header="Headers">
                         <ScrollViewer>
-                          <SelectableTextBlock Text="{Binding ResponseHeadersText}" Classes="mono" />
+                          <SelectableTextBlock Text="{Binding ResponseHeadersText}" Classes="mono" TextWrapping="NoWrap" />
                         </ScrollViewer>
                       </TabItem>
                     </TabControl>

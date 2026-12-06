@@ -24,7 +24,7 @@ public sealed class HttpExecutionRequest
 
     public bool FollowRedirects { get; init; } = true;
 
-    public long MaxResponseBodyBytes { get; init; } = 10 * 1024 * 1024;
+    public long MaxResponseBodyBytes { get; init; } = 2 * 1024 * 1024;
 }
 
 public sealed class HttpExecutionResult

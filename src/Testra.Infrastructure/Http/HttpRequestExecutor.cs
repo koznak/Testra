@@ -12,6 +12,7 @@ namespace Testra.Infrastructure.Http;
 public sealed class HttpRequestExecutor(IHttpClientFactory httpClientFactory, ILogger<HttpRequestExecutor> logger)
     : IHttpRequestExecutor
 {
+    private const string TruncationNotice = "\n\n/* Response truncated by Testra max body size limit */";
     public async Task<HttpExecutionResult> ExecuteAsync(
         HttpExecutionRequest request,
         CancellationToken cancellationToken = default)
@@ -59,6 +60,10 @@ public sealed class HttpRequestExecutor(IHttpClientFactory httpClientFactory, IL
             long total = 0;
             var truncated = false;
 
+            // Reserve room for the truncation notice so the returned body never
+            // exceeds the configured limit.
+            var limit = Math.Max(0, request.MaxResponseBodyBytes - TruncationNotice.Length);
+
             while (true)
             {
                 var read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
@@ -67,9 +72,9 @@ public sealed class HttpRequestExecutor(IHttpClientFactory httpClientFactory, IL
                     break;
                 }
 
-                if (total + read > request.MaxResponseBodyBytes)
+                if (total + read > limit)
                 {
-                    var allowed = (int)Math.Max(0, request.MaxResponseBodyBytes - total);
+                    var allowed = (int)Math.Max(0, limit - total);
                     if (allowed > 0)
                     {
                         await memory.WriteAsync(buffer.AsMemory(0, allowed), cancellationToken);
@@ -85,10 +90,17 @@ public sealed class HttpRequestExecutor(IHttpClientFactory httpClientFactory, IL
             }
 
             stopwatch.Stop();
-            var bodyText = Encoding.UTF8.GetString(memory.ToArray());
+
+            // Decode only what was actually kept: copying a huge MemoryStream to an
+            // array and then to a string would double the peak memory for no benefit.
+            total = Math.Min(total, memory.Length);
+            var bodyText = total == 0
+                ? string.Empty
+                : Encoding.UTF8.GetString(memory.GetBuffer(), 0, (int)total);
+
             if (truncated)
             {
-                bodyText += "\n\n/* Response truncated by Testra max body size limit */";
+                bodyText += TruncationNotice;
             }
 
             return new HttpExecutionResult

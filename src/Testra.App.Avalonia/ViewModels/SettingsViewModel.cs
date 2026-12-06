@@ -20,7 +20,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _theme = "Dark";
     [ObservableProperty] private int _requestTimeoutSeconds = 30;
     [ObservableProperty] private bool _validateSsl = true;
-    [ObservableProperty] private long _maxResponseBodyBytes = 10 * 1024 * 1024;
+    [ObservableProperty] private long _maxResponseBodyBytes = 2 * 1024 * 1024;
     [ObservableProperty] private bool _followRedirects = true;
     [ObservableProperty] private string? _message;
 

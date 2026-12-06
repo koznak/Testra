@@ -154,7 +154,9 @@ public partial class MainWindow : Window
 
     private async void CopyResponse_Click(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel?.SelectedTab is null || string.IsNullOrEmpty(ViewModel.SelectedTab.ResponseBody))
+        if (ViewModel?.SelectedTab is null ||
+            (string.IsNullOrEmpty(ViewModel.SelectedTab.ResponseBody) &&
+             string.IsNullOrEmpty(ViewModel.SelectedTab.ResponseBodyFull)))
         {
             return;
         }
@@ -165,8 +167,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        var body = string.IsNullOrEmpty(ViewModel.SelectedTab.ResponseBodyFull)
+            ? ViewModel.SelectedTab.ResponseBody
+            : ViewModel.SelectedTab.ResponseBodyFull;
+
         var data = new DataTransfer();
-        data.Add(DataTransferItem.CreateText(ViewModel.SelectedTab.ResponseBody));
+        data.Add(DataTransferItem.CreateText(body));
         await clipboard.SetDataAsync(data);
         ViewModel.StatusMessage = "Response copied to clipboard";
     }

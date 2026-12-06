@@ -33,10 +33,23 @@ public sealed class HistoryRepository(TestraDbContext db) : IHistoryRepository
             .Where(h => ids.Contains(h.Id))
             .ToListAsync(cancellationToken);
 
+        // The list UI only needs metadata. Snapshots can be many megabytes each, so
+        // cap what is carried in memory; the full snapshot is loaded on demand when
+        // an entry is reopened.
+        foreach (var item in items.Where(i => i.RequestSnapshotJson.Length > SnapshotListLimit))
+        {
+            item.RequestSnapshotJson = string.Empty;
+        }
+
         return items
             .OrderByDescending(h => h.ExecutedAt)
             .ToList();
     }
+
+    /// <summary>
+    /// Snapshots larger than this are not returned with list queries.
+    /// </summary>
+    private const int SnapshotListLimit = 32_768;
 
     public async Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken = default)
     {
