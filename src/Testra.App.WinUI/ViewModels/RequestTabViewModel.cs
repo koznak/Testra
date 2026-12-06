@@ -71,6 +71,18 @@ public partial class RequestTabViewModel : ObservableObject
 
     public string TabTitle => IsDirty ? $"{Name} *" : Name;
 
+    public string MethodDisplay => Method.ToString().ToUpperInvariant();
+
+    public bool HasResponse => !string.IsNullOrWhiteSpace(ResponseBody) || StatusCode is not null || !string.IsNullOrWhiteSpace(ErrorMessage);
+
+    public bool IsBearerAuth => AuthType == AuthType.Bearer;
+
+    public bool IsBasicAuth => AuthType == AuthType.Basic;
+
+    public bool IsApiKeyAuth => AuthType == AuthType.ApiKey;
+
+    public bool IsNoAuth => AuthType == AuthType.None;
+
     public string StatusBrushKey => StatusCode switch
     {
         >= 200 and < 300 => "TestraSuccessBrush",
@@ -85,11 +97,28 @@ public partial class RequestTabViewModel : ObservableObject
         MarkDirtyIfNeeded();
     }
 
-    partial void OnMethodChanged(HttpMethodType value) => MarkDirtyIfNeeded();
+    partial void OnMethodChanged(HttpMethodType value)
+    {
+        OnPropertyChanged(nameof(MethodDisplay));
+        MarkDirtyIfNeeded();
+    }
+
     partial void OnUrlChanged(string value) => MarkDirtyIfNeeded();
     partial void OnBodyModeChanged(BodyMode value) => MarkDirtyIfNeeded();
     partial void OnBodyContentChanged(string value) => MarkDirtyIfNeeded();
-    partial void OnAuthTypeChanged(AuthType value) => MarkDirtyIfNeeded();
+
+    partial void OnAuthTypeChanged(AuthType value)
+    {
+        OnPropertyChanged(nameof(IsBearerAuth));
+        OnPropertyChanged(nameof(IsBasicAuth));
+        OnPropertyChanged(nameof(IsApiKeyAuth));
+        OnPropertyChanged(nameof(IsNoAuth));
+        MarkDirtyIfNeeded();
+    }
+
+    partial void OnResponseBodyChanged(string value) => OnPropertyChanged(nameof(HasResponse));
+    partial void OnStatusCodeChanged(int? value) => OnPropertyChanged(nameof(HasResponse));
+    partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasResponse));
     partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(TabTitle));
 
     public void LoadFromDetail(RequestDetailDto detail)
