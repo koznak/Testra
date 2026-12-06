@@ -334,4 +334,16 @@
     <Setter Property="AllowAutoHide" Value="False" />
   </Style>
 
+  <!-- ===== GridSplitters =====
+       GridSplitter sets its own SizeNorthSouth/SizeWestEast cursor on
+       pointer-enter, so it is not set here. A transparent background gives no
+       hint that the divider can be dragged, so tint it on hover/press. -->
+  <Style Selector="GridSplitter:pointerover">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentSoftBrush}" />
+  </Style>
+
+  <Style Selector="GridSplitter:pressed">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentDimBrush}" />
+  </Style>
+
 </Styles>

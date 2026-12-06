@@ -204,13 +204,14 @@
         </Border>
 
         <GridSplitter Grid.Column="1" Width="8" Background="Transparent"
-                      ResizeDirection="Columns" ShowsPreview="False" />
+                      ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                      ShowsPreview="False" />
 
         <!-- ===== Editor ===== -->
         <Border Grid.Column="2" Classes="surface">
           <Panel>
             <Border Background="{DynamicResource TestraPanelSheen}" IsHitTestVisible="False" CornerRadius="14" />
-            <Grid RowDefinitions="48,*,7,0.85*">
+            <Grid RowDefinitions="48,*,9,0.85*">
 
               <!-- Tab strip -->
               <Border Background="{DynamicResource TestraBgElevatedBrush}"
@@ -411,11 +412,17 @@
                 </StackPanel>
               </ScrollViewer>
 
-              <!-- Response splitter -->
-              <Panel Grid.Row="2" Background="Transparent">
-                <GridSplitter Height="7" Background="Transparent" ResizeDirection="Rows" />
-                <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource TestraBorderBrush}" Opacity="0.7" />
-              </Panel>
+              <!-- Response splitter. It must be a direct child of the editor grid:
+                   GridSplitter only resizes the immediate Grid (or ItemsPanel) it
+                   sits in, and a Panel wrapper made it a no-op. Grid.Row="2" is the
+                   9px separator row, and ResizeBehavior=PreviousAndNext splits the
+                   star-sized request row (*) against the response row (0.85*). -->
+              <GridSplitter Grid.Row="2" Height="9" Background="Transparent"
+                            ResizeDirection="Rows"
+                            ResizeBehavior="PreviousAndNext" />
+              <Border Grid.Row="2" Height="1" VerticalAlignment="Center"
+                      Background="{DynamicResource TestraBorderBrush}" Opacity="0.7"
+                      IsHitTestVisible="False" />
 
               <!-- Response -->
               <Border Grid.Row="3" Background="{DynamicResource TestraResponsePanelBrush}"
