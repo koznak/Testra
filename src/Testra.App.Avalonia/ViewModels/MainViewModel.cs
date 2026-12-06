@@ -413,13 +413,13 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        // One tab per history entry. Double tapping the same row repeatedly used to stack
-        // identical tabs; bringing the existing one forward is what a history list should do.
+        // One tab per history entry. Re-clicking the same row repeatedly used to stack identical
+        // tabs; bringing the existing one forward is what a history list should do. The drawer
+        // stays open so the list remains browsable after each pick.
         var existing = OpenTabs.FirstOrDefault(t => t.HistoryId == item.Id);
         if (existing is not null)
         {
             SelectedTab = existing;
-            IsHistoryOpen = false;
             return;
         }
 
@@ -472,7 +472,6 @@ public partial class MainViewModel : ObservableObject
             tab.HistoryId = item.Id;
             OpenTabs.Add(tab);
             SelectedTab = tab;
-            IsHistoryOpen = false;
         }
         catch
         {

@@ -160,7 +160,22 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void History_DoubleTapped(object? sender, TappedEventArgs e)
+    // The item template keeps a press handler on the card so re-clicking an already-selected
+    // row still reopens it; SelectionChanged alone stays silent in that case.
+    private async void HistoryRow_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ViewModel is null || sender is not Border { Tag: HistoryItemDto item }) return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+
+        await ViewModel.ReopenHistoryCommand.ExecuteAsync(item);
+    }
+
+    /// <summary>
+    /// A single click in the history drawer loads that entry straight into the request panel.
+    /// Waiting for a double click made the panel look unresponsive, since selecting a row was
+    /// otherwise a no-op.
+    /// </summary>
+    private async void History_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (sender is ListBox { SelectedItem: HistoryItemDto item })
         {

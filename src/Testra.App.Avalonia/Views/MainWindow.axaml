@@ -546,11 +546,12 @@
 
               <Panel Grid.Row="1">
                 <ListBox ItemsSource="{Binding HistoryItems}" Background="Transparent" Padding="8"
-                         DoubleTapped="History_DoubleTapped">
+                         SelectionChanged="History_SelectionChanged">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="dto:HistoryItemDto">
                       <Border Background="{DynamicResource TestraBgHoverBrush}" CornerRadius="9"
                               Padding="10,9" Margin="0,0,0,6"
+                              Tag="{Binding}" PointerPressed="HistoryRow_PointerPressed"
                               BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1">
                         <StackPanel Spacing="4">
                           <StackPanel Orientation="Horizontal" Spacing="7">
