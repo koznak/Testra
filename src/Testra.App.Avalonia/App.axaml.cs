@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Testra.App.Avalonia.Services;
 using Testra.App.Avalonia.ViewModels;
 using Testra.App.Avalonia.Views;
+using Testra.Application.Abstractions.Persistence;
 using Testra.Infrastructure;
 using Testra.Infrastructure.Persistence;
 using ApplicationLayer = Testra.Application.DependencyInjection;
@@ -44,6 +45,8 @@ public partial class App : global::Avalonia.Application
         {
             var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
             await initializer.InitializeAsync();
+            var settings = await scope.ServiceProvider.GetRequiredService<IWorkspaceRepository>().GetSettingsAsync();
+            ThemeService.Apply(settings.Theme);
         }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

@@ -65,11 +65,11 @@
   </Style>
 
   <Style Selector="Border.surface">
-    <Setter Property="Background" Value="#CC0B1220" />
+    <Setter Property="Background" Value="{DynamicResource TestraSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="14" />
-    <Setter Property="BoxShadow" Value="0 10 28 0 #66000000" />
+    <Setter Property="BoxShadow" Value="0 10 28 0 #33000000" />
     <Setter Property="ClipToBounds" Value="True" />
   </Style>
 

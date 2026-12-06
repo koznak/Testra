@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Testra.App.Avalonia.Services;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Features.Settings;
 
@@ -13,6 +14,8 @@ public partial class SettingsViewModel : ObservableObject
     {
         _mediator = mediator;
     }
+
+    public IReadOnlyList<string> AvailableThemes => ThemeService.AvailableThemes;
 
     [ObservableProperty] private string _theme = "Dark";
     [ObservableProperty] private int _requestTimeoutSeconds = 30;
@@ -30,16 +33,18 @@ public partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        Theme = result.Value.Theme;
+        Theme = NormalizeTheme(result.Value.Theme);
         RequestTimeoutSeconds = result.Value.RequestTimeoutSeconds;
         ValidateSsl = result.Value.ValidateSsl;
         MaxResponseBodyBytes = result.Value.MaxResponseBodyBytes;
         FollowRedirects = result.Value.FollowRedirects;
+        ThemeService.Apply(Theme);
     }
 
     [RelayCommand]
     private async Task SaveAsync()
     {
+        Theme = NormalizeTheme(Theme);
         var result = await _mediator.SendAsync(new SaveSettingsCommand(
             Theme,
             RequestTimeoutSeconds,
@@ -47,6 +52,19 @@ public partial class SettingsViewModel : ObservableObject
             MaxResponseBodyBytes,
             FollowRedirects));
 
-        Message = result.Succeeded ? "Settings saved" : result.Error;
+        if (result.Succeeded)
+        {
+            ThemeService.Apply(Theme);
+            Message = "Settings saved";
+        }
+        else
+        {
+            Message = result.Error;
+        }
     }
+
+    partial void OnThemeChanged(string value) => ThemeService.Apply(NormalizeTheme(value));
+
+    private static string NormalizeTheme(string? theme) =>
+        ThemeService.IsLight(theme) ? "Light" : "Dark";
 }

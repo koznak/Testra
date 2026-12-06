@@ -349,7 +349,7 @@
               <GridSplitter Grid.Row="2" Height="6" Background="Transparent" ResizeDirection="Rows" />
 
               <!-- Response -->
-              <Border Grid.Row="3" Background="#E60B1220"
+              <Border Grid.Row="3" Background="{DynamicResource TestraResponsePanelBrush}"
                       BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="16,12">
                 <Grid RowDefinitions="Auto,*" DataContext="{Binding SelectedTab}">
                   <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,10">
@@ -444,7 +444,7 @@
       </Grid>
 
       <!-- Status bar -->
-      <Border Grid.Row="2" Background="#99070B14" BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="16,0">
+      <Border Grid.Row="2" Background="{DynamicResource TestraStatusBarBrush}" BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="16,0">
         <Grid>
           <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
             <Border Width="7" Height="7" CornerRadius="4" Background="{DynamicResource TestraSuccessBrush}" />
