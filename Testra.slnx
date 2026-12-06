@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Testra.Domain/Testra.Domain.csproj" />
+    <Project Path="src/Testra.Application/Testra.Application.csproj" />
+    <Project Path="src/Testra.Infrastructure/Testra.Infrastructure.csproj" />
+    <Project Path="src/Testra.App.WinUI/Testra.App.WinUI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Testra.Domain.Tests/Testra.Domain.Tests.csproj" />
+    <Project Path="tests/Testra.Application.Tests/Testra.Application.Tests.csproj" />
+    <Project Path="tests/Testra.Infrastructure.Tests/Testra.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

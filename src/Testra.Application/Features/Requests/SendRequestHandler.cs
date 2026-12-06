@@ -1,0 +1,192 @@
+using System.Text.Json;
+using Testra.Application.Abstractions.Http;
+using Testra.Application.Abstractions.Messaging;
+using Testra.Application.Abstractions.Persistence;
+using Testra.Application.Abstractions.System;
+using Testra.Application.Common;
+using Testra.Application.DTOs;
+using Testra.Domain.Entities;
+using Testra.Domain.Enums;
+using Testra.Domain.Services;
+using Testra.Domain.ValueObjects;
+
+namespace Testra.Application.Features.Requests;
+
+public sealed record SendRequestCommand(
+    Guid WorkspaceId,
+    Guid? RequestId,
+    string RequestName,
+    Guid? CollectionId,
+    Guid? EnvironmentId,
+    HttpMethodType Method,
+    string Url,
+    IReadOnlyList<KeyValuePairItem> QueryParams,
+    IReadOnlyList<KeyValuePairItem> Headers,
+    RequestBody Body,
+    RequestAuth Auth) : IRequest<Result<SendRequestResultDto>>;
+
+public sealed class SendRequestHandler(
+    IHttpRequestExecutor executor,
+    IHistoryRepository history,
+    IEnvironmentRepository environments,
+    ICollectionRepository collections,
+    IWorkspaceRepository workspaces,
+    IClock clock,
+    VariableResolver variableResolver,
+    AuthApplicator authApplicator)
+    : IRequestHandler<SendRequestCommand, Result<SendRequestResultDto>>
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = false,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
+    };
+
+    public async Task<Result<SendRequestResultDto>> HandleAsync(
+        SendRequestCommand request,
+        CancellationToken cancellationToken = default)
+    {
+        var settings = await workspaces.GetSettingsAsync(cancellationToken);
+        var envVars = await LoadEnvironmentVariablesAsync(request.EnvironmentId, cancellationToken);
+        var collectionVars = await LoadCollectionVariablesAsync(request.CollectionId, cancellationToken);
+        var globals = await workspaces.GetGlobalVariablesAsync(request.WorkspaceId, cancellationToken);
+
+        var context = variableResolver.BuildContext(envVars, collectionVars, globals);
+
+        var resolvedUrl = variableResolver.Resolve(request.Url, context);
+        var query = CloneAndResolve(request.QueryParams, context);
+        var headers = CloneAndResolve(request.Headers, context);
+        var body = ResolveBody(request.Body, context);
+        var auth = ResolveAuth(request.Auth, context);
+
+        authApplicator.Apply(auth, headers, query);
+        resolvedUrl = AppendQueryString(resolvedUrl, query);
+
+        var execution = await executor.ExecuteAsync(new HttpExecutionRequest
+        {
+            Method = request.Method,
+            Url = resolvedUrl,
+            Headers = headers,
+            Body = body,
+            TimeoutSeconds = settings.RequestTimeoutSeconds,
+            ValidateSsl = settings.ValidateSsl,
+            FollowRedirects = settings.FollowRedirects,
+            MaxResponseBodyBytes = settings.MaxResponseBodyBytes
+        }, cancellationToken);
+
+        var snapshot = new
+        {
+            request.RequestName,
+            request.Method,
+            Url = request.Url,
+            QueryParams = request.QueryParams,
+            Headers = request.Headers,
+            request.Body,
+            request.Auth,
+            request.CollectionId,
+            request.EnvironmentId
+        };
+
+        var historyEntry = new HistoryEntry
+        {
+            WorkspaceId = request.WorkspaceId,
+            RequestId = request.RequestId,
+            RequestName = string.IsNullOrWhiteSpace(request.RequestName) ? resolvedUrl : request.RequestName,
+            Method = request.Method,
+            Url = resolvedUrl,
+            RequestSnapshotJson = JsonSerializer.Serialize(snapshot, JsonOptions),
+            StatusCode = execution.StatusCode,
+            StatusReason = execution.StatusReason,
+            DurationMs = execution.DurationMs,
+            ResponseSizeBytes = execution.SizeBytes,
+            ErrorMessage = execution.ErrorMessage,
+            ExecutedAt = clock.UtcNow
+        };
+
+        await history.AddAsync(historyEntry, cancellationToken);
+
+        return Result.Success(new SendRequestResultDto(
+            execution.Succeeded,
+            execution.StatusCode,
+            execution.StatusReason,
+            execution.Headers,
+            execution.Body,
+            execution.ContentType,
+            execution.DurationMs,
+            execution.SizeBytes,
+            execution.ErrorMessage,
+            execution.BodyTruncated,
+            historyEntry.Id));
+    }
+
+    private async Task<IReadOnlyList<Variable>> LoadEnvironmentVariablesAsync(
+        Guid? environmentId,
+        CancellationToken cancellationToken)
+    {
+        if (environmentId is null)
+        {
+            return [];
+        }
+
+        var env = await environments.GetByIdAsync(environmentId.Value, cancellationToken);
+        return env?.Variables ?? [];
+    }
+
+    private async Task<IReadOnlyList<Variable>> LoadCollectionVariablesAsync(
+        Guid? collectionId,
+        CancellationToken cancellationToken)
+    {
+        if (collectionId is null)
+        {
+            return [];
+        }
+
+        var collection = await collections.GetWithTreeAsync(collectionId.Value, cancellationToken);
+        return collection?.Variables ?? [];
+    }
+
+    private List<KeyValuePairItem> CloneAndResolve(
+        IEnumerable<KeyValuePairItem> items,
+        VariableResolutionContext context) =>
+        items.Select(item => new KeyValuePairItem
+        {
+            Id = item.Id,
+            Key = variableResolver.Resolve(item.Key, context),
+            Value = variableResolver.Resolve(item.Value, context),
+            Description = item.Description,
+            Enabled = item.Enabled
+        }).ToList();
+
+    private RequestBody ResolveBody(RequestBody body, VariableResolutionContext context) => new()
+    {
+        Mode = body.Mode,
+        ContentType = variableResolver.Resolve(body.ContentType, context),
+        RawContent = variableResolver.Resolve(body.RawContent, context),
+        FormUrlEncoded = CloneAndResolve(body.FormUrlEncoded, context)
+    };
+
+    private RequestAuth ResolveAuth(RequestAuth auth, VariableResolutionContext context) => new()
+    {
+        Type = auth.Type,
+        BearerToken = variableResolver.Resolve(auth.BearerToken, context),
+        BasicUsername = variableResolver.Resolve(auth.BasicUsername, context),
+        BasicPassword = variableResolver.Resolve(auth.BasicPassword, context),
+        ApiKeyName = variableResolver.Resolve(auth.ApiKeyName, context),
+        ApiKeyValue = variableResolver.Resolve(auth.ApiKeyValue, context),
+        ApiKeyLocation = auth.ApiKeyLocation
+    };
+
+    private static string AppendQueryString(string url, IEnumerable<KeyValuePairItem> queryParams)
+    {
+        var enabled = queryParams.Where(q => q.Enabled && !string.IsNullOrWhiteSpace(q.Key)).ToList();
+        if (enabled.Count == 0)
+        {
+            return url;
+        }
+
+        var separator = url.Contains('?', StringComparison.Ordinal) ? "&" : "?";
+        var query = string.Join("&", enabled.Select(q =>
+            $"{Uri.EscapeDataString(q.Key)}={Uri.EscapeDataString(q.Value ?? string.Empty)}"));
+        return $"{url}{separator}{query}";
+    }
+}

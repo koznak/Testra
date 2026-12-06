@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Color x:Key="TestraBgDeep">#FF0B1220</Color>
+    <Color x:Key="TestraBgPanel">#FF111A2B</Color>
+    <Color x:Key="TestraBgElevated">#FF172338</Color>
+    <Color x:Key="TestraBorder">#FF243249</Color>
+    <Color x:Key="TestraTextPrimary">#FFE8EEF8</Color>
+    <Color x:Key="TestraTextSecondary">#FF9AA8BF</Color>
+    <Color x:Key="TestraAccent">#FF2DD4BF</Color>
+    <Color x:Key="TestraAccentDim">#FF0F766E</Color>
+    <Color x:Key="TestraSuccess">#FF34D399</Color>
+    <Color x:Key="TestraWarning">#FFFBBF24</Color>
+    <Color x:Key="TestraDanger">#FFF87171</Color>
+    <Color x:Key="TestraMethodGet">#FF60A5FA</Color>
+    <Color x:Key="TestraMethodPost">#FF34D399</Color>
+    <Color x:Key="TestraMethodPut">#FFFBBF24</Color>
+    <Color x:Key="TestraMethodDelete">#FFF87171</Color>
+    <Color x:Key="TestraMethodPatch">#FFA78BFA</Color>
+
+    <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
+    <SolidColorBrush x:Key="TestraBgPanelBrush" Color="{StaticResource TestraBgPanel}" />
+    <SolidColorBrush x:Key="TestraBgElevatedBrush" Color="{StaticResource TestraBgElevated}" />
+    <SolidColorBrush x:Key="TestraBorderBrush" Color="{StaticResource TestraBorder}" />
+    <SolidColorBrush x:Key="TestraTextPrimaryBrush" Color="{StaticResource TestraTextPrimary}" />
+    <SolidColorBrush x:Key="TestraTextSecondaryBrush" Color="{StaticResource TestraTextSecondary}" />
+    <SolidColorBrush x:Key="TestraAccentBrush" Color="{StaticResource TestraAccent}" />
+    <SolidColorBrush x:Key="TestraAccentDimBrush" Color="{StaticResource TestraAccentDim}" />
+    <SolidColorBrush x:Key="TestraSuccessBrush" Color="{StaticResource TestraSuccess}" />
+    <SolidColorBrush x:Key="TestraWarningBrush" Color="{StaticResource TestraWarning}" />
+    <SolidColorBrush x:Key="TestraDangerBrush" Color="{StaticResource TestraDanger}" />
+</ResourceDictionary>

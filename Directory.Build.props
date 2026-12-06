@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+    <Company>Ablikim</Company>
+    <Product>Testra</Product>
+    <Authors>Ablikim</Authors>
+  </PropertyGroup>
+</Project>
