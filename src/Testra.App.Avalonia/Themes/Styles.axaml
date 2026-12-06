@@ -1,0 +1,205 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Style Selector="TextBlock.brand">
+    <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1.6" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.brandAccent">
+    <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif" />
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1.6" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1.2" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.body">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.emptyTitle">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TextBlock.emptyBody">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="MaxWidth" Value="280" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Opacity" Value="0.9" />
+  </Style>
+
+  <Style Selector="TextBlock.fieldLabel">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.8" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
+  </Style>
+
+  <Style Selector="Border.surface">
+    <Setter Property="Background" Value="#CC0B1220" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BoxShadow" Value="0 10 28 0 #66000000" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+
+  <Style Selector="Border.composer">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="8" />
+  </Style>
+
+  <Style Selector="Border.inset">
+    <Setter Property="Background" Value="#99080E18" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+
+  <Style Selector="Border.chip">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentDimBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,4" />
+  </Style>
+
+  <Style Selector="Border.tabChip">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="11,6" />
+    <Setter Property="Margin" Value="0,0,6,0" />
+  </Style>
+
+  <Style Selector="Border.tabChip:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
+  </Style>
+
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentButtonGradient}" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraAccentOnBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="18,8" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Opacity" Value="0.92" />
+  </Style>
+
+  <Style Selector="Button.ghost">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="14,7" />
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <Style Selector="Button.ghost:pointerover">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.toolbar">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+
+  <Style Selector="Button.toolbar:pointerover">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.icon">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="6" />
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+  </Style>
+
+  <Style Selector="Button.icon:pointerover">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.field">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <Style Selector="TextBox.field:focus">
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <Style Selector="TabControl.editorTabs">
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <Style Selector="TabControl.editorTabs TabItem">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+    <Setter Property="Padding" Value="12,8" />
+  </Style>
+
+  <Style Selector="TabControl.editorTabs TabItem:selected">
+    <Setter Property="Foreground" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+</Styles>

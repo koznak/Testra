@@ -1,14 +1,14 @@
 # Testra
 
-**A lightweight, Postman-like API client for Windows.**
+**A lightweight, Postman-like API client for Windows, macOS, and Linux.**
 
 Testra focuses on the everyday HTTP workflow—build a request, organize it in collections, switch environments, and inspect the response—without the weight of a full collaboration suite. Data stays on your machine in a local SQLite database.
 
 | | |
 |---|---|
-| **Platform** | Windows 10 (1809+) / Windows 11 · x64 |
-| **Stack** | .NET 10 · WinUI 3 · EF Core · SQLite |
-| **Architecture** | Clean Architecture (portable core for future Mac / Linux / web) |
+| **Platform** | Windows · macOS · Linux (Avalonia desktop) |
+| **Stack** | .NET 10 · Avalonia 12 · EF Core · SQLite |
+| **Architecture** | Clean Architecture (shared Domain / Application / Infrastructure) |
 
 ---
 
@@ -21,7 +21,7 @@ Testra focuses on the everyday HTTP workflow—build a request, organize it in c
 - **Response viewer** — pretty JSON, raw body, and response headers
 - **History** — recent requests for quick revisit
 - **Postman** — Collection v2.1 import and export
-- **Privacy-first** — local SQLite persistence; secrets protected with Windows DPAPI
+- **Privacy-first** — local SQLite persistence; secrets protected with DPAPI (Windows) or a local AES key (macOS / Linux)
 
 ### Not in v1
 
@@ -31,19 +31,19 @@ Scripts/tests, GraphQL, WebSockets, gRPC, mocks, API docs, and cloud sync are in
 
 ## Quick start
 
-**Requirements:** Windows 10 version 1809 or newer, [.NET 10 SDK](https://dotnet.microsoft.com/download), x64.
+**Requirements:** [.NET 10 SDK](https://dotnet.microsoft.com/download)
 
 ```powershell
 git clone https://github.com/koznak/Testra.git
 cd Testra
 dotnet restore
-dotnet build Testra.sln -c Debug -p:Platform=x64
-dotnet run --project src/Testra.App.WinUI/Testra.App.WinUI.csproj -c Debug -p:Platform=x64
+dotnet build Testra.sln -c Debug
+dotnet run --project src/Testra.App.Avalonia/Testra.App.Avalonia.csproj -c Debug
 ```
 
-Or open `Testra.sln` in Visual Studio 2022+ and press **F5** (platform: **x64**).
+Or open `Testra.sln` in your IDE and run the `Testra.App.Avalonia` project.
 
-The WinUI app runs **unpackaged** with a self-contained Windows App SDK for a simple local debug loop. See [docs/packaging.md](docs/packaging.md) for publish and MSIX notes.
+See [docs/packaging.md](docs/packaging.md) for self-contained publish per OS.
 
 ---
 
@@ -63,8 +63,8 @@ Unit and integration coverage includes Domain, Application, and Infrastructure, 
 src/
   Testra.Domain/          # Entities, value objects, variable & auth logic
   Testra.Application/     # Use cases, ports, DTOs
-  Testra.Infrastructure/  # SQLite, HttpClient, Postman, DPAPI
-  Testra.App.WinUI/       # WinUI 3 shell, ViewModels, theme
+  Testra.Infrastructure/  # SQLite, HttpClient, Postman, secrets
+  Testra.App.Avalonia/    # Cross-platform Avalonia UI
 tests/
   Testra.Domain.Tests/
   Testra.Application.Tests/
@@ -75,8 +75,6 @@ docs/
 ```
 
 Details: [docs/architecture.md](docs/architecture.md)
-
-Local database path: `%LocalAppData%\Testra\testra.db`
 
 ---
 
@@ -92,7 +90,7 @@ Local database path: `%LocalAppData%\Testra\testra.db`
 
 ## Roadmap (high level)
 
-1. Cross-platform shell (e.g. Avalonia) on the same Application layer  
+1. Polish macOS / Linux packaging and signing  
 2. Optional team sync behind an `IWorkspaceSync` port  
 3. Scripts, GraphQL, and broader protocol support after the HTTP core is solid  
 

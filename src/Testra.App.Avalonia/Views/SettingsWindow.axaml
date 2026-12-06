@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Testra.App.Avalonia.ViewModels"
+        x:Class="Testra.App.Avalonia.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Settings"
+        Width="440"
+        Height="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource TestraBgPanelBrush}"
+        CanResize="False">
+  <Border Padding="24" Classes="surface" Margin="12">
+    <StackPanel Spacing="14">
+      <TextBlock Text="SETTINGS" Classes="section" />
+      <StackPanel Spacing="6">
+        <TextBlock Text="THEME" Classes="fieldLabel" />
+        <TextBox Text="{Binding Theme}" Classes="field" />
+      </StackPanel>
+      <StackPanel Spacing="6">
+        <TextBlock Text="REQUEST TIMEOUT (SECONDS)" Classes="fieldLabel" />
+        <NumericUpDown Value="{Binding RequestTimeoutSeconds}" Minimum="1" Maximum="300" Width="160" HorizontalAlignment="Left" />
+      </StackPanel>
+      <CheckBox IsChecked="{Binding ValidateSsl}" Content="Validate SSL certificates" />
+      <CheckBox IsChecked="{Binding FollowRedirects}" Content="Follow redirects" />
+      <StackPanel Spacing="6">
+        <TextBlock Text="MAX RESPONSE BODY (BYTES)" Classes="fieldLabel" />
+        <NumericUpDown Value="{Binding MaxResponseBodyBytes}" Minimum="1024" Maximum="104857600" Increment="1024" />
+      </StackPanel>
+      <TextBlock Text="{Binding Message}" Classes="caption" Foreground="{DynamicResource TestraAccentBrush}" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+        <Button Content="Save" Classes="primary" Command="{Binding SaveCommand}" />
+        <Button Content="Close" Classes="ghost" Click="Close_Click" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

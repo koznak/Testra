@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Testra.App.Avalonia.ViewModels"
+        x:Class="Testra.App.Avalonia.Views.EnvironmentWindow"
+        x:DataType="vm:EnvironmentManagerViewModel"
+        Title="Environments"
+        Width="640"
+        Height="520"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource TestraBgPanelBrush}">
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="New" Classes="ghost" Command="{Binding CreateCommand}" />
+      <Button Content="Delete" Classes="ghost" Command="{Binding DeleteCommand}" />
+      <Button Content="Save" Classes="primary" Command="{Binding SaveCommand}" />
+      <Button Content="Close" Classes="ghost" Click="Close_Click" />
+    </StackPanel>
+
+    <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
+      <Border Classes="surface" Padding="8">
+        <ListBox ItemsSource="{Binding Environments}"
+                 SelectedItem="{Binding SelectedEnvironment}"
+                 DisplayMemberBinding="{Binding Name}" />
+      </Border>
+
+      <Border Grid.Column="1" Classes="surface" Padding="16">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+            <TextBlock Text="ENVIRONMENT" Classes="section" />
+            <TextBox Text="{Binding EnvironmentName}" Classes="field" PlaceholderText="Name" />
+            <TextBlock Text="{Binding Message}" Classes="caption" Foreground="{DynamicResource TestraAccentBrush}" />
+          </StackPanel>
+          <DockPanel>
+            <Button DockPanel.Dock="Bottom" Content="Add variable" Classes="ghost" Command="{Binding AddVariableCommand}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Variables}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:VariableRowViewModel">
+                    <Grid ColumnDefinitions="28,140,*,70" ColumnSpacing="8" Margin="0,0,0,8">
+                      <CheckBox IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" />
+                      <TextBox Grid.Column="1" Text="{Binding Key}" Classes="field" PlaceholderText="Key" />
+                      <TextBox Grid.Column="2" Text="{Binding Value}" Classes="field" PlaceholderText="Value" />
+                      <CheckBox Grid.Column="3" IsChecked="{Binding IsSecret}" Content="Secret" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

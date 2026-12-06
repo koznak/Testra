@@ -1,8 +1,0 @@
-{
-  "profiles": {
-    "Testra": {
-      "commandName": "Project",
-      "nativeDebugging": false
-    }
-  }
-}

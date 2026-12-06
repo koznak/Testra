@@ -1,0 +1,155 @@
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Testra.App.Avalonia.ViewModels;
+using Testra.Application.DTOs;
+
+namespace Testra.App.Avalonia.Views;
+
+public partial class MainWindow : Window
+{
+    public MainWindow()
+    {
+        InitializeComponent();
+        Opened += async (_, _) =>
+        {
+            if (ViewModel is { WorkspaceId: var id } && id == Guid.Empty)
+            {
+                await ViewModel.InitializeAsync();
+            }
+        };
+    }
+
+    private MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    private async void Environment_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (ViewModel is null) return;
+        await ViewModel.SelectedEnvironmentChangedCommand.ExecuteAsync(null);
+    }
+
+    private void ToggleHistory_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null) return;
+        ViewModel.IsHistoryOpen = !ViewModel.IsHistoryOpen;
+    }
+
+    private async void ManageEnvironments_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null) return;
+        var vm = App.Services.GetRequiredService<EnvironmentManagerViewModel>();
+        await vm.LoadAsync(ViewModel.WorkspaceId);
+        var dialog = new EnvironmentWindow { DataContext = vm };
+        await dialog.ShowDialog(this);
+        await ViewModel.RefreshEnvironmentsCommand.ExecuteAsync(null);
+    }
+
+    private async void Settings_Click(object? sender, RoutedEventArgs e)
+    {
+        var vm = App.Services.GetRequiredService<SettingsViewModel>();
+        await vm.LoadAsync();
+        var dialog = new SettingsWindow { DataContext = vm };
+        await dialog.ShowDialog(this);
+    }
+
+    private async void Import_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null) return;
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import Postman Collection",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("JSON") { Patterns = ["*.json"] },
+                FilePickerFileTypes.All
+            ]
+        });
+
+        if (files.Count == 0) return;
+        await using var stream = await files[0].OpenReadAsync();
+        using var reader = new StreamReader(stream);
+        var json = await reader.ReadToEndAsync();
+        await ViewModel.ImportCollectionCommand.ExecuteAsync(json);
+    }
+
+    private async void NewRequest_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null) return;
+        await ViewModel.CreateRequestCommand.ExecuteAsync(ViewModel.SelectedNode);
+    }
+
+    private void Tab_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Border { Tag: RequestTabViewModel tab } && ViewModel is not null)
+        {
+            ViewModel.SelectedTab = tab;
+        }
+    }
+
+    private void CloseTab_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: RequestTabViewModel tab })
+        {
+            ViewModel?.CloseTabCommand.Execute(tab);
+        }
+
+        e.Handled = true;
+    }
+
+    private async void TreeNewFolder_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: TreeNodeViewModel node })
+        {
+            await ViewModel!.CreateFolderCommand.ExecuteAsync(node);
+        }
+    }
+
+    private async void TreeNewRequest_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: TreeNodeViewModel node })
+        {
+            await ViewModel!.CreateRequestCommand.ExecuteAsync(node);
+        }
+    }
+
+    private async void TreeExport_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null || sender is not MenuItem { Tag: TreeNodeViewModel node }) return;
+        var collectionId = node.Kind == TreeNodeKind.Collection ? node.Id : node.CollectionId;
+        if (collectionId is null) return;
+
+        var json = await ViewModel.ExportCollectionJsonAsync(collectionId.Value);
+        if (json is null) return;
+
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export collection",
+            SuggestedFileName = $"{node.Name}.postman_collection.json",
+            FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }]
+        });
+
+        if (file is null) return;
+        await using var stream = await file.OpenWriteAsync();
+        await using var writer = new StreamWriter(stream);
+        await writer.WriteAsync(json);
+    }
+
+    private async void TreeDelete_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { Tag: TreeNodeViewModel node })
+        {
+            await ViewModel!.DeleteNodeCommand.ExecuteAsync(node);
+        }
+    }
+
+    private async void History_DoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is ListBox { SelectedItem: HistoryItemDto item })
+        {
+            await ViewModel!.ReopenHistoryCommand.ExecuteAsync(item);
+        }
+    }
+}

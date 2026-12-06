@@ -22,7 +22,7 @@ public static class DependencyInjection
     {
         services.AddSingleton<IAppDataPathProvider, AppDataPathProvider>();
         services.AddSingleton<IClock, SystemClock>();
-        services.AddSingleton<ISecretProtector, DpapiSecretProtector>();
+        services.AddSingleton<ISecretProtector, LocalSecretProtector>();
 
         services.AddDbContext<TestraDbContext>((sp, builder) =>
         {

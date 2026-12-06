@@ -1,0 +1,40 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Testra.Domain.Enums;
+
+namespace Testra.App.Avalonia.ViewModels;
+
+public enum TreeNodeKind
+{
+    Collection,
+    Folder,
+    Request
+}
+
+public partial class TreeNodeViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private Guid _id;
+
+    [ObservableProperty]
+    private Guid? _collectionId;
+
+    [ObservableProperty]
+    private Guid? _parentId;
+
+    [ObservableProperty]
+    private string _name = string.Empty;
+
+    [ObservableProperty]
+    private TreeNodeKind _kind;
+
+    [ObservableProperty]
+    private HttpMethodType? _method;
+
+    [ObservableProperty]
+    private bool _isExpanded = true;
+
+    public ObservableCollection<TreeNodeViewModel> Children { get; } = [];
+
+    public string MethodLabel => Method?.ToString().ToUpperInvariant() ?? string.Empty;
+}

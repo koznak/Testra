@@ -1,0 +1,462 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Testra.App.Avalonia.ViewModels"
+        xmlns:conv="using:Testra.App.Avalonia.Converters"
+        xmlns:dto="using:Testra.Application.DTOs"
+        x:Class="Testra.App.Avalonia.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Testra — API Client"
+        Width="1440"
+        Height="900"
+        MinWidth="1100"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource TestraBgDeepBrush}">
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+Enter" Command="{Binding SendSelectedTabCommand}" />
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveSelectedTabCommand}" />
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding OpenScratchTabCommand}" />
+  </Window.KeyBindings>
+
+  <Window.Resources>
+    <conv:InverseBoolConverter x:Key="InverseBool" />
+    <conv:NullToBoolConverter x:Key="NullToBool" />
+    <conv:MethodToBrushConverter x:Key="MethodBrush" />
+    <conv:StatusCodeToBrushConverter x:Key="StatusBrush" />
+  </Window.Resources>
+
+  <Panel>
+    <!-- Ambient washes -->
+    <Ellipse Width="560" Height="560" HorizontalAlignment="Left" VerticalAlignment="Top"
+             Margin="-200,-240,0,0" Opacity="0.16" IsHitTestVisible="False">
+      <Ellipse.Fill>
+        <RadialGradientBrush>
+          <GradientStop Color="#2DD4BF" Offset="0" />
+          <GradientStop Color="#002DD4BF" Offset="1" />
+        </RadialGradientBrush>
+      </Ellipse.Fill>
+    </Ellipse>
+    <Ellipse Width="480" Height="480" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+             Margin="0,0,-160,-180" Opacity="0.12" IsHitTestVisible="False">
+      <Ellipse.Fill>
+        <RadialGradientBrush>
+          <GradientStop Color="#60A5FA" Offset="0" />
+          <GradientStop Color="#0060A5FA" Offset="1" />
+        </RadialGradientBrush>
+      </Ellipse.Fill>
+    </Ellipse>
+
+    <Grid RowDefinitions="56,*,30" Background="{DynamicResource TestraShellGradient}">
+
+      <!-- Title bar -->
+      <Border Grid.Row="0" Background="{DynamicResource TestraTitleBarGradient}"
+              BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="18,0,14,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+            <Panel Width="30" Height="30">
+              <Border CornerRadius="9" Background="{DynamicResource TestraAccentSoftBrush}"
+                      BorderBrush="{DynamicResource TestraAccentDimBrush}" BorderThickness="1" />
+              <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource TestraAccentBrush}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Panel>
+            <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
+              <TextBlock Text="TES" Classes="brand" VerticalAlignment="Center" />
+              <TextBlock Text="TRA" Classes="brandAccent" VerticalAlignment="Center" />
+            </StackPanel>
+            <Border Height="14" Width="1" Background="{DynamicResource TestraBorderStrongBrush}" Margin="6,0" Opacity="0.85" />
+            <TextBlock Text="API Client" Classes="caption" VerticalAlignment="Center" Opacity="0.75" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Border Classes="composer" Padding="10,4" MinWidth="270">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="ENV" Classes="section" VerticalAlignment="Center" />
+                <ComboBox Width="160" BorderThickness="0" Background="Transparent"
+                          ItemsSource="{Binding Environments}"
+                          SelectedItem="{Binding SelectedEnvironment}"
+                          PlaceholderText="No environment"
+                          SelectionChanged="Environment_SelectionChanged">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="dto:EnvironmentDto">
+                      <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Content="Manage" Classes="toolbar" Click="ManageEnvironments_Click" />
+              </StackPanel>
+            </Border>
+            <Button Content="History" Classes="toolbar" Click="ToggleHistory_Click" />
+            <Button Content="Import" Classes="toolbar" Click="Import_Click" />
+            <Button Content="Settings" Classes="toolbar" Click="Settings_Click" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Workspace -->
+      <Grid Grid.Row="1" ColumnDefinitions="300,6,*,Auto" Margin="12,12,12,8">
+
+        <!-- Collections -->
+        <Border Classes="surface">
+          <Panel>
+            <Border Background="{DynamicResource TestraPanelSheen}" IsHitTestVisible="False" CornerRadius="14" />
+            <Grid RowDefinitions="48,*">
+              <Border BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="14,0">
+                <Grid>
+                  <TextBlock Text="COLLECTIONS" Classes="section" VerticalAlignment="Center" />
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4" VerticalAlignment="Center">
+                    <Button Content="＋" Classes="icon" ToolTip.Tip="New collection" Command="{Binding CreateCollectionCommand}" FontSize="16" />
+                    <Button Content="⌘" Classes="icon" ToolTip.Tip="New request" Click="NewRequest_Click" FontSize="13" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <Panel Grid.Row="1">
+                <TreeView ItemsSource="{Binding CollectionTree}"
+                          SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
+                          IsVisible="{Binding HasCollections}"
+                          Padding="8"
+                          Background="Transparent">
+                  <TreeView.ItemTemplate>
+                    <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:TreeNodeViewModel">
+                      <Border Padding="4,3" CornerRadius="6" Background="Transparent">
+                        <Border.ContextMenu>
+                          <ContextMenu>
+                            <MenuItem Header="New Folder" Click="TreeNewFolder_Click" Tag="{Binding}" />
+                            <MenuItem Header="New Request" Click="TreeNewRequest_Click" Tag="{Binding}" />
+                            <MenuItem Header="Export" Click="TreeExport_Click" Tag="{Binding}" />
+                            <Separator />
+                            <MenuItem Header="Delete" Click="TreeDelete_Click" Tag="{Binding}" />
+                          </ContextMenu>
+                        </Border.ContextMenu>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock Text="{Binding MethodLabel}"
+                                     FontFamily="Cascadia Mono, Consolas, monospace"
+                                     FontSize="10"
+                                     FontWeight="Bold"
+                                     Width="42"
+                                     Foreground="{Binding Method, Converter={StaticResource MethodBrush}}"
+                                     VerticalAlignment="Center" />
+                          <TextBlock Text="{Binding Name}" Classes="body" FontSize="13" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Border>
+                    </TreeDataTemplate>
+                  </TreeView.ItemTemplate>
+                </TreeView>
+
+                <StackPanel VerticalAlignment="Center" Spacing="12" Margin="28"
+                            IsVisible="{Binding HasCollections, Converter={StaticResource InverseBool}}">
+                  <Panel Width="68" Height="68" HorizontalAlignment="Center">
+                    <Border CornerRadius="18" Background="{DynamicResource TestraAccentSoftBrush}"
+                            BorderBrush="{DynamicResource TestraAccentDimBrush}" BorderThickness="1" />
+                    <Border Width="28" Height="28" CornerRadius="8" BorderThickness="1.5"
+                            BorderBrush="{DynamicResource TestraAccentBrush}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.9" />
+                    <Border Width="14" Height="14" CornerRadius="4" Background="{DynamicResource TestraAccentBrush}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,10,0,0" Opacity="0.55" />
+                  </Panel>
+                  <TextBlock Text="Start a workspace" Classes="emptyTitle" />
+                  <TextBlock Text="Collections keep requests organized. Create one, or import Postman Collection v2.1 JSON."
+                             Classes="emptyBody" />
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,8,0,0">
+                    <Button Content="New collection" Classes="primary" Command="{Binding CreateCollectionCommand}" />
+                    <Button Content="Import JSON" Classes="ghost" Click="Import_Click" />
+                  </StackPanel>
+                </StackPanel>
+              </Panel>
+            </Grid>
+          </Panel>
+        </Border>
+
+        <GridSplitter Grid.Column="1" Width="6" Background="Transparent"
+                      ResizeDirection="Columns" ShowsPreview="False" />
+
+        <!-- Editor -->
+        <Border Grid.Column="2" Classes="surface">
+          <Panel>
+            <Border Background="{DynamicResource TestraPanelSheen}" IsHitTestVisible="False" CornerRadius="14" />
+            <Grid RowDefinitions="46,*,6,0.9*">
+
+              <!-- Tabs -->
+              <Border Background="{DynamicResource TestraBgElevatedBrush}"
+                      BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="10,0,8,0">
+                <Grid ColumnDefinitions="*,Auto">
+                  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding OpenTabs}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RequestTabViewModel">
+                          <Border Classes="tabChip" Cursor="Hand" PointerPressed="Tab_PointerPressed" Tag="{Binding}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                              <TextBlock Text="{Binding MethodDisplay}"
+                                         FontFamily="Cascadia Mono, Consolas, monospace"
+                                         FontSize="10" FontWeight="Bold"
+                                         Foreground="{Binding Method, Converter={StaticResource MethodBrush}}"
+                                         VerticalAlignment="Center" />
+                              <TextBlock Text="{Binding TabTitle}" Classes="body" FontSize="12" VerticalAlignment="Center" />
+                              <Button Content="✕" Classes="icon" Width="22" Height="22" FontSize="10"
+                                      Click="CloseTab_Click" Tag="{Binding}" Padding="0" />
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <Button Grid.Column="1" Content="＋" Classes="icon" Command="{Binding OpenScratchTabCommand}" ToolTip.Tip="New tab" />
+                </Grid>
+              </Border>
+
+              <!-- Request body -->
+              <ScrollViewer Grid.Row="1" Padding="16" Background="Transparent">
+                <StackPanel Spacing="14" DataContext="{Binding SelectedTab}">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Text="{Binding Name}"
+                             PlaceholderText="Request name"
+                             FontSize="15"
+                             FontWeight="SemiBold"
+                             BorderThickness="0"
+                             Background="Transparent"
+                             MaxWidth="420"
+                             HorizontalAlignment="Left" />
+                    <TextBlock Grid.Column="1" Text="{Binding StatusText}" Classes="caption"
+                               VerticalAlignment="Center" Opacity="0.8" />
+                  </Grid>
+
+                  <Border Classes="composer">
+                    <Grid ColumnDefinitions="120,*,Auto,Auto,Auto" ColumnSpacing="8">
+                      <ComboBox ItemsSource="{Binding Methods}"
+                                SelectedItem="{Binding Method}"
+                                FontWeight="SemiBold"
+                                MinHeight="38"
+                                Background="{DynamicResource TestraBgHoverBrush}"
+                                CornerRadius="9"
+                                BorderThickness="0" />
+                      <TextBox Grid.Column="1"
+                               Text="{Binding Url}"
+                               PlaceholderText="https://api.example.com/{{path}}"
+                               FontFamily="Cascadia Mono, Consolas, monospace"
+                               FontSize="13"
+                               BorderThickness="0"
+                               Background="Transparent"
+                               MinHeight="38"
+                               VerticalContentAlignment="Center" />
+                      <Button Grid.Column="2" Content="Send" Classes="primary"
+                              Command="{Binding SendCommand}" Margin="2,0,0,0" />
+                      <Button Grid.Column="3" Content="Stop" Classes="ghost"
+                              Command="{Binding CancelSendCommand}" Margin="4,0,0,0" />
+                      <Button Grid.Column="4" Content="Save" Classes="ghost"
+                              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveSelectedTabCommand}"
+                              Margin="4,0,2,0" />
+                    </Grid>
+                  </Border>
+
+                  <Border Classes="inset" Padding="8,4,8,10">
+                    <TabControl Classes="editorTabs" SelectedIndex="{Binding SelectedEditorTab}">
+                      <TabItem Header="Params">
+                        <ItemsControl ItemsSource="{Binding QueryParams}" Margin="4">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:KeyValueRowViewModel">
+                              <Grid ColumnDefinitions="36,200,*" ColumnSpacing="8" Margin="0,4">
+                                <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding Key}" Classes="field" PlaceholderText="page" />
+                                <TextBox Grid.Column="2" Text="{Binding Value}" Classes="field" PlaceholderText="1" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </TabItem>
+                      <TabItem Header="Headers">
+                        <ItemsControl ItemsSource="{Binding Headers}" Margin="4">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:KeyValueRowViewModel">
+                              <Grid ColumnDefinitions="36,200,*" ColumnSpacing="8" Margin="0,4">
+                                <CheckBox IsChecked="{Binding Enabled}" VerticalAlignment="Center" />
+                                <TextBox Grid.Column="1" Text="{Binding Key}" Classes="field" PlaceholderText="Content-Type" />
+                                <TextBox Grid.Column="2" Text="{Binding Value}" Classes="field" PlaceholderText="application/json" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </TabItem>
+                      <TabItem Header="Body">
+                        <StackPanel Spacing="10" Margin="8">
+                          <ComboBox ItemsSource="{Binding BodyModes}" SelectedItem="{Binding BodyMode}" Width="180" />
+                          <TextBox Text="{Binding BodyContent}"
+                                   AcceptsReturn="True"
+                                   TextWrapping="Wrap"
+                                   FontFamily="Cascadia Mono, Consolas, monospace"
+                                   FontSize="12"
+                                   MinHeight="180"
+                                   Classes="field"
+                                   PlaceholderText="Request body" />
+                        </StackPanel>
+                      </TabItem>
+                      <TabItem Header="Auth">
+                        <StackPanel Spacing="14" MaxWidth="560" HorizontalAlignment="Left" Margin="12,10">
+                          <StackPanel Spacing="6">
+                            <TextBlock Text="AUTH TYPE" Classes="section" />
+                            <ComboBox ItemsSource="{Binding AuthTypes}" SelectedItem="{Binding AuthType}" Width="240" />
+                          </StackPanel>
+
+                          <Border IsVisible="{Binding IsNoAuth}" Background="{DynamicResource TestraBgHoverBrush}"
+                                  CornerRadius="10" Padding="14">
+                            <TextBlock Text="No authentication will be applied to this request." Classes="caption" />
+                          </Border>
+
+                          <StackPanel Spacing="8" IsVisible="{Binding IsBearerAuth}">
+                            <TextBlock Text="BEARER TOKEN" Classes="fieldLabel" />
+                            <TextBox Text="{Binding BearerToken}" Classes="field"
+                                     PlaceholderText="eyJhbGciOiJIUzI1NiIs…"
+                                     FontFamily="Cascadia Mono, Consolas, monospace" />
+                          </StackPanel>
+
+                          <StackPanel Spacing="10" IsVisible="{Binding IsBasicAuth}">
+                            <StackPanel Spacing="6">
+                              <TextBlock Text="USERNAME" Classes="fieldLabel" />
+                              <TextBox Text="{Binding BasicUsername}" Classes="field" />
+                            </StackPanel>
+                            <StackPanel Spacing="6">
+                              <TextBlock Text="PASSWORD" Classes="fieldLabel" />
+                              <TextBox Text="{Binding BasicPassword}" Classes="field" />
+                            </StackPanel>
+                          </StackPanel>
+
+                          <StackPanel Spacing="10" IsVisible="{Binding IsApiKeyAuth}">
+                            <StackPanel Spacing="6">
+                              <TextBlock Text="KEY" Classes="fieldLabel" />
+                              <TextBox Text="{Binding ApiKeyName}" Classes="field" PlaceholderText="X-Api-Key" />
+                            </StackPanel>
+                            <StackPanel Spacing="6">
+                              <TextBlock Text="VALUE" Classes="fieldLabel" />
+                              <TextBox Text="{Binding ApiKeyValue}" Classes="field" />
+                            </StackPanel>
+                            <StackPanel Spacing="6">
+                              <TextBlock Text="ADD TO" Classes="fieldLabel" />
+                              <ComboBox ItemsSource="{Binding ApiKeyLocations}" SelectedItem="{Binding ApiKeyLocation}" Width="220" />
+                            </StackPanel>
+                          </StackPanel>
+                        </StackPanel>
+                      </TabItem>
+                    </TabControl>
+                  </Border>
+                </StackPanel>
+              </ScrollViewer>
+
+              <GridSplitter Grid.Row="2" Height="6" Background="Transparent" ResizeDirection="Rows" />
+
+              <!-- Response -->
+              <Border Grid.Row="3" Background="#E60B1220"
+                      BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="16,12">
+                <Grid RowDefinitions="Auto,*" DataContext="{Binding SelectedTab}">
+                  <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,10">
+                    <TextBlock Text="RESPONSE" Classes="section" VerticalAlignment="Center" />
+                    <Border Classes="chip" IsVisible="{Binding ResponseMeta, Converter={StaticResource NullToBool}}">
+                      <TextBlock Text="{Binding ResponseMeta}" FontFamily="Cascadia Mono, Consolas, monospace"
+                                 FontSize="11" Foreground="{DynamicResource TestraAccentBrush}" />
+                    </Border>
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource TestraDangerBrush}"
+                               FontSize="12" VerticalAlignment="Center" />
+                  </StackPanel>
+
+                  <Panel Grid.Row="1">
+                    <TabControl Classes="editorTabs" SelectedIndex="{Binding SelectedResponseTab}"
+                                IsVisible="{Binding HasResponse}">
+                      <TabItem Header="Pretty">
+                        <ScrollViewer>
+                          <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono" TextWrapping="Wrap" />
+                        </ScrollViewer>
+                      </TabItem>
+                      <TabItem Header="Raw">
+                        <ScrollViewer>
+                          <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono" TextWrapping="Wrap" />
+                        </ScrollViewer>
+                      </TabItem>
+                      <TabItem Header="Headers">
+                        <ScrollViewer>
+                          <SelectableTextBlock Text="{Binding ResponseHeadersText}" Classes="mono" />
+                        </ScrollViewer>
+                      </TabItem>
+                    </TabControl>
+
+                    <StackPanel VerticalAlignment="Center" Spacing="10"
+                                IsVisible="{Binding HasResponse, Converter={StaticResource InverseBool}}">
+                      <Border Width="44" Height="44" CornerRadius="12" HorizontalAlignment="Center"
+                              Background="{DynamicResource TestraBgHoverBrush}"
+                              BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1">
+                        <Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource TestraTextMutedBrush}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7" />
+                      </Border>
+                      <TextBlock Text="Waiting for a response" Classes="emptyTitle" Opacity="0.92" />
+                      <TextBlock Text="Press Send or Ctrl+Enter to inspect status, timing, headers, and body."
+                                 Classes="emptyBody" MaxWidth="340" />
+                    </StackPanel>
+                  </Panel>
+                </Grid>
+              </Border>
+            </Grid>
+          </Panel>
+        </Border>
+
+        <!-- History drawer -->
+        <Border Grid.Column="3"
+                Width="320"
+                Margin="8,0,0,0"
+                Classes="surface"
+                IsVisible="{Binding IsHistoryOpen}">
+          <Grid RowDefinitions="48,*,Auto">
+            <Border BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="14,0">
+              <TextBlock Text="HISTORY" Classes="section" VerticalAlignment="Center" />
+            </Border>
+            <ListBox Grid.Row="1"
+                     ItemsSource="{Binding HistoryItems}"
+                     Background="Transparent"
+                     Padding="8"
+                     DoubleTapped="History_DoubleTapped">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="dto:HistoryItemDto">
+                  <Border Background="{DynamicResource TestraBgHoverBrush}" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                    <StackPanel Spacing="3">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Method}" FontWeight="Bold" FontSize="11"
+                                   FontFamily="Cascadia Mono, Consolas, monospace"
+                                   Foreground="{DynamicResource TestraAccentBrush}" />
+                        <TextBlock Text="{Binding StatusCode}" FontSize="11"
+                                   Foreground="{Binding StatusCode, Converter={StaticResource StatusBrush}}" />
+                        <TextBlock Text="{Binding DurationMs}" FontSize="11" Foreground="{DynamicResource TestraTextMutedBrush}" />
+                        <TextBlock Text="ms" FontSize="11" Foreground="{DynamicResource TestraTextMutedBrush}" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding RequestName}" Classes="body" FontSize="13" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Url}" FontSize="11" Foreground="{DynamicResource TestraTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Border Grid.Row="2" Padding="12" BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0">
+              <Button Content="Clear history" Classes="ghost" Command="{Binding ClearHistoryCommand}" HorizontalAlignment="Stretch" />
+            </Border>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Status bar -->
+      <Border Grid.Row="2" Background="#99070B14" BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="16,0">
+        <Grid>
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <Border Width="7" Height="7" CornerRadius="4" Background="{DynamicResource TestraSuccessBrush}" />
+            <TextBlock Text="{Binding StatusMessage}" Classes="caption" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="Ctrl+Enter Send  ·  Ctrl+S Save  ·  Ctrl+N New"
+                     Classes="caption"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Center"
+                     Opacity="0.7" />
+        </Grid>
+      </Border>
+    </Grid>
+  </Panel>
+</Window>

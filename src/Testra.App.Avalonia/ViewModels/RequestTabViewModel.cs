@@ -1,0 +1,376 @@
+using System.Collections.ObjectModel;
+using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Testra.Application.Abstractions.Messaging;
+using Testra.Application.DTOs;
+using Testra.Application.Features.Collections;
+using Testra.Application.Features.Requests;
+using Testra.Domain.Enums;
+using Testra.Domain.ValueObjects;
+
+namespace Testra.App.Avalonia.ViewModels;
+
+public partial class RequestTabViewModel : ObservableObject
+{
+    private readonly IMediator _mediator;
+    private readonly Func<Guid?> _getActiveEnvironmentId;
+    private readonly Func<Guid> _getWorkspaceId;
+    private string _savedFingerprint = string.Empty;
+    private CancellationTokenSource? _sendCts;
+
+    public RequestTabViewModel(
+        IMediator mediator,
+        Func<Guid?> getActiveEnvironmentId,
+        Func<Guid> getWorkspaceId)
+    {
+        _mediator = mediator;
+        _getActiveEnvironmentId = getActiveEnvironmentId;
+        _getWorkspaceId = getWorkspaceId;
+        Methods = Enum.GetValues<HttpMethodType>().ToList();
+        AuthTypes = Enum.GetValues<AuthType>().ToList();
+        BodyModes = Enum.GetValues<BodyMode>().ToList();
+        ApiKeyLocations = Enum.GetValues<ApiKeyLocation>().ToList();
+        EnsureBlankRows();
+    }
+
+    public ObservableCollection<KeyValueRowViewModel> QueryParams { get; } = [];
+    public ObservableCollection<KeyValueRowViewModel> Headers { get; } = [];
+    public ObservableCollection<KeyValueRowViewModel> FormFields { get; } = [];
+    public IReadOnlyList<HttpMethodType> Methods { get; }
+    public IReadOnlyList<AuthType> AuthTypes { get; }
+    public IReadOnlyList<BodyMode> BodyModes { get; }
+    public IReadOnlyList<ApiKeyLocation> ApiKeyLocations { get; }
+
+    [ObservableProperty] private Guid? _requestId;
+    [ObservableProperty] private Guid? _collectionId;
+    [ObservableProperty] private Guid? _folderId;
+    [ObservableProperty] private string _name = "Untitled";
+    [ObservableProperty] private HttpMethodType _method = HttpMethodType.Get;
+    [ObservableProperty] private string _url = string.Empty;
+    [ObservableProperty] private BodyMode _bodyMode = BodyMode.None;
+    [ObservableProperty] private string _bodyContent = string.Empty;
+    [ObservableProperty] private string _bodyContentType = "application/json";
+    [ObservableProperty] private AuthType _authType = AuthType.None;
+    [ObservableProperty] private string _bearerToken = string.Empty;
+    [ObservableProperty] private string _basicUsername = string.Empty;
+    [ObservableProperty] private string _basicPassword = string.Empty;
+    [ObservableProperty] private string _apiKeyName = "X-Api-Key";
+    [ObservableProperty] private string _apiKeyValue = string.Empty;
+    [ObservableProperty] private ApiKeyLocation _apiKeyLocation = ApiKeyLocation.Header;
+    [ObservableProperty] private bool _isDirty;
+    [ObservableProperty] private bool _isSending;
+    [ObservableProperty] private string _statusText = "Ready";
+    [ObservableProperty] private string _responseBody = string.Empty;
+    [ObservableProperty] private string _responseHeadersText = string.Empty;
+    [ObservableProperty] private string _responseMeta = string.Empty;
+    [ObservableProperty] private int? _statusCode;
+    [ObservableProperty] private string? _errorMessage;
+    [ObservableProperty] private int _selectedEditorTab;
+    [ObservableProperty] private int _selectedResponseTab;
+
+    public string TabTitle => IsDirty ? $"{Name} *" : Name;
+
+    public string MethodDisplay => Method.ToString().ToUpperInvariant();
+
+    public bool HasResponse => !string.IsNullOrWhiteSpace(ResponseBody) || StatusCode is not null || !string.IsNullOrWhiteSpace(ErrorMessage);
+
+    public bool IsBearerAuth => AuthType == AuthType.Bearer;
+
+    public bool IsBasicAuth => AuthType == AuthType.Basic;
+
+    public bool IsApiKeyAuth => AuthType == AuthType.ApiKey;
+
+    public bool IsNoAuth => AuthType == AuthType.None;
+
+    public string StatusBrushKey => StatusCode switch
+    {
+        >= 200 and < 300 => "TestraSuccessBrush",
+        >= 300 and < 400 => "TestraWarningBrush",
+        >= 400 => "TestraDangerBrush",
+        _ => "TestraTextSecondaryBrush"
+    };
+
+    partial void OnNameChanged(string value)
+    {
+        OnPropertyChanged(nameof(TabTitle));
+        MarkDirtyIfNeeded();
+    }
+
+    partial void OnMethodChanged(HttpMethodType value)
+    {
+        OnPropertyChanged(nameof(MethodDisplay));
+        MarkDirtyIfNeeded();
+    }
+
+    partial void OnUrlChanged(string value) => MarkDirtyIfNeeded();
+    partial void OnBodyModeChanged(BodyMode value) => MarkDirtyIfNeeded();
+    partial void OnBodyContentChanged(string value) => MarkDirtyIfNeeded();
+
+    partial void OnAuthTypeChanged(AuthType value)
+    {
+        OnPropertyChanged(nameof(IsBearerAuth));
+        OnPropertyChanged(nameof(IsBasicAuth));
+        OnPropertyChanged(nameof(IsApiKeyAuth));
+        OnPropertyChanged(nameof(IsNoAuth));
+        MarkDirtyIfNeeded();
+    }
+
+    partial void OnResponseBodyChanged(string value) => OnPropertyChanged(nameof(HasResponse));
+    partial void OnStatusCodeChanged(int? value) => OnPropertyChanged(nameof(HasResponse));
+    partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasResponse));
+    partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(TabTitle));
+
+    public void LoadFromDetail(RequestDetailDto detail)
+    {
+        RequestId = detail.Id;
+        CollectionId = detail.CollectionId;
+        FolderId = detail.FolderId;
+        Name = detail.Name;
+        Method = detail.Method;
+        Url = detail.Url;
+        BodyMode = detail.Body.Mode;
+        BodyContent = detail.Body.RawContent;
+        BodyContentType = detail.Body.ContentType;
+        AuthType = detail.Auth.Type;
+        BearerToken = detail.Auth.BearerToken;
+        BasicUsername = detail.Auth.BasicUsername;
+        BasicPassword = detail.Auth.BasicPassword;
+        ApiKeyName = detail.Auth.ApiKeyName;
+        ApiKeyValue = detail.Auth.ApiKeyValue;
+        ApiKeyLocation = detail.Auth.ApiKeyLocation;
+
+        ReplaceRows(QueryParams, detail.QueryParams);
+        ReplaceRows(Headers, detail.Headers);
+        ReplaceRows(FormFields, detail.Body.FormUrlEncoded);
+        EnsureBlankRows();
+        _savedFingerprint = ComputeFingerprint();
+        IsDirty = false;
+    }
+
+    public void LoadScratch(Guid? collectionId = null, Guid? folderId = null)
+    {
+        RequestId = null;
+        CollectionId = collectionId;
+        FolderId = folderId;
+        Name = "Untitled";
+        Method = HttpMethodType.Get;
+        Url = string.Empty;
+        BodyMode = BodyMode.None;
+        BodyContent = string.Empty;
+        AuthType = AuthType.None;
+        QueryParams.Clear();
+        Headers.Clear();
+        FormFields.Clear();
+        EnsureBlankRows();
+        ClearResponse();
+        _savedFingerprint = ComputeFingerprint();
+        IsDirty = false;
+    }
+
+    [RelayCommand]
+    private async Task SendAsync()
+    {
+        if (IsSending)
+        {
+            return;
+        }
+
+        _sendCts?.Cancel();
+        _sendCts = new CancellationTokenSource();
+        IsSending = true;
+        StatusText = "Sending…";
+        ErrorMessage = null;
+
+        try
+        {
+            var result = await _mediator.SendAsync(new SendRequestCommand(
+                _getWorkspaceId(),
+                RequestId,
+                Name,
+                CollectionId,
+                _getActiveEnvironmentId(),
+                Method,
+                Url.Trim(),
+                QueryParams.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList(),
+                Headers.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList(),
+                BuildBody(),
+                BuildAuth()), _sendCts.Token);
+
+            if (!result.Succeeded || result.Value is null)
+            {
+                ErrorMessage = result.Error ?? "Send failed.";
+                StatusText = "Failed";
+                return;
+            }
+
+            var response = result.Value;
+            StatusCode = response.StatusCode;
+            ResponseBody = PrettyPrintIfJson(response.Body);
+            ResponseHeadersText = string.Join(Environment.NewLine,
+                response.Headers.Select(h => $"{h.Key}: {h.Value}"));
+            ResponseMeta = response.Succeeded
+                ? $"{response.StatusCode} {response.StatusReason}  ·  {response.DurationMs} ms  ·  {FormatSize(response.SizeBytes)}"
+                  + (response.BodyTruncated ? "  ·  truncated" : string.Empty)
+                : response.ErrorMessage ?? "Request failed";
+            ErrorMessage = response.ErrorMessage;
+            StatusText = response.Succeeded ? "Done" : "Error";
+            OnPropertyChanged(nameof(StatusBrushKey));
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = "Cancelled";
+        }
+        finally
+        {
+            IsSending = false;
+        }
+    }
+
+    [RelayCommand]
+    private void CancelSend()
+    {
+        _sendCts?.Cancel();
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        if (CollectionId is null)
+        {
+            ErrorMessage = "Save this request into a collection first.";
+            return;
+        }
+
+        if (RequestId is null)
+        {
+            var created = await _mediator.SendAsync(new CreateRequestCommand(
+                CollectionId.Value,
+                FolderId,
+                Name,
+                Method,
+                Url));
+
+            if (!created.Succeeded || created.Value is null)
+            {
+                ErrorMessage = created.Error;
+                return;
+            }
+
+            RequestId = created.Value.Id;
+        }
+
+        var saved = await _mediator.SendAsync(new SaveRequestCommand(
+            RequestId.Value,
+            Name,
+            Method,
+            Url,
+            QueryParams.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList(),
+            Headers.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList(),
+            BuildBody(),
+            BuildAuth(),
+            FolderId));
+
+        if (!saved.Succeeded)
+        {
+            ErrorMessage = saved.Error;
+            return;
+        }
+
+        _savedFingerprint = ComputeFingerprint();
+        IsDirty = false;
+        StatusText = "Saved";
+    }
+
+    [RelayCommand]
+    private void AddQueryRow() => QueryParams.Add(new KeyValueRowViewModel());
+
+    [RelayCommand]
+    private void AddHeaderRow() => Headers.Add(new KeyValueRowViewModel());
+
+    [RelayCommand]
+    private void AddFormRow() => FormFields.Add(new KeyValueRowViewModel());
+
+    private RequestBody BuildBody() => new()
+    {
+        Mode = BodyMode,
+        RawContent = BodyContent,
+        ContentType = BodyContentType,
+        FormUrlEncoded = FormFields.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList()
+    };
+
+    private RequestAuth BuildAuth() => new()
+    {
+        Type = AuthType,
+        BearerToken = BearerToken,
+        BasicUsername = BasicUsername,
+        BasicPassword = BasicPassword,
+        ApiKeyName = ApiKeyName,
+        ApiKeyValue = ApiKeyValue,
+        ApiKeyLocation = ApiKeyLocation
+    };
+
+    private void EnsureBlankRows()
+    {
+        if (QueryParams.Count == 0) QueryParams.Add(new KeyValueRowViewModel());
+        if (Headers.Count == 0) Headers.Add(new KeyValueRowViewModel());
+        if (FormFields.Count == 0) FormFields.Add(new KeyValueRowViewModel());
+    }
+
+    private static void ReplaceRows(ObservableCollection<KeyValueRowViewModel> target, IEnumerable<KeyValuePairItem> source)
+    {
+        target.Clear();
+        foreach (var item in source)
+        {
+            target.Add(KeyValueRowViewModel.FromModel(item));
+        }
+    }
+
+    private void ClearResponse()
+    {
+        ResponseBody = string.Empty;
+        ResponseHeadersText = string.Empty;
+        ResponseMeta = string.Empty;
+        StatusCode = null;
+        ErrorMessage = null;
+        StatusText = "Ready";
+    }
+
+    private void MarkDirtyIfNeeded()
+    {
+        if (string.IsNullOrEmpty(_savedFingerprint))
+        {
+            return;
+        }
+
+        IsDirty = ComputeFingerprint() != _savedFingerprint;
+    }
+
+    private string ComputeFingerprint() =>
+        $"{Name}|{Method}|{Url}|{BodyMode}|{BodyContent}|{AuthType}|{BearerToken}|{BasicUsername}|{BasicPassword}|{ApiKeyName}|{ApiKeyValue}|{ApiKeyLocation}|{string.Join(';', QueryParams.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}|{string.Join(';', Headers.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}";
+
+    private static string PrettyPrintIfJson(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            return body;
+        }
+
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            return JsonSerializer.Serialize(doc, new JsonSerializerOptions { WriteIndented = true });
+        }
+        catch
+        {
+            return body;
+        }
+    }
+
+    private static string FormatSize(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} B",
+        < 1024 * 1024 => $"{bytes / 1024.0:0.0} KB",
+        _ => $"{bytes / (1024.0 * 1024.0):0.00} MB"
+    };
+}

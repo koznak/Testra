@@ -1,27 +1,31 @@
-# Packaging Testra (Windows)
+# Packaging Testra (Avalonia)
 
-The WinUI app is configured as **unpackaged** (`WindowsPackageType=None`) for fast local runs.
+Testra ships as a cross-platform Avalonia desktop app (`Testra.App.Avalonia`).
 
-## Unpackaged run
-
-```powershell
-dotnet run --project src/Testra.App.WinUI/Testra.App.WinUI.csproj -c Debug -p:Platform=x64
-```
-
-## Self-contained publish (x64)
+## Local run
 
 ```powershell
-dotnet publish src/Testra.App.WinUI/Testra.App.WinUI.csproj -c Release -p:Platform=x64 -p:PublishProfile=win-x64
+dotnet run --project src/Testra.App.Avalonia/Testra.App.Avalonia.csproj -c Debug
 ```
 
-## MSIX (optional)
+## Self-contained publish
 
-1. Set `<WindowsPackageType>MSIX</WindowsPackageType>` in `Testra.App.WinUI.csproj`.
-2. Create a signing certificate for sideloading.
-3. Build / package from Visual Studio (**Publish → Create App Packages**) or:
+### Windows (x64)
 
 ```powershell
-msbuild src/Testra.App.WinUI/Testra.App.WinUI.csproj /p:Configuration=Release /p:Platform=x64 /p:GenerateAppxPackageOnBuild=true
+dotnet publish src/Testra.App.Avalonia/Testra.App.Avalonia.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-`Package.appxmanifest` is already present for MSIX identity and capabilities (`internetClient`, `runFullTrust`).
+### macOS (arm64)
+
+```bash
+dotnet publish src/Testra.App.Avalonia/Testra.App.Avalonia.csproj -c Release -r osx-arm64 --self-contained true
+```
+
+### Linux (x64)
+
+```bash
+dotnet publish src/Testra.App.Avalonia/Testra.App.Avalonia.csproj -c Release -r linux-x64 --self-contained true
+```
+
+Published binaries land under `src/Testra.App.Avalonia/bin/Release/net10.0/<rid>/publish/`.

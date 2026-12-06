@@ -1,0 +1,70 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <Color x:Key="TestraBgDeep">#05080F</Color>
+  <Color x:Key="TestraBgPanel">#0B1220</Color>
+  <Color x:Key="TestraBgElevated">#121A2B</Color>
+  <Color x:Key="TestraBgHover">#182234</Color>
+  <Color x:Key="TestraBgInput">#080E18</Color>
+  <Color x:Key="TestraBorder">#1C2740</Color>
+  <Color x:Key="TestraBorderStrong">#2B3B58</Color>
+  <Color x:Key="TestraTextPrimary">#F4F7FC</Color>
+  <Color x:Key="TestraTextSecondary">#93A4BC</Color>
+  <Color x:Key="TestraTextMuted">#617289</Color>
+  <Color x:Key="TestraAccent">#2DD4BF</Color>
+  <Color x:Key="TestraAccentHover">#5EEAD4</Color>
+  <Color x:Key="TestraAccentSoft">#262DD4BF</Color>
+  <Color x:Key="TestraAccentDim">#115E59</Color>
+  <Color x:Key="TestraAccentOn">#042F2E</Color>
+  <Color x:Key="TestraSuccess">#34D399</Color>
+  <Color x:Key="TestraWarning">#FBBF24</Color>
+  <Color x:Key="TestraDanger">#F87171</Color>
+
+  <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
+  <SolidColorBrush x:Key="TestraBgPanelBrush" Color="{StaticResource TestraBgPanel}" />
+  <SolidColorBrush x:Key="TestraBgElevatedBrush" Color="{StaticResource TestraBgElevated}" />
+  <SolidColorBrush x:Key="TestraBgHoverBrush" Color="{StaticResource TestraBgHover}" />
+  <SolidColorBrush x:Key="TestraBgInputBrush" Color="{StaticResource TestraBgInput}" />
+  <SolidColorBrush x:Key="TestraBorderBrush" Color="{StaticResource TestraBorder}" />
+  <SolidColorBrush x:Key="TestraBorderStrongBrush" Color="{StaticResource TestraBorderStrong}" />
+  <SolidColorBrush x:Key="TestraTextPrimaryBrush" Color="{StaticResource TestraTextPrimary}" />
+  <SolidColorBrush x:Key="TestraTextSecondaryBrush" Color="{StaticResource TestraTextSecondary}" />
+  <SolidColorBrush x:Key="TestraTextMutedBrush" Color="{StaticResource TestraTextMuted}" />
+  <SolidColorBrush x:Key="TestraAccentBrush" Color="{StaticResource TestraAccent}" />
+  <SolidColorBrush x:Key="TestraAccentHoverBrush" Color="{StaticResource TestraAccentHover}" />
+  <SolidColorBrush x:Key="TestraAccentSoftBrush" Color="{StaticResource TestraAccentSoft}" />
+  <SolidColorBrush x:Key="TestraAccentDimBrush" Color="{StaticResource TestraAccentDim}" />
+  <SolidColorBrush x:Key="TestraAccentOnBrush" Color="{StaticResource TestraAccentOn}" />
+  <SolidColorBrush x:Key="TestraSuccessBrush" Color="{StaticResource TestraSuccess}" />
+  <SolidColorBrush x:Key="TestraWarningBrush" Color="{StaticResource TestraWarning}" />
+  <SolidColorBrush x:Key="TestraDangerBrush" Color="{StaticResource TestraDanger}" />
+
+  <LinearGradientBrush x:Key="TestraShellGradient" StartPoint="0%,0%" EndPoint="100%,100%">
+    <GradientStop Color="#05080F" Offset="0" />
+    <GradientStop Color="#0A1424" Offset="0.45" />
+    <GradientStop Color="#07101C" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="TestraTitleBarGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#E6121A2B" Offset="0" />
+    <GradientStop Color="#CC0B1220" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="TestraPanelSheen" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#18FFFFFF" Offset="0" />
+    <GradientStop Color="#00FFFFFF" Offset="0.4" />
+    <GradientStop Color="#00000000" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="TestraAccentButtonGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="#5EEAD4" Offset="0" />
+    <GradientStop Color="#2DD4BF" Offset="0.55" />
+    <GradientStop Color="#14B8A6" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="TestraSplitterGlow" StartPoint="0%,0%" EndPoint="100%,0%">
+    <GradientStop Color="#002DD4BF" Offset="0" />
+    <GradientStop Color="#662DD4BF" Offset="0.5" />
+    <GradientStop Color="#002DD4BF" Offset="1" />
+  </LinearGradientBrush>
+</ResourceDictionary>
