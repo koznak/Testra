@@ -7,7 +7,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x64</Platforms>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
-    <Platform Condition="'$(Platform)' == '' OR '$(Platform)' == 'AnyCPU'">x64</Platform>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <Platform Condition="'$(Platform)' == '' OR '$(Platform)' == 'AnyCPU' OR '$(Platform)' == 'Any CPU'">x64</Platform>
     <PlatformTarget>x64</PlatformTarget>
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>true</EnableMsixTooling>
@@ -16,17 +17,16 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationTitle>Testra</ApplicationTitle>
-    <NoWarn>$(NoWarn);MVVMTK0045</NoWarn>
+    <DefineConstants>DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <StartupObject>Testra.App.WinUI.Program</StartupObject>
+    <NoWarn>$(NoWarn);MVVMTK0045;CA1416</NoWarn>
+    <AppxPackage>false</AppxPackage>
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="Assets\SplashScreen.scale-200.png" Condition="Exists('Assets\SplashScreen.scale-200.png')" />
-    <Content Include="Assets\LockScreenLogo.scale-200.png" Condition="Exists('Assets\LockScreenLogo.scale-200.png')" />
-    <Content Include="Assets\Square150x150Logo.scale-200.png" Condition="Exists('Assets\Square150x150Logo.scale-200.png')" />
-    <Content Include="Assets\Square44x44Logo.scale-200.png" Condition="Exists('Assets\Square44x44Logo.scale-200.png')" />
-    <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" Condition="Exists('Assets\Square44x44Logo.targetsize-24_altform-unplated.png')" />
-    <Content Include="Assets\StoreLogo.png" Condition="Exists('Assets\StoreLogo.png')" />
-    <Content Include="Assets\Wide310x150Logo.scale-200.png" Condition="Exists('Assets\Wide310x150Logo.scale-200.png')" />
+    <Content Include="Assets\**\*.png" />
+    <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,13 +42,9 @@
     <ProjectReference Include="..\Testra.Infrastructure\Testra.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- Ensure VS treats this as a runnable desktop project -->
   <ItemGroup>
-    <Manifest Include="$(ApplicationManifest)" />
+    <ProjectCapability Include="RunCapable" />
+    <ProjectCapability Include="Msix" Condition="'$(EnableMsixTooling)' == 'true'" />
   </ItemGroup>
-
-  <!-- Makes the project show as runnable in Visual Studio for unpackaged WinUI -->
-  <PropertyGroup>
-    <AppxPackage>false</AppxPackage>
-    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
-  </PropertyGroup>
 </Project>
