@@ -23,6 +23,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
         ViewModel = App.Services.GetRequiredService<MainViewModel>();
         RootGrid.DataContext = ViewModel;
 
@@ -41,7 +42,7 @@ public sealed partial class MainWindow : Window
 
         RootGrid.Loaded += (_, _) =>
         {
-            _sidebarColumn = ((Grid)RootGrid.Children[1]).ColumnDefinitions[0];
+            _sidebarColumn = SidebarColumn;
             _responseRow = ResponseRowDef;
             SetupKeyboardAccelerators();
         };

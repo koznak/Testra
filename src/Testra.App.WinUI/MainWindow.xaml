@@ -7,332 +7,483 @@
     xmlns:conv="using:Testra.App.WinUI.Converters"
     Title="Testra">
 
-    <Grid x:Name="RootGrid" Background="{StaticResource TestraBgDeepBrush}">
+    <Grid x:Name="RootGrid" Background="{StaticResource TestraShellGradient}">
         <Grid.Resources>
             <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
+            <conv:StringToVisibilityConverter x:Key="StringToVis" />
             <conv:MethodToBrushConverter x:Key="MethodBrush" />
         </Grid.Resources>
 
-        <Grid.RowDefinitions>
-            <RowDefinition Height="48" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="28" />
-        </Grid.RowDefinitions>
+        <!-- Ambient accent wash -->
+        <Ellipse Width="520" Height="520" HorizontalAlignment="Left" VerticalAlignment="Top"
+                 Margin="-180,-220,0,0" Opacity="0.18" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#FF2DD4BF" Offset="0" />
+                    <GradientStop Color="#002DD4BF" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse Width="420" Height="420" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                 Margin="0,0,-140,-160" Opacity="0.12" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#FF60A5FA" Offset="0" />
+                    <GradientStop Color="#0060A5FA" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
 
-        <!-- Top bar -->
-        <Border Grid.Row="0" Background="{StaticResource TestraBgPanelBrush}" BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="16,0">
-            <Grid>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="30" />
+            </Grid.RowDefinitions>
+
+            <!-- Title / command bar -->
+            <Border Grid.Row="0" Background="{StaticResource TestraTitleBarGradient}"
+                    BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="16,0,12,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel x:Name="AppTitleBar" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" MinWidth="220">
+                        <Border Width="10" Height="10" CornerRadius="5" Background="{StaticResource TestraAccentBrush}"
+                                VerticalAlignment="Center" />
+                        <TextBlock Text="TESTRA" Style="{StaticResource TestraBrandTextStyle}"
+                                   VerticalAlignment="Center" AutomationProperties.Name="Testra brand" />
+                        <Border Height="16" Width="1" Background="{StaticResource TestraBorderStrongBrush}" Margin="6,0" />
+                        <TextBlock Text="API Client" Style="{StaticResource TestraCaptionStyle}" VerticalAlignment="Center" Opacity="0.85" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Style="{StaticResource TestraComposerStyle}" Padding="10,4" MinWidth="260">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="ENV" Style="{StaticResource TestraSectionTitleStyle}" VerticalAlignment="Center" />
+                                <ComboBox Width="160" BorderThickness="0" Background="Transparent"
+                                          ItemsSource="{Binding Environments, Mode=OneWay}"
+                                          SelectedItem="{Binding SelectedEnvironment, Mode=TwoWay}"
+                                          DisplayMemberPath="Name"
+                                          PlaceholderText="No environment"
+                                          SelectionChanged="Environment_SelectionChanged" />
+                                <Button Content="Manage" Style="{StaticResource TestraToolbarButtonStyle}" Click="ManageEnvironments_Click" />
+                            </StackPanel>
+                        </Border>
+                        <Button Content="History" Style="{StaticResource TestraToolbarButtonStyle}" Click="ToggleHistory_Click" />
+                        <Button Content="Import" Style="{StaticResource TestraToolbarButtonStyle}" Click="Import_Click" />
+                        <Button Content="Settings" Style="{StaticResource TestraToolbarButtonStyle}" Click="Settings_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Workspace -->
+            <Grid Grid.Row="1" Padding="10,10,10,6" ColumnSpacing="0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition x:Name="SidebarColumn" Width="300" MinWidth="240" MaxWidth="460" />
+                    <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0" Text="TESTRA" Style="{StaticResource TestraBrandTextStyle}" VerticalAlignment="Center" AutomationProperties.Name="Testra brand" />
-
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <TextBlock Text="ENV" Style="{StaticResource TestraSectionTitleStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox Width="200"
-                              ItemsSource="{Binding Environments, Mode=OneWay}"
-                              SelectedItem="{Binding SelectedEnvironment, Mode=TwoWay}"
-                              DisplayMemberPath="Name"
-                              PlaceholderText="No environment"
-                              SelectionChanged="Environment_SelectionChanged" />
-                    <Button Content="Manage" Style="{StaticResource TestraGhostButtonStyle}" Click="ManageEnvironments_Click" />
-                </StackPanel>
-
-                <Button Grid.Column="3" Content="History" Style="{StaticResource TestraGhostButtonStyle}" Click="ToggleHistory_Click" Margin="0,0,8,0" />
-                <Button Grid.Column="4" Content="Import" Style="{StaticResource TestraGhostButtonStyle}" Click="Import_Click" Margin="0,0,8,0" />
-                <Button Grid.Column="5" Content="Settings" Style="{StaticResource TestraGhostButtonStyle}" Click="Settings_Click" />
-            </Grid>
-        </Border>
-
-        <!-- Workspace -->
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="280" MinWidth="200" MaxWidth="480" />
-                <ColumnDefinition Width="5" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="300" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Sidebar -->
-            <Border Grid.Column="0" Background="{StaticResource TestraBgPanelBrush}" BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,0,1,0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="44" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <Grid Grid.Row="0" Padding="12,8">
-                        <TextBlock Text="COLLECTIONS" Style="{StaticResource TestraSectionTitleStyle}" VerticalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
-                            <Button Content="+" ToolTipService.ToolTip="New collection" Click="NewCollection_Click" Style="{StaticResource TestraGhostButtonStyle}" Padding="8,4" />
-                            <Button Content="Req" ToolTipService.ToolTip="New request" Click="NewRequest_Click" Style="{StaticResource TestraGhostButtonStyle}" Padding="8,4" />
-                        </StackPanel>
-                    </Grid>
-
-                    <TreeView Grid.Row="1"
-                              x:Name="CollectionsTree"
-                              ItemsSource="{Binding CollectionTree, Mode=OneWay}"
-                              ItemInvoked="CollectionsTree_ItemInvoked"
-                              SelectionMode="Single">
-                        <TreeView.ItemTemplate>
-                            <DataTemplate x:DataType="vm:TreeNodeViewModel">
-                                <TreeViewItem ItemsSource="{Binding Children}" IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="{Binding MethodLabel}"
-                                                   FontSize="11"
-                                                   FontWeight="Bold"
-                                                   Width="42"
-                                                   Foreground="{Binding Method, Converter={StaticResource MethodBrush}}" />
-                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource TestraTextPrimaryBrush}" />
-                                    </StackPanel>
-                                    <TreeViewItem.ContextFlyout>
-                                        <MenuFlyout>
-                                            <MenuFlyoutItem Text="New Folder" Click="TreeNewFolder_Click" Tag="{Binding}" />
-                                            <MenuFlyoutItem Text="New Request" Click="TreeNewRequest_Click" Tag="{Binding}" />
-                                            <MenuFlyoutItem Text="Export" Click="TreeExport_Click" Tag="{Binding}" />
-                                            <MenuFlyoutSeparator />
-                                            <MenuFlyoutItem Text="Rename" Click="TreeRename_Click" Tag="{Binding}" />
-                                            <MenuFlyoutItem Text="Delete" Click="TreeDelete_Click" Tag="{Binding}" />
-                                        </MenuFlyout>
-                                    </TreeViewItem.ContextFlyout>
-                                </TreeViewItem>
-                            </DataTemplate>
-                        </TreeView.ItemTemplate>
-                    </TreeView>
-                </Grid>
-            </Border>
-
-            <Border Grid.Column="1" Background="{StaticResource TestraBorderBrush}" PointerPressed="Splitter_PointerPressed" PointerMoved="Splitter_PointerMoved" PointerReleased="Splitter_PointerReleased" />
-
-            <!-- Editor -->
-            <Grid Grid.Column="2">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="40" />
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="5" />
-                    <RowDefinition Height="280" MinHeight="120" x:Name="ResponseRowDef" />
-                </Grid.RowDefinitions>
-
-                <Border Grid.Row="0" Background="{StaticResource TestraBgElevatedBrush}" BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,0,0,1">
+                <!-- Collections sidebar -->
+                <Border Grid.Column="0" Style="{StaticResource TestraSurfaceStyle}" Padding="0">
                     <Grid>
-                        <ListView x:Name="TabsList"
-                                  ItemsSource="{Binding OpenTabs, Mode=OneWay}"
-                                  SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
-                                  SelectionMode="Single"
-                                  ScrollViewer.HorizontalScrollMode="Enabled"
-                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                  ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                            <ListView.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ListView.ItemsPanel>
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:RequestTabViewModel">
-                                    <StackPanel Orientation="Horizontal" Spacing="8" Padding="8,4">
-                                        <TextBlock Text="{Binding TabTitle, Mode=OneWay}" Foreground="{StaticResource TestraTextPrimaryBrush}" />
-                                        <Button Content="×" Click="CloseTab_Click" Tag="{Binding}" Padding="4,0" Background="Transparent" BorderThickness="0" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="48" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="14,0">
+                            <Grid>
+                                <TextBlock Text="COLLECTIONS" Style="{StaticResource TestraSectionTitleStyle}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4" VerticalAlignment="Center">
+                                    <Button Content="＋" ToolTipService.ToolTip="New collection" Click="NewCollection_Click"
+                                            Style="{StaticResource TestraIconButtonStyle}" FontSize="18" />
+                                    <Button Content="⌘" ToolTipService.ToolTip="New request" Click="NewRequest_Click"
+                                            Style="{StaticResource TestraIconButtonStyle}" FontSize="14" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Row="1">
+                            <TreeView x:Name="CollectionsTree"
+                                      ItemsSource="{Binding CollectionTree, Mode=OneWay}"
+                                      ItemInvoked="CollectionsTree_ItemInvoked"
+                                      SelectionMode="Single"
+                                      Visibility="{Binding HasCollections, Converter={StaticResource BoolToVis}}">
+                                <TreeView.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TreeNodeViewModel">
+                                        <TreeViewItem ItemsSource="{Binding Children}" IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Padding="4,2">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding MethodLabel}"
+                                                           FontFamily="Cascadia Mono, Consolas"
+                                                           FontSize="10"
+                                                           FontWeight="Bold"
+                                                           Width="40"
+                                                           Opacity="0.95"
+                                                           Foreground="{Binding Method, Converter={StaticResource MethodBrush}}" />
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource TestraBodyStyle}" FontSize="13" />
+                                            </StackPanel>
+                                            <TreeViewItem.ContextFlyout>
+                                                <MenuFlyout>
+                                                    <MenuFlyoutItem Text="New Folder" Click="TreeNewFolder_Click" Tag="{Binding}" />
+                                                    <MenuFlyoutItem Text="New Request" Click="TreeNewRequest_Click" Tag="{Binding}" />
+                                                    <MenuFlyoutItem Text="Export" Click="TreeExport_Click" Tag="{Binding}" />
+                                                    <MenuFlyoutSeparator />
+                                                    <MenuFlyoutItem Text="Rename" Click="TreeRename_Click" Tag="{Binding}" />
+                                                    <MenuFlyoutItem Text="Delete" Click="TreeDelete_Click" Tag="{Binding}" />
+                                                </MenuFlyout>
+                                            </TreeViewItem.ContextFlyout>
+                                        </TreeViewItem>
+                                    </DataTemplate>
+                                </TreeView.ItemTemplate>
+                            </TreeView>
+
+                            <StackPanel VerticalAlignment="Center" Spacing="10" Padding="24"
+                                        Visibility="{Binding HasCollections, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                                <Border Width="48" Height="48" CornerRadius="14" HorizontalAlignment="Center"
+                                        Background="{StaticResource TestraAccentSoftBrush}" BorderBrush="{StaticResource TestraAccentDimBrush}" BorderThickness="1">
+                                    <FontIcon Glyph="&#xE8F1;" FontSize="20" Foreground="{StaticResource TestraAccentBrush}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="No collections yet" Style="{StaticResource TestraEmptyTitleStyle}" />
+                                <TextBlock Text="Create a collection or import a Postman file to start testing APIs."
+                                           Style="{StaticResource TestraEmptyBodyStyle}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,6,0,0">
+                                    <Button Content="New collection" Style="{StaticResource TestraPrimaryButtonStyle}" Click="NewCollection_Click" />
+                                    <Button Content="Import" Style="{StaticResource TestraGhostButtonStyle}" Click="Import_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Splitter -->
+                <Border Grid.Column="1" Background="Transparent"
+                        PointerPressed="Splitter_PointerPressed"
+                        PointerMoved="Splitter_PointerMoved"
+                        PointerReleased="Splitter_PointerReleased">
+                    <Border Width="2" HorizontalAlignment="Center" Background="{StaticResource TestraBorderBrush}" Opacity="0.7" />
+                </Border>
+
+                <!-- Editor + response -->
+                <Border Grid.Column="2" Style="{StaticResource TestraSurfaceStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="300" MinHeight="140" x:Name="ResponseRowDef" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Tabs -->
+                        <Border Grid.Row="0" Background="{StaticResource TestraBgElevatedBrush}"
+                                BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="10,0,8,0">
+                            <Grid>
+                                <ListView x:Name="TabsList"
+                                          ItemsSource="{Binding OpenTabs, Mode=OneWay}"
+                                          SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
+                                          SelectionMode="Single"
+                                          Background="Transparent"
+                                          ScrollViewer.HorizontalScrollMode="Enabled"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                          ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center" />
+                                        </ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RequestTabViewModel">
+                                            <Border Background="{StaticResource TestraBgHoverBrush}" CornerRadius="8" Padding="10,5" Margin="0,0,6,0">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding TabTitle, Mode=OneWay}" Style="{StaticResource TestraBodyStyle}" FontSize="12" />
+                                                    <Button Content="✕" Click="CloseTab_Click" Tag="{Binding}"
+                                                            Style="{StaticResource TestraIconButtonStyle}" Width="20" Height="20" FontSize="10" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <Button Content="＋" HorizontalAlignment="Right" Click="NewScratchTab_Click"
+                                        Style="{StaticResource TestraIconButtonStyle}" ToolTipService.ToolTip="New tab" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Request composer -->
+                        <ScrollViewer Grid.Row="1" Padding="16" Background="Transparent">
+                            <StackPanel Spacing="14" DataContext="{Binding SelectedTab, Mode=OneWay}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             PlaceholderText="Request name"
+                                             FontSize="15"
+                                             FontWeight="SemiBold"
+                                             BorderThickness="0"
+                                             Background="Transparent"
+                                             MaxWidth="420"
+                                             HorizontalAlignment="Left" />
+                                    <TextBlock Grid.Column="1" Text="{Binding StatusText}" Style="{StaticResource TestraCaptionStyle}"
+                                               VerticalAlignment="Center" Opacity="0.8" />
+                                </Grid>
+
+                                <Border Style="{StaticResource TestraComposerStyle}">
+                                    <Grid ColumnSpacing="6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="118" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0"
+                                                  ItemsSource="{Binding Methods}"
+                                                  SelectedItem="{Binding Method, Mode=TwoWay}"
+                                                  HorizontalAlignment="Stretch"
+                                                  VerticalAlignment="Center"
+                                                  BorderThickness="0"
+                                                  Background="{StaticResource TestraBgHoverBrush}"
+                                                  CornerRadius="8"
+                                                  MinHeight="36" />
+                                        <TextBox Grid.Column="1"
+                                                 Text="{Binding Url, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="https://api.example.com/{{path}}"
+                                                 FontFamily="Cascadia Mono, Consolas"
+                                                 FontSize="13"
+                                                 BorderThickness="0"
+                                                 Background="Transparent"
+                                                 MinHeight="36"
+                                                 VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Content="Send" Style="{StaticResource TestraPrimaryButtonStyle}"
+                                                Click="Send_Click" AutomationProperties.Name="Send request" Margin="4,0,0,0" />
+                                        <Button Grid.Column="3" Content="Stop" Style="{StaticResource TestraGhostButtonStyle}"
+                                                Click="Stop_Click" Margin="6,0,0,0" />
+                                        <Button Grid.Column="4" Content="Save" Style="{StaticResource TestraGhostButtonStyle}"
+                                                Click="Save_Click" Margin="6,0,4,0" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Style="{StaticResource TestraSurfaceStyle}" Background="{StaticResource TestraBgElevatedBrush}" Padding="4,2,4,8">
+                                    <Pivot SelectedIndex="{Binding SelectedEditorTab, Mode=TwoWay}">
+                                        <PivotItem Header="Params">
+                                            <ListView ItemsSource="{Binding QueryParams}" MinHeight="160" SelectionMode="None">
+                                                <ListView.Header>
+                                                    <Grid Margin="8,8,8,4" ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="36" />
+                                                            <ColumnDefinition Width="200" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="" />
+                                                        <TextBlock Grid.Column="1" Text="KEY" Style="{StaticResource TestraSectionTitleStyle}" />
+                                                        <TextBlock Grid.Column="2" Text="VALUE" Style="{StaticResource TestraSectionTitleStyle}" />
+                                                    </Grid>
+                                                </ListView.Header>
+                                                <ListView.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid ColumnSpacing="8" Margin="0,3">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="36" />
+                                                                <ColumnDefinition Width="200" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}" VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="1" Text="{Binding Key, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     PlaceholderText="page" CornerRadius="6" />
+                                                            <TextBox Grid.Column="2" Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     PlaceholderText="1" CornerRadius="6" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ListView.ItemTemplate>
+                                            </ListView>
+                                        </PivotItem>
+                                        <PivotItem Header="Headers">
+                                            <ListView ItemsSource="{Binding Headers}" MinHeight="160" SelectionMode="None">
+                                                <ListView.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid ColumnSpacing="8" Margin="0,3">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="36" />
+                                                                <ColumnDefinition Width="200" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}" />
+                                                            <TextBox Grid.Column="1" Text="{Binding Key, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     PlaceholderText="Content-Type" CornerRadius="6" />
+                                                            <TextBox Grid.Column="2" Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                     PlaceholderText="application/json" CornerRadius="6" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ListView.ItemTemplate>
+                                            </ListView>
+                                        </PivotItem>
+                                        <PivotItem Header="Body">
+                                            <StackPanel Spacing="10" Padding="8">
+                                                <ComboBox ItemsSource="{Binding BodyModes}" SelectedItem="{Binding BodyMode, Mode=TwoWay}" Width="180" />
+                                                <TextBox Text="{Binding BodyContent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         AcceptsReturn="True"
+                                                         TextWrapping="Wrap"
+                                                         FontFamily="Cascadia Mono, Consolas"
+                                                         FontSize="12"
+                                                         MinHeight="180"
+                                                         CornerRadius="8"
+                                                         PlaceholderText="Request body"
+                                                         Background="{StaticResource TestraBgInputBrush}" />
+                                            </StackPanel>
+                                        </PivotItem>
+                                        <PivotItem Header="Auth">
+                                            <StackPanel Spacing="10" MaxWidth="520" HorizontalAlignment="Left" Padding="8">
+                                                <ComboBox ItemsSource="{Binding AuthTypes}" SelectedItem="{Binding AuthType, Mode=TwoWay}" Width="220" />
+                                                <TextBox Header="Bearer token" Text="{Binding BearerToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" CornerRadius="6" />
+                                                <TextBox Header="Basic username" Text="{Binding BasicUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" CornerRadius="6" />
+                                                <TextBox Header="Basic password" Text="{Binding BasicPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" CornerRadius="6" />
+                                                <TextBox Header="API key name" Text="{Binding ApiKeyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" CornerRadius="6" />
+                                                <TextBox Header="API key value" Text="{Binding ApiKeyValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" CornerRadius="6" />
+                                                <ComboBox Header="API key location" ItemsSource="{Binding ApiKeyLocations}" SelectedItem="{Binding ApiKeyLocation, Mode=TwoWay}" Width="220" />
+                                            </StackPanel>
+                                        </PivotItem>
+                                    </Pivot>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <Border Grid.Row="2" Background="Transparent"
+                                PointerPressed="ResponseSplitter_PointerPressed"
+                                PointerMoved="ResponseSplitter_PointerMoved"
+                                PointerReleased="ResponseSplitter_PointerReleased">
+                            <Border Height="2" VerticalAlignment="Center" Background="{StaticResource TestraAccentGlow}" />
+                        </Border>
+
+                        <!-- Response -->
+                        <Border Grid.Row="3" Background="{StaticResource TestraBgPanelBrush}"
+                                BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="14,10">
+                            <Grid DataContext="{Binding SelectedTab, Mode=OneWay}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock Text="RESPONSE" Style="{StaticResource TestraSectionTitleStyle}" VerticalAlignment="Center" />
+                                        <Border Style="{StaticResource TestraStatusChipStyle}"
+                                                Visibility="{Binding ResponseMeta, Converter={StaticResource StringToVis}}">
+                                            <TextBlock Text="{Binding ResponseMeta}" FontFamily="Cascadia Mono, Consolas"
+                                                       FontSize="11" Foreground="{StaticResource TestraAccentBrush}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource TestraDangerBrush}"
+                                                   FontSize="12" VerticalAlignment="Center" />
                                     </StackPanel>
+                                </Grid>
+
+                                <Grid Grid.Row="1">
+                                    <Pivot SelectedIndex="{Binding SelectedResponseTab, Mode=TwoWay}">
+                                        <PivotItem Header="Pretty">
+                                            <ScrollViewer>
+                                                <TextBlock Text="{Binding ResponseBody}"
+                                                           Style="{StaticResource TestraMonoStyle}"
+                                                           IsTextSelectionEnabled="True"
+                                                           TextWrapping="Wrap" />
+                                            </ScrollViewer>
+                                        </PivotItem>
+                                        <PivotItem Header="Raw">
+                                            <ScrollViewer>
+                                                <TextBlock Text="{Binding ResponseBody}"
+                                                           Style="{StaticResource TestraMonoStyle}"
+                                                           IsTextSelectionEnabled="True"
+                                                           TextWrapping="Wrap" />
+                                            </ScrollViewer>
+                                        </PivotItem>
+                                        <PivotItem Header="Headers">
+                                            <ScrollViewer>
+                                                <TextBlock Text="{Binding ResponseHeadersText}"
+                                                           Style="{StaticResource TestraMonoStyle}"
+                                                           IsTextSelectionEnabled="True" />
+                                            </ScrollViewer>
+                                        </PivotItem>
+                                    </Pivot>
+
+                                    <StackPanel VerticalAlignment="Center" Spacing="8"
+                                                Visibility="{Binding ResponseBody, Converter={StaticResource StringToVis}, ConverterParameter=Invert}">
+                                        <TextBlock Text="Waiting for a response" Style="{StaticResource TestraEmptyTitleStyle}" Opacity="0.9" />
+                                        <TextBlock Text="Hit Send — Ctrl+Enter — to inspect status, timing, and payload."
+                                                   Style="{StaticResource TestraEmptyBodyStyle}" MaxWidth="320" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- History drawer -->
+                <Border Grid.Column="3"
+                        Width="320"
+                        Margin="8,0,0,0"
+                        Style="{StaticResource TestraSurfaceStyle}"
+                        Visibility="{Binding IsHistoryOpen, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="48" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="14,0">
+                            <TextBlock Text="HISTORY" Style="{StaticResource TestraSectionTitleStyle}" VerticalAlignment="Center" />
+                        </Border>
+                        <ListView Grid.Row="1"
+                                  ItemsSource="{Binding HistoryItems, Mode=OneWay}"
+                                  ItemClick="History_ItemClick"
+                                  IsItemClickEnabled="True"
+                                  SelectionMode="None"
+                                  Padding="8">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource TestraBgHoverBrush}" CornerRadius="8" Padding="10,8" Margin="0,0,0,6">
+                                        <StackPanel Spacing="3">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Method}" FontWeight="Bold" FontSize="11"
+                                                           FontFamily="Cascadia Mono, Consolas"
+                                                           Foreground="{StaticResource TestraAccentBrush}" />
+                                                <TextBlock Text="{Binding StatusCode}" FontSize="11" Foreground="{StaticResource TestraTextSecondaryBrush}" />
+                                                <TextBlock Text="{Binding DurationMs}" FontSize="11" Foreground="{StaticResource TestraTextMutedBrush}" />
+                                                <TextBlock Text="ms" FontSize="11" Foreground="{StaticResource TestraTextMutedBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding RequestName}" Style="{StaticResource TestraBodyStyle}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Url}" FontSize="11" Foreground="{StaticResource TestraTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
-                        <Button Content="+" HorizontalAlignment="Right" Margin="0,0,8,0" Click="NewScratchTab_Click" Style="{StaticResource TestraGhostButtonStyle}" Padding="8,4" />
-                    </Grid>
-                </Border>
-
-                <ScrollViewer Grid.Row="1" Padding="16">
-                    <StackPanel Spacing="12" DataContext="{Binding SelectedTab, Mode=OneWay}">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox Grid.Column="0"
-                                      ItemsSource="{Binding Methods}"
-                                      SelectedItem="{Binding Method, Mode=TwoWay}"
-                                      HorizontalAlignment="Stretch" />
-                            <TextBox Grid.Column="1"
-                                     Text="{Binding Url, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     PlaceholderText="https://api.example.com/{{path}}"
-                                     FontFamily="Cascadia Mono, Consolas" />
-                            <Button Grid.Column="2" Content="Send" Style="{StaticResource TestraPrimaryButtonStyle}" Click="Send_Click" AutomationProperties.Name="Send request" />
-                            <Button Grid.Column="3" Content="Stop" Style="{StaticResource TestraGhostButtonStyle}" Click="Stop_Click" Margin="8,0,0,0" />
-                            <Button Grid.Column="4" Content="Save" Style="{StaticResource TestraGhostButtonStyle}" Click="Save_Click" Margin="8,0,0,0" />
-                        </Grid>
-
-                        <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 PlaceholderText="Request name"
-                                 Width="320"
-                                 HorizontalAlignment="Left" />
-
-                        <Pivot SelectedIndex="{Binding SelectedEditorTab, Mode=TwoWay}">
-                            <PivotItem Header="Params">
-                                <ListView ItemsSource="{Binding QueryParams}" Height="180">
-                                    <ListView.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid ColumnSpacing="8" Width="700">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="200" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}" />
-                                                <TextBox Grid.Column="1" Text="{Binding Key, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Key" />
-                                                <TextBox Grid.Column="2" Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Value" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ListView.ItemTemplate>
-                                </ListView>
-                            </PivotItem>
-                            <PivotItem Header="Headers">
-                                <ListView ItemsSource="{Binding Headers}" Height="180">
-                                    <ListView.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid ColumnSpacing="8" Width="700">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="200" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <CheckBox IsChecked="{Binding Enabled, Mode=TwoWay}" />
-                                                <TextBox Grid.Column="1" Text="{Binding Key, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Header" />
-                                                <TextBox Grid.Column="2" Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Value" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ListView.ItemTemplate>
-                                </ListView>
-                            </PivotItem>
-                            <PivotItem Header="Body">
-                                <StackPanel Spacing="8">
-                                    <ComboBox ItemsSource="{Binding BodyModes}" SelectedItem="{Binding BodyMode, Mode=TwoWay}" Width="180" />
-                                    <TextBox Text="{Binding BodyContent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                             AcceptsReturn="True"
-                                             TextWrapping="Wrap"
-                                             FontFamily="Cascadia Mono, Consolas"
-                                             Height="160"
-                                             PlaceholderText="Request body" />
-                                </StackPanel>
-                            </PivotItem>
-                            <PivotItem Header="Auth">
-                                <StackPanel Spacing="8" MaxWidth="480" HorizontalAlignment="Left">
-                                    <ComboBox ItemsSource="{Binding AuthTypes}" SelectedItem="{Binding AuthType, Mode=TwoWay}" Width="200" />
-                                    <TextBox Header="Bearer token" Text="{Binding BearerToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBox Header="Basic username" Text="{Binding BasicUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBox Header="Basic password" Text="{Binding BasicPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBox Header="API key name" Text="{Binding ApiKeyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBox Header="API key value" Text="{Binding ApiKeyValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <ComboBox Header="API key location" ItemsSource="{Binding ApiKeyLocations}" SelectedItem="{Binding ApiKeyLocation, Mode=TwoWay}" Width="200" />
-                                </StackPanel>
-                            </PivotItem>
-                        </Pivot>
-                    </StackPanel>
-                </ScrollViewer>
-
-                <Border Grid.Row="2" Background="{StaticResource TestraBorderBrush}" Height="5"
-                        PointerPressed="ResponseSplitter_PointerPressed"
-                        PointerMoved="ResponseSplitter_PointerMoved"
-                        PointerReleased="ResponseSplitter_PointerReleased" />
-
-                <!-- Response -->
-                <Border Grid.Row="3" Background="{StaticResource TestraBgPanelBrush}" BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="12">
-                    <Grid DataContext="{Binding SelectedTab, Mode=OneWay}">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
-                            <TextBlock Text="RESPONSE" Style="{StaticResource TestraSectionTitleStyle}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding ResponseMeta}" Foreground="{StaticResource TestraAccentBrush}" FontFamily="Cascadia Mono, Consolas" />
-                            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource TestraDangerBrush}" />
-                        </StackPanel>
-                        <Pivot Grid.Row="1" SelectedIndex="{Binding SelectedResponseTab, Mode=TwoWay}">
-                            <PivotItem Header="Pretty">
-                                <ScrollViewer>
-                                    <TextBlock Text="{Binding ResponseBody}"
-                                               FontFamily="Cascadia Mono, Consolas"
-                                               FontSize="12"
-                                               Foreground="{StaticResource TestraTextPrimaryBrush}"
-                                               IsTextSelectionEnabled="True"
-                                               TextWrapping="Wrap" />
-                                </ScrollViewer>
-                            </PivotItem>
-                            <PivotItem Header="Raw">
-                                <ScrollViewer>
-                                    <TextBlock Text="{Binding ResponseBody}"
-                                               FontFamily="Cascadia Mono, Consolas"
-                                               FontSize="12"
-                                               Foreground="{StaticResource TestraTextPrimaryBrush}"
-                                               IsTextSelectionEnabled="True"
-                                               TextWrapping="Wrap" />
-                                </ScrollViewer>
-                            </PivotItem>
-                            <PivotItem Header="Headers">
-                                <ScrollViewer>
-                                    <TextBlock Text="{Binding ResponseHeadersText}"
-                                               FontFamily="Cascadia Mono, Consolas"
-                                               FontSize="12"
-                                               Foreground="{StaticResource TestraTextPrimaryBrush}"
-                                               IsTextSelectionEnabled="True" />
-                                </ScrollViewer>
-                            </PivotItem>
-                        </Pivot>
+                        <Border Grid.Row="2" Padding="12" BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,1,0,0">
+                            <Button Content="Clear history" Style="{StaticResource TestraGhostButtonStyle}"
+                                    Click="ClearHistory_Click" HorizontalAlignment="Stretch" />
+                        </Border>
                     </Grid>
                 </Border>
             </Grid>
 
-            <!-- History pane -->
-            <Border Grid.Column="3"
-                    Background="{StaticResource TestraBgElevatedBrush}"
-                    BorderBrush="{StaticResource TestraBorderBrush}"
-                    BorderThickness="1,0,0,0"
-                    Visibility="{Binding IsHistoryOpen, Mode=OneWay, Converter={StaticResource BoolToVis}}">
-                <Grid Padding="12">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="HISTORY" Style="{StaticResource TestraSectionTitleStyle}" Margin="0,0,0,8" />
-                    <ListView Grid.Row="1"
-                              ItemsSource="{Binding HistoryItems, Mode=OneWay}"
-                              ItemClick="History_ItemClick"
-                              IsItemClickEnabled="True"
-                              SelectionMode="None">
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Spacing="2" Padding="0,6">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="{Binding Method}" FontWeight="Bold" FontSize="11" Foreground="{StaticResource TestraAccentBrush}" />
-                                        <TextBlock Text="{Binding StatusCode}" FontSize="11" Foreground="{StaticResource TestraTextSecondaryBrush}" />
-                                        <TextBlock Text="{Binding DurationMs}" FontSize="11" Foreground="{StaticResource TestraTextSecondaryBrush}" />
-                                        <TextBlock Text="ms" FontSize="11" Foreground="{StaticResource TestraTextSecondaryBrush}" />
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding RequestName}" Foreground="{StaticResource TestraTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding Url}" FontSize="11" Foreground="{StaticResource TestraTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                    <Button Grid.Row="2" Content="Clear history" Style="{StaticResource TestraGhostButtonStyle}" Click="ClearHistory_Click" HorizontalAlignment="Stretch" />
+            <!-- Status bar -->
+            <Border Grid.Row="2" Background="#99070B14" BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="16,0">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Border Width="7" Height="7" CornerRadius="4" Background="{StaticResource TestraSuccessBrush}" />
+                        <TextBlock Text="{Binding StatusMessage, Mode=OneWay}" Style="{StaticResource TestraCaptionStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="Ctrl+Enter Send  ·  Ctrl+S Save  ·  Ctrl+N New"
+                               Style="{StaticResource TestraCaptionStyle}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"
+                               Opacity="0.7" />
                 </Grid>
             </Border>
         </Grid>
-
-        <!-- Status bar -->
-        <Border Grid.Row="2" Background="{StaticResource TestraBgElevatedBrush}" BorderBrush="{StaticResource TestraBorderBrush}" BorderThickness="0,1,0,0" Padding="12,0">
-            <TextBlock Text="{Binding StatusMessage, Mode=OneWay}"
-                       VerticalAlignment="Center"
-                       FontSize="12"
-                       Foreground="{StaticResource TestraTextSecondaryBrush}" />
-        </Border>
     </Grid>
 </Window>

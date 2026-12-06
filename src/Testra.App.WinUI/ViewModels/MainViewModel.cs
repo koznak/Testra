@@ -38,6 +38,10 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private double _sidebarWidth = 280;
     [ObservableProperty] private double _responseHeight = 280;
 
+    public bool HasCollections => CollectionTree.Count > 0;
+
+    public bool HasHistory => HistoryItems.Count > 0;
+
     public async Task InitializeAsync()
     {
         IsBusy = true;
@@ -83,6 +87,8 @@ public partial class MainViewModel : ObservableObject
         {
             CollectionTree.Add(MapCollection(collection));
         }
+
+        OnPropertyChanged(nameof(HasCollections));
     }
 
     [RelayCommand]
@@ -118,6 +124,8 @@ public partial class MainViewModel : ObservableObject
         {
             HistoryItems.Add(item);
         }
+
+        OnPropertyChanged(nameof(HasHistory));
     }
 
     [RelayCommand]
