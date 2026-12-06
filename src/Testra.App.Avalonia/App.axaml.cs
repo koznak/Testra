@@ -21,6 +21,13 @@ public partial class App : global::Avalonia.Application
 
     public static IServiceProvider Services { get; private set; } = null!;
 
+    /// <summary>
+    /// Signals when database initialization and theme application have completed.
+    /// The UI awaits this before issuing its first query, so startup work can run
+    /// in the background without racing the window.
+    /// </summary>
+    public static Task StorageReady { get; private set; } = Task.CompletedTask;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -50,6 +57,10 @@ public partial class App : global::Avalonia.Application
 
         Services = _host.Services;
 
+        // Start storage initialization immediately, but do not block: the window is
+        // shown right away and awaits this task before touching the database.
+        StorageReady = InitializeStorageAsync();
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var mainWindow = new MainWindow
@@ -58,11 +69,6 @@ public partial class App : global::Avalonia.Application
             };
             desktop.MainWindow = mainWindow;
             desktop.Exit += (_, _) => _host?.Dispose();
-
-            // Show the window immediately, then initialize the database and apply
-            // persisted settings in the background. Doing this inline kept the
-            // window invisible (and the UI thread busy) during startup.
-            desktop.Startup += async (_, _) => await InitializeStorageAsync();
         }
 
         base.OnFrameworkInitializationCompleted();

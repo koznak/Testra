@@ -15,6 +15,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         Opened += async (_, _) =>
         {
+            // Wait for background storage initialization before issuing queries.
+            await App.StorageReady;
+
             if (ViewModel is { WorkspaceId: var id } && id == Guid.Empty)
             {
                 await ViewModel.InitializeAsync();
