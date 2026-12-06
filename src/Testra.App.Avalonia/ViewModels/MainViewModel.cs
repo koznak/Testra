@@ -82,13 +82,72 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        // The tree is rebuilt from scratch, so remember which nodes were open and put them back.
+        // Without this every refresh collapsed the collections the user had expanded.
+        var existing = new HashSet<Guid>();
+        CollectNodeIds(CollectionTree, existing);
+        var expanded = new HashSet<Guid>();
+        CollectExpanded(CollectionTree, expanded);
+        var selectedId = SelectedNode?.Id;
+
         CollectionTree.Clear();
         foreach (var collection in result.Value)
         {
             CollectionTree.Add(MapCollection(collection));
         }
 
+        // Only nodes that existed before are forced back to their previous state. Anything the
+        // refresh just introduced keeps its default, so a newly created collection is visible.
+        RestoreExpanded(CollectionTree, existing, expanded);
+
+        SelectedNode = selectedId is null ? null : FindNode(CollectionTree, selectedId.Value);
+
         OnPropertyChanged(nameof(HasCollections));
+    }
+
+    private static void CollectNodeIds(IEnumerable<TreeNodeViewModel> nodes, HashSet<Guid> target)
+    {
+        foreach (var node in nodes)
+        {
+            target.Add(node.Id);
+            CollectNodeIds(node.Children, target);
+        }
+    }
+
+    private static void CollectExpanded(IEnumerable<TreeNodeViewModel> nodes, HashSet<Guid> target)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.Children.Count == 0)
+            {
+                continue;
+            }
+
+            if (node.IsExpanded)
+            {
+                target.Add(node.Id);
+            }
+
+            CollectExpanded(node.Children, target);
+        }
+    }
+
+    private static void RestoreExpanded(
+        IEnumerable<TreeNodeViewModel> nodes,
+        HashSet<Guid> existing,
+        HashSet<Guid> expanded)
+    {
+        foreach (var node in nodes)
+        {
+            // Only nodes that were observed before the refresh are restored, and only nodes that
+            // can actually expand. Anything the refresh introduced keeps its default state.
+            if (existing.Contains(node.Id) && node.Children.Count > 0)
+            {
+                node.IsExpanded = expanded.Contains(node.Id);
+            }
+
+            RestoreExpanded(node.Children, existing, expanded);
+        }
     }
 
     [RelayCommand]
@@ -184,7 +243,35 @@ public partial class MainViewModel : ObservableObject
         }
 
         await RefreshCollectionsAsync();
+
+        // The tree is rebuilt after the refresh, so the node instance is new. Select it so the
+        // new request is visibly part of its collection instead of leaving the tree collapsed.
+        var createdNode = FindNode(CollectionTree, created.Value.Id);
+        if (createdNode is not null)
+        {
+            SelectedNode = createdNode;
+        }
+
         await OpenRequestAsync(created.Value.Id);
+    }
+
+    private static TreeNodeViewModel? FindNode(IEnumerable<TreeNodeViewModel> nodes, Guid id)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.Id == id)
+            {
+                return node;
+            }
+
+            var match = FindNode(node.Children, id);
+            if (match is not null)
+            {
+                return match;
+            }
+        }
+
+        return null;
     }
 
     [RelayCommand]
@@ -326,6 +413,16 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        // One tab per history entry. Double tapping the same row repeatedly used to stack
+        // identical tabs; bringing the existing one forward is what a history list should do.
+        var existing = OpenTabs.FirstOrDefault(t => t.HistoryId == item.Id);
+        if (existing is not null)
+        {
+            SelectedTab = existing;
+            IsHistoryOpen = false;
+            return;
+        }
+
         try
         {
             using var doc = JsonDocument.Parse(item.RequestSnapshotJson);
@@ -372,6 +469,7 @@ public partial class MainViewModel : ObservableObject
                 }
             }
 
+            tab.HistoryId = item.Id;
             OpenTabs.Add(tab);
             SelectedTab = tab;
             IsHistoryOpen = false;
@@ -425,10 +523,20 @@ public partial class MainViewModel : ObservableObject
 
         if (SelectedTab.CollectionId is null)
         {
-            var collection = await _mediator.SendAsync(new CreateCollectionCommand(WorkspaceId, "My Collection"));
-            if (collection.Succeeded && collection.Value is not null)
+            // Reuse the collection this tab created earlier instead of adding another one on
+            // every save of the same scratch tab.
+            if (SelectedTab.PendingCollectionId is null)
             {
-                SelectedTab.CollectionId = collection.Value.Id;
+                var collection = await _mediator.SendAsync(new CreateCollectionCommand(WorkspaceId, "My Collection"));
+                if (collection.Succeeded && collection.Value is not null)
+                {
+                    SelectedTab.PendingCollectionId = collection.Value.Id;
+                }
+            }
+
+            if (SelectedTab.PendingCollectionId is not null)
+            {
+                SelectedTab.CollectionId = SelectedTab.PendingCollectionId;
             }
         }
 
@@ -447,20 +555,15 @@ public partial class MainViewModel : ObservableObject
 
         await SelectedTab.SendCommand.ExecuteAsync(null);
         await RefreshHistoryAsync();
+        // Sending from a collection request also updates the request's history link, so the
+        // tree can change. A single query keeps both panels truthful.
+        await RefreshCollectionsAsync();
     }
 
     [RelayCommand]
     private void ToggleHistory()
     {
         IsHistoryOpen = !IsHistoryOpen;
-    }
-
-    partial void OnSelectedNodeChanged(TreeNodeViewModel? value)
-    {
-        if (value?.Kind == TreeNodeKind.Request)
-        {
-            _ = OpenRequestAsync(value.Id);
-        }
     }
 
     partial void OnSelectedTabChanged(RequestTabViewModel? value)
@@ -471,8 +574,12 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    private RequestTabViewModel CreateTab() =>
-        new(_mediator, () => SelectedEnvironment?.Id, () => WorkspaceId);
+    private RequestTabViewModel CreateTab()
+    {
+        var tab = new RequestTabViewModel(_mediator, () => SelectedEnvironment?.Id, () => WorkspaceId);
+        tab.Sent += async (_, _) => await RefreshHistoryAsync();
+        return tab;
+    }
 
     private static Guid? ResolveCollectionId(TreeNodeViewModel? node) => node?.Kind switch
     {

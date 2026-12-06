@@ -293,6 +293,10 @@
   <Style Selector="TreeViewItem">
     <Setter Property="MinHeight" Value="28" />
     <Setter Property="CornerRadius" Value="6" />
+    <!-- Bind the expander to the view-model flag so a rebuilt tree keeps the state the user
+         left it in instead of collapsing every collection after each refresh. A reflection
+         binding is required because style setters have no x:DataType. -->
+    <Setter Property="IsExpanded" Value="{ReflectionBinding IsExpanded, Mode=TwoWay}" />
   </Style>
 
   <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">

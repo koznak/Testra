@@ -149,7 +149,10 @@
                           Background="Transparent">
                   <TreeView.ItemTemplate>
                     <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:TreeNodeViewModel">
-                      <Border Padding="4,2" CornerRadius="7" Background="Transparent">
+                      <!-- The row reacts to taps itself. Relying on the selection binding alone
+                           makes re-clicking the node that is already selected do nothing. -->
+                      <Border Padding="4,2" CornerRadius="7" Background="Transparent"
+                              Tag="{Binding}" PointerPressed="TreeRow_PointerPressed">
                         <Border.ContextMenu>
                           <ContextMenu>
                             <MenuItem Header="New Folder" Click="TreeNewFolder_Click" Tag="{Binding}" />
@@ -161,6 +164,7 @@
                         </Border.ContextMenu>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                           <Border Width="46" Height="18" CornerRadius="5"
+                                  IsVisible="{Binding IsRequest}"
                                   Background="{Binding Method, Converter={StaticResource MethodSoftBrush}}"
                                   VerticalAlignment="Center">
                             <TextBlock Text="{Binding MethodLabel}"
@@ -298,7 +302,8 @@
                                Padding="6,0"
                                MinHeight="40"
                                VerticalContentAlignment="Center" />
-                      <Button Grid.Column="2" Classes="primary" Command="{Binding SendCommand}"
+                      <Button Grid.Column="2" Classes="primary"
+                              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SendSelectedTabCommand}"
                               MinWidth="82" Margin="2,0,0,0" MinHeight="40">
                         <StackPanel Orientation="Horizontal" Spacing="7">
                           <TextBlock Text="▶" FontSize="10" VerticalAlignment="Center" />

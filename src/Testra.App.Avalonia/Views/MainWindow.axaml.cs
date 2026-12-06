@@ -101,6 +101,19 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    /// <summary>
+    /// Opens the request bound to a tree row. This runs on the row itself rather than through
+    /// <c>SelectedItem</c> so clicking the row that is already selected still reopens it.
+    /// </summary>
+    private async void TreeRow_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ViewModel is null || sender is not Border { Tag: TreeNodeViewModel node }) return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (node.Kind != TreeNodeKind.Request) return;
+
+        await ViewModel.OpenRequestCommand.ExecuteAsync(node.Id);
+    }
+
     private async void TreeNewFolder_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { Tag: TreeNodeViewModel node })

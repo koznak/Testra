@@ -37,4 +37,7 @@ public partial class TreeNodeViewModel : ObservableObject
     public ObservableCollection<TreeNodeViewModel> Children { get; } = [];
 
     public string MethodLabel => Method?.ToString().ToUpperInvariant() ?? string.Empty;
+
+    /// <summary>True for request rows, which show a method pill instead of a folder glyph.</summary>
+    public bool IsRequest => Kind == TreeNodeKind.Request;
 }

@@ -44,7 +44,20 @@ public partial class RequestTabViewModel : ObservableObject
     public IReadOnlyList<ApiKeyLocation> ApiKeyLocations { get; }
 
     [ObservableProperty] private Guid? _requestId;
+
+    /// <summary>
+    /// Set when the tab was materialised from a history entry, so the same entry maps to a
+    /// single tab instead of stacking duplicates on every reopen.
+    /// </summary>
+    [ObservableProperty] private Guid? _historyId;
     [ObservableProperty] private Guid? _collectionId;
+
+    /// <summary>
+    /// Collection created on behalf of this tab when it was saved without one. Kept so repeated
+    /// saves of the same tab reuse the collection instead of creating duplicates.
+    /// </summary>
+    public Guid? PendingCollectionId { get; set; }
+
     [ObservableProperty] private Guid? _folderId;
     [ObservableProperty] private string _name = "Untitled";
     [ObservableProperty] private HttpMethodType _method = HttpMethodType.Get;
@@ -148,6 +161,7 @@ public partial class RequestTabViewModel : ObservableObject
     public void LoadFromDetail(RequestDetailDto detail)
     {
         RequestId = detail.Id;
+        HistoryId = null;
         CollectionId = detail.CollectionId;
         FolderId = detail.FolderId;
         Name = detail.Name;
@@ -175,6 +189,7 @@ public partial class RequestTabViewModel : ObservableObject
     public void LoadScratch(Guid? collectionId = null, Guid? folderId = null)
     {
         RequestId = null;
+        HistoryId = null;
         CollectionId = collectionId;
         FolderId = folderId;
         Name = "Untitled";
@@ -256,8 +271,14 @@ public partial class RequestTabViewModel : ObservableObject
         finally
         {
             IsSending = false;
+            // Every attempt is recorded in history, so let any listener refresh its list. This
+            // keeps the drawer correct no matter which control started the send.
+            Sent?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    /// <summary>Raised after a send attempt completes, so history can be reloaded.</summary>
+    public event EventHandler? Sent;
 
     [RelayCommand]
     private void CancelSend()
