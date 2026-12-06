@@ -9,12 +9,18 @@ public sealed class HistoryRepository(TestraDbContext db) : IHistoryRepository
     public async Task<IReadOnlyList<HistoryEntry>> GetRecentAsync(
         Guid workspaceId,
         int take = 100,
-        CancellationToken cancellationToken = default) =>
-        await db.History.AsNoTracking()
+        CancellationToken cancellationToken = default)
+    {
+        // SQLite EF provider cannot ORDER BY DateTimeOffset in SQL — sort on the client.
+        var items = await db.History.AsNoTracking()
             .Where(h => h.WorkspaceId == workspaceId)
+            .ToListAsync(cancellationToken);
+
+        return items
             .OrderByDescending(h => h.ExecutedAt)
             .Take(take)
-            .ToListAsync(cancellationToken);
+            .ToList();
+    }
 
     public async Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken = default)
     {
@@ -22,12 +28,15 @@ public sealed class HistoryRepository(TestraDbContext db) : IHistoryRepository
         await db.SaveChangesAsync(cancellationToken);
 
         // Keep history bounded for lightweight footprint.
-        var oldIds = await db.History.AsNoTracking()
+        var recent = await db.History.AsNoTracking()
             .Where(h => h.WorkspaceId == entry.WorkspaceId)
+            .ToListAsync(cancellationToken);
+
+        var oldIds = recent
             .OrderByDescending(h => h.ExecutedAt)
             .Skip(500)
             .Select(h => h.Id)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         if (oldIds.Count > 0)
         {
