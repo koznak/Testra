@@ -762,13 +762,47 @@
     <Setter Property="CornerRadius" Value="7" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+
+  <!--
+    The item container must be visually inert. Fluent2 paints a square hover and selection
+    slab on the container's own ContentPresenter, which sits *behind* the rounded card and is
+    therefore clipped by nothing: it showed up as a grey rectangle with square corners bleeding
+    past the card's radius, and it double-painted whenever the card also drew a hover state.
+    The card owns every visual state; the container only carries the hit area and focus.
+  -->
+  <Style Selector="ListBoxItem /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
   </Style>
 
   <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
   </Style>
 
   <Style Selector="ListBoxItem /template/ Rectangle#SelectionIndicator">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- No focus ring on the container: the card already reads as a row, and a second
+       rectangle around it is noise. Keyboard focus is shown on the card instead. -->
+  <Style Selector="ListBoxItem /template/ Border#FocusVisual">
     <Setter Property="IsVisible" Value="False" />
   </Style>
 
@@ -778,8 +812,9 @@
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="7" />
-    <Setter Property="Padding" Value="9,7" />
-    <Setter Property="Margin" Value="0,0,0,2" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="0,0,0,1" />
+    <Setter Property="ClipToBounds" Value="True" />
     <Setter Property="Transitions">
       <Transitions>
         <BrushTransition Property="Background" Duration="0:0:0.12" />
@@ -791,6 +826,53 @@
   <Style Selector="Border.historyCard:pointerover">
     <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+  </Style>
+
+  <!--
+    Selection is a quiet accent rail on the left plus a faint tint, not a second full slab:
+    the row already carries a hover fill, and stacking a heavy background on top of it made
+    the list look like two overlapping selections.
+  -->
+  <Style Selector="Border.historyCard.selected">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentFaintBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentDimBrush}" />
+  </Style>
+
+  <!-- Selected row keeps a stronger tint on hover; letting :pointerover win would make the
+       selection appear to vanish when the cursor rests on it. -->
+  <Style Selector="Border.historyCard.selected:pointerover">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentSoftBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentDimBrush}" />
+  </Style>
+
+  <Style Selector="Border.historyRail">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="1" />
+    <Setter Property="Margin" Value="0,3" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Border.historyCard.selected Border.historyRail">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <!-- Row typography: the title and its URL must not be able to occupy the same baseline. -->
+  <Style Selector="TextBlock.historyName">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="LineHeight" Value="16" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.historyUrl">
+    <Setter Property="FontFamily" Value="{DynamicResource TestraMonoFont}" />
+    <Setter Property="FontSize" Value="9.5" />
+    <Setter Property="LineHeight" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextFaintBrush}" />
   </Style>
 
   <!-- ============================ Menu / flyout ========================== -->

@@ -667,38 +667,46 @@
                      SelectionChanged="History_SelectionChanged">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="dto:HistoryItemDto">
-                  <Border Classes="historyCard" Tag="{Binding}"
+                  <Border Classes="historyCard"
+                          Classes.selected="{Binding $parent[ListBoxItem].IsSelected}"
+                          Tag="{Binding}"
                           PointerPressed="HistoryRow_PointerPressed">
-                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
-                      <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="{Binding Method}" Classes="method"
-                                   VerticalAlignment="Center"
-                                   Foreground="{Binding Method, Converter={StaticResource MethodBrush}}" />
-                        <TextBlock Text="{Binding StatusCode}" FontSize="9.5" FontWeight="SemiBold"
-                                   FontFamily="{DynamicResource TestraMonoFont}"
-                                   VerticalAlignment="Center"
-                                   Foreground="{Binding StatusCode, Converter={StaticResource StatusBrush}}" />
-                        <TextBlock Text="{Binding DurationMs, StringFormat='{}{0} ms'}"
+                    <!-- The rail lives outside the content padding so it sits flush on the card's
+                         left edge; it is transparent unless the row is selected. -->
+                    <Grid ColumnDefinitions="2,*">
+                      <Border Classes="historyRail" />
+                      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto"
+                            Margin="8,7,9,7">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="{Binding Method}" Classes="method"
+                                     VerticalAlignment="Center"
+                                     Foreground="{Binding Method, Converter={StaticResource MethodBrush}}" />
+                          <TextBlock Text="{Binding StatusCode}" FontSize="9.5" FontWeight="SemiBold"
+                                     FontFamily="{DynamicResource TestraMonoFont}"
+                                     VerticalAlignment="Center"
+                                     Foreground="{Binding StatusCode, Converter={StaticResource StatusBrush}}" />
+                          <TextBlock Text="{Binding DurationMs, StringFormat='{}{0} ms'}"
+                                     FontFamily="{DynamicResource TestraMonoFont}" FontSize="9.5"
+                                     VerticalAlignment="Center"
+                                     Foreground="{DynamicResource TestraTextFaintBrush}" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="0" Grid.Column="1"
+                                   Text="{Binding ExecutedAt, StringFormat='{}{0:HH:mm:ss}'}"
                                    FontFamily="{DynamicResource TestraMonoFont}" FontSize="9.5"
-                                   VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TestraTextFaintBrush}" />
-                      </StackPanel>
+                                   Foreground="{DynamicResource TestraTextFaintBrush}"
+                                   VerticalAlignment="Center" Margin="8,0,0,0" />
 
-                      <TextBlock Grid.Row="0" Grid.Column="1"
-                                 Text="{Binding ExecutedAt, StringFormat='{}{0:HH:mm:ss}'}"
-                                 FontFamily="{DynamicResource TestraMonoFont}" FontSize="9.5"
-                                 Foreground="{DynamicResource TestraTextFaintBrush}"
-                                 VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding RequestName}"
+                                   Classes="historyName"
+                                   Margin="0,3,0,0"
+                                   TextTrimming="CharacterEllipsis" />
 
-                      <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding RequestName}"
-                                 Classes="body" FontSize="12" Margin="0,3,0,0"
-                                 TextTrimming="CharacterEllipsis" />
-
-                      <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Url}"
-                                 FontFamily="{DynamicResource TestraMonoFont}" FontSize="9.5"
-                                 Margin="0,2,0,0"
-                                 Foreground="{DynamicResource TestraTextFaintBrush}"
-                                 TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding Url}"
+                                   Classes="historyUrl"
+                                   Margin="0,1,0,0"
+                                   TextTrimming="CharacterEllipsis" />
+                      </Grid>
                     </Grid>
                   </Border>
                 </DataTemplate>
