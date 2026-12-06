@@ -2,30 +2,49 @@
 
 **A lightweight, Postman-like API client for Windows, macOS, and Linux.**
 
-Testra focuses on the everyday HTTP workflow—build a request, organize it in collections, switch environments, and inspect the response—without the weight of a full collaboration suite. Data stays on your machine in a local SQLite database.
+Testra covers the everyday HTTP workflow — build a request, organise it in collections, switch
+environments, inspect the response — without the weight of a full collaboration suite. It is a
+single desktop app with no account, no telemetry, and no cloud dependency: your work lives in a
+local SQLite database on your own machine.
+
+<p align="center">
+  <em>Request builder · collections · environments · response viewer · history</em>
+</p>
 
 | | |
 |---|---|
-| **Platform** | Windows · macOS · Linux (Avalonia desktop) |
-| **Stack** | .NET 10 · Avalonia 12 · EF Core · SQLite |
-| **Architecture** | Clean Architecture (shared Domain / Application / Infrastructure) |
+| **Platforms** | Windows · macOS · Linux |
+| **UI** | Avalonia 12 (single XAML UI shared by all three) |
+| **Stack** | .NET 10 · EF Core · SQLite · CommunityToolkit.Mvvm |
+| **Architecture** | Clean Architecture — shared Domain / Application / Infrastructure |
+| **License** | [MIT](LICENSE) |
 
 ---
 
+## Why another API client?
+
+Most API clients have grown into collaboration platforms. Testra goes the other way: one window,
+local data, and the HTTP features you reach for a hundred times a day. No sign-in, no workspace
+invites, no sync server between you and your request.
+
 ## Features
 
-- **Request builder** — GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS with params, headers, body, and auth
-- **Collections** — folders and requests with dirty/save UX
+- **Request builder** — GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS with query params, headers,
+  body, and auth
+- **Collections** — folders and saved requests, with explicit dirty/save state so nothing is
+  written behind your back
 - **Environments** — named environments and `{{variable}}` substitution
-- **Auth** — None, Bearer token, Basic, and API Key (header or query)
-- **Response viewer** — pretty JSON, raw body, and response headers
-- **History** — recent requests for quick revisit
-- **Postman** — Collection v2.1 import and export
-- **Privacy-first** — local SQLite persistence; secrets protected with DPAPI (Windows) or a local AES key (macOS / Linux)
+- **Auth** — none, bearer token, basic, and API key (header or query)
+- **Response viewer** — pretty-printed JSON, raw body, and response headers
+- **History** — recent requests, ready to revisit
+- **Postman interop** — Collection v2.1 import and export
+- **Privacy by default** — everything is local; secrets are protected with DPAPI on Windows and a
+  local AES key elsewhere
 
-### Not in v1
+### Deliberately not in v1
 
-Scripts/tests, GraphQL, WebSockets, gRPC, mocks, API docs, and cloud sync are intentionally deferred.
+Scripts and tests, GraphQL, WebSockets, gRPC, mock servers, generated docs, and cloud sync. These
+are intentional omissions, not oversights — the HTTP core comes first.
 
 ---
 
@@ -33,7 +52,7 @@ Scripts/tests, GraphQL, WebSockets, gRPC, mocks, API docs, and cloud sync are in
 
 **Requirements:** [.NET 10 SDK](https://dotnet.microsoft.com/download)
 
-```powershell
+```bash
 git clone https://github.com/koznak/Testra.git
 cd Testra
 dotnet restore
@@ -43,38 +62,7 @@ dotnet run --project src/Testra.App.Avalonia/Testra.App.Avalonia.csproj -c Debug
 
 Or open `Testra.sln` in your IDE and run the `Testra.App.Avalonia` project.
 
-See [docs/packaging.md](docs/packaging.md) for self-contained publish per OS.
-
----
-
-## Tests
-
-```powershell
-dotnet test Testra.sln
-```
-
-Unit and integration coverage includes Domain, Application, and Infrastructure, plus NetArchTest layer rules.
-
----
-
-## Solution layout
-
-```
-src/
-  Testra.Domain/          # Entities, value objects, variable & auth logic
-  Testra.Application/     # Use cases, ports, DTOs
-  Testra.Infrastructure/  # SQLite, HttpClient, Postman, secrets
-  Testra.App.Avalonia/    # Cross-platform Avalonia UI
-tests/
-  Testra.Domain.Tests/
-  Testra.Application.Tests/
-  Testra.Infrastructure.Tests/
-docs/
-  architecture.md
-  packaging.md
-```
-
-Details: [docs/architecture.md](docs/architecture.md)
+For self-contained builds per OS, see [docs/packaging.md](docs/packaging.md).
 
 ---
 
@@ -88,20 +76,80 @@ Details: [docs/architecture.md](docs/architecture.md)
 
 ---
 
-## Roadmap (high level)
+## Where your data lives
 
-1. Polish macOS / Linux packaging and signing  
-2. Optional team sync behind an `IWorkspaceSync` port  
-3. Scripts, GraphQL, and broader protocol support after the HTTP core is solid  
+A local SQLite database under the OS application-data folder:
+
+| OS | Path |
+|----|------|
+| Windows | `%LocalAppData%\Testra\testra.db` |
+| macOS / Linux | `~/.local/share/Testra/testra.db` |
+
+Nothing leaves the machine. Deleting that file resets the app.
+
+---
+
+## Solution layout
+
+```
+src/
+  Testra.Domain/          # Entities, value objects, variable & auth logic
+  Testra.Application/     # Use cases, ports, DTOs
+  Testra.Infrastructure/  # SQLite, HttpClient, Postman, secret protection
+  Testra.App.Avalonia/    # Cross-platform Avalonia UI
+tests/
+  Testra.Domain.Tests/
+  Testra.Application.Tests/
+  Testra.Infrastructure.Tests/
+docs/
+  architecture.md
+  packaging.md
+```
+
+Dependencies point inward: the UI and Infrastructure depend on Application, which depends on
+Domain. Domain depends on nothing. Infrastructure and UI are replaceable without touching the
+core rules. Details: [docs/architecture.md](docs/architecture.md).
+
+---
+
+## Building and testing
+
+```bash
+dotnet build Testra.sln -c Release
+dotnet test Testra.sln
+```
+
+The test suite covers Domain, Application, and Infrastructure, and includes NetArchTest rules that
+fail the build if a layer starts referencing something it should not.
+
+---
+
+## Roadmap
+
+1. Polish macOS and Linux packaging and signing
+2. Optional team sync behind an `IWorkspaceSync` port
+3. Scripts, GraphQL, and broader protocol support once the HTTP core is solid
 
 ---
 
 ## Contributing
 
-Issues and pull requests are welcome. Keep Domain free of UI and infrastructure dependencies; prefer small, focused changes with tests where behavior changes.
+Issues and pull requests are welcome.
+
+- Keep Domain free of UI and infrastructure dependencies — the architecture tests enforce this.
+- Prefer small, focused changes, and add tests where behaviour changes.
+- Match the existing style; `.editorconfig` encodes the formatting rules.
+
+If you are planning something larger than a bug fix, open an issue first so we can agree on the
+approach before you write it.
 
 ---
 
 ## License
 
-All rights reserved unless a license file is added to this repository.
+Released under the [MIT License](LICENSE). You are free to use, modify, and distribute this
+software, including commercially, provided the copyright notice and permission notice are
+retained.
+
+Testra is not affiliated with Postman. "Postman" is referenced only to describe the import/export
+format it supports.

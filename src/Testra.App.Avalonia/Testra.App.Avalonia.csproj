@@ -21,6 +21,12 @@
     <ProjectReference Include="..\Testra.Infrastructure\Testra.Infrastructure.csproj" />
   </ItemGroup>
 
+  <!-- Ship the licence beside the binary so a published build carries its own terms. -->
+  <ItemGroup>
+    <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest"
+          Condition="Exists('..\..\LICENSE')" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />

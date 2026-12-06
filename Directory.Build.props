@@ -7,5 +7,9 @@
     <Company>Ablikim</Company>
     <Product>Testra</Product>
     <Authors>Ablikim</Authors>
+    <Copyright>Copyright (c) 2026 Ablikim</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/koznak/Testra</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 </Project>
