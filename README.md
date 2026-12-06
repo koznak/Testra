@@ -7,6 +7,8 @@ environments, inspect the response — without the weight of a full collaboratio
 single desktop app with no account, no telemetry, and no cloud dependency: your work lives in a
 local SQLite database on your own machine.
 
+![Testra main window, dark theme](docs/images/main-window-dark.png)
+
 <p align="center">
   <em>Request builder · collections · environments · response viewer · history</em>
 </p>
@@ -45,6 +47,20 @@ invites, no sync server between you and your request.
 
 Scripts and tests, GraphQL, WebSockets, gRPC, mock servers, generated docs, and cloud sync. These
 are intentional omissions, not oversights — the HTTP core comes first.
+
+### Themes
+
+Both a dark and a light theme ship with the app, and switching is instant. The window above is the
+dark theme; the same layout in light:
+
+![Testra main window, light theme](docs/images/main-window-light.png)
+
+The history drawer, reachable from the toolbar or `Ctrl+H`:
+
+![History panel](docs/images/history-panel.png)
+
+> These screenshots are rendered from the UI harness with sample data, so the request names and
+> responses are illustrative.
 
 ---
 
