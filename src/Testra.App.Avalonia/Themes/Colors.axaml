@@ -83,6 +83,18 @@
       <Color x:Key="TestraAccentDim">#13564E</Color>
       <Color x:Key="TestraAccentOn">#052B26</Color>
 
+      <!--
+        Ghost brushes: zero-alpha versions of the colours their owners animate to.
+
+        Avalonia's Transparent is #00FFFFFF - white at zero alpha. A BrushTransition that runs
+        from Transparent to a dark fill interpolates the RGB channels through white while alpha
+        climbs, so the control flashes pale grey before arriving. Reaching for these instead keeps
+        the RGB constant and animates alpha alone, which is what a hover fade is supposed to be.
+      -->
+      <Color x:Key="TestraBgHoverGhost">#001C1F26</Color>
+      <Color x:Key="TestraBgActiveGhost">#00232830</Color>
+      <Color x:Key="TestraAccentGhost">#0017BFA6</Color>
+
       <!-- Semantic -->
       <Color x:Key="TestraSuccess">#3DD68C</Color>
       <Color x:Key="TestraSuccessSoft">#1F3DD68C</Color>
@@ -105,6 +117,10 @@
       <Color x:Key="TestraScrollThumbDisabled">#242A33</Color>
       <Color x:Key="TestraScrollTrack">#0D0F13</Color>
       <Color x:Key="TestraScrollTrackHover">#121419</Color>
+
+      <SolidColorBrush x:Key="TestraBgHoverGhostBrush" Color="{StaticResource TestraBgHoverGhost}" />
+      <SolidColorBrush x:Key="TestraBgActiveGhostBrush" Color="{StaticResource TestraBgActiveGhost}" />
+      <SolidColorBrush x:Key="TestraAccentGhostBrush" Color="{StaticResource TestraAccentGhost}" />
 
       <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
       <SolidColorBrush x:Key="TestraBgRailBrush" Color="{StaticResource TestraBgRail}" />
@@ -255,6 +271,11 @@
       <Color x:Key="TestraAccentDim">#A7E3DA</Color>
       <Color x:Key="TestraAccentOn">#FFFFFF</Color>
 
+      <!-- Ghost brushes, see the Dark dictionary for why Transparent is wrong here. -->
+      <Color x:Key="TestraBgHoverGhost">#00EDF1F8</Color>
+      <Color x:Key="TestraBgActiveGhost">#00E2E8F2</Color>
+      <Color x:Key="TestraAccentGhost">#000E9384</Color>
+
       <Color x:Key="TestraSuccess">#0F9066</Color>
       <Color x:Key="TestraSuccessSoft">#140F9066</Color>
       <Color x:Key="TestraWarning">#B4720B</Color>
@@ -274,6 +295,10 @@
       <Color x:Key="TestraScrollThumbDisabled">#E0E7F0</Color>
       <Color x:Key="TestraScrollTrack">#F2F5F9</Color>
       <Color x:Key="TestraScrollTrackHover">#E9EEF5</Color>
+
+      <SolidColorBrush x:Key="TestraBgHoverGhostBrush" Color="{StaticResource TestraBgHoverGhost}" />
+      <SolidColorBrush x:Key="TestraBgActiveGhostBrush" Color="{StaticResource TestraBgActiveGhost}" />
+      <SolidColorBrush x:Key="TestraAccentGhostBrush" Color="{StaticResource TestraAccentGhost}" />
 
       <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
       <SolidColorBrush x:Key="TestraBgRailBrush" Color="{StaticResource TestraBgRail}" />

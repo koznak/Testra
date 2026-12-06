@@ -253,11 +253,12 @@
     <Setter Property="CornerRadius" Value="7" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraAccentOnBrush}" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
+    <!--
+      No BrushTransition here. The rest state is a LinearGradientBrush and the hover state is a
+      SolidColorBrush; those are different brush types, so the interpolation cannot run. The
+      control held the old gradient for the whole duration and then snapped to the new solid,
+      which reads as a stutter rather than a fade.
+    -->
   </Style>
 
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -294,15 +295,19 @@
     <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
   </Style>
 
-  <Style Selector="Button.ghost /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.12" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
-  </Style>
+  <!--
+    Buttons and rows switch state instantly, on purpose.
 
+    The rest state of every quiet control is Transparent (#00FFFFFF, white at zero alpha). The
+    hover state is a dark fill. A brush transition between them interpolates the RGB channels
+    through white while alpha climbs, so the control flashes pale grey for the first frames and
+    only then settles - the artefact users describe as the hover colour "flashing". The same
+    interpolation applied to the border ring draws a light outline around the control mid-fade.
+
+    There is also a practical floor: at 120ms a pointer moving across a toolbar retriggers these
+    transitions on a dozen controls at once, so the motion is never actually seen as smooth. A
+    single-frame state change is both correct and cheaper.
+  -->
   <Style Selector="Button.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
   </Style>
@@ -627,12 +632,6 @@
     <Setter Property="Padding" Value="8,4,5,4" />
     <Setter Property="Margin" Value="0,0,3,0" />
     <Setter Property="Cursor" Value="Hand" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.12" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
   </Style>
 
   <Style Selector="Border.appTab:pointerover">
@@ -815,12 +814,6 @@
     <Setter Property="Padding" Value="0" />
     <Setter Property="Margin" Value="0,0,0,1" />
     <Setter Property="ClipToBounds" Value="True" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.12" />
-        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
   </Style>
 
   <Style Selector="Border.historyCard:pointerover">
@@ -849,11 +842,6 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="CornerRadius" Value="1" />
     <Setter Property="Margin" Value="0,3" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
   </Style>
 
   <Style Selector="Border.historyCard.selected Border.historyRail">
@@ -914,8 +902,53 @@
     <Setter Property="FontSize" Value="11" />
   </Style>
 
-  <!-- ========================= Scrollbars (visible) ====================== -->
   <!--
+    ===================== Kill inherited Fluent2 transitions =====================
+
+    Fluent2 puts an 83ms BrushTransition on the Background of the parts it paints (ComboBox,
+    text-control internals, presenters). That motion is invisible on a light shell, where the
+    rest and hover fills are both pale. On this palette the quiet controls rest at Transparent -
+    #00FFFFFF, white at zero alpha - and hover to a dark fill, so the interpolation runs the RGB
+    channels down from white while alpha climbs: every hovered control flashes pale grey before
+    it settles. The artefact appears in every theme, on every control, and gets worse the further
+    the rest state is from white.
+
+    Clearing Transitions on the templated parts themselves overrides the control theme, because
+    the nearest matching style wins. Rest and hover states then swap in a single frame.
+  -->
+  <Style Selector="Button /template/ ContentPresenter">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="ComboBox">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="ComboBox /template/ Border#Background">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="ToggleButton /template/ ContentPresenter">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="ListBoxItem /template/ ContentPresenter">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
+
+  <!-- ========================= Scrollbars (visible) ====================== -->  <!--
     Fluent2 collapses scrollbars to a hairline until hovered. AllowAutoHide=False keeps the
     gutter reserved and the thumb at full width, and the token overrides in Colors.axaml
     recolour it for both themes.
