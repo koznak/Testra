@@ -139,6 +139,7 @@
                   <!-- The row reacts to taps itself. Relying on the selection binding alone
                        makes re-clicking the node that is already selected do nothing. -->
                   <Border Padding="5,2" CornerRadius="5" Background="Transparent"
+                          Transitions="{x:Null}"
                           Tag="{Binding}" PointerPressed="TreeRow_PointerPressed">
                     <Border.ContextMenu>
                       <ContextMenu>

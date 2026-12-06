@@ -21,6 +21,13 @@ public partial class MainViewModel : ObservableObject
     public MainViewModel(IMediator mediator)
     {
         _mediator = mediator;
+
+        // The empty states are driven by "does this list have anything in it", which is a
+        // computed property over a collection. Without these hooks the flag only refreshes when
+        // a command happens to raise it by hand, so a caller that mutates the collection directly
+        // leaves the tree hidden behind an empty state that says there is nothing to show.
+        CollectionTree.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasCollections));
+        HistoryItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasHistory));
     }
 
     public ObservableCollection<TreeNodeViewModel> CollectionTree { get; } = [];

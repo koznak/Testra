@@ -94,6 +94,7 @@
       <Color x:Key="TestraBgHoverGhost">#001C1F26</Color>
       <Color x:Key="TestraBgActiveGhost">#00232830</Color>
       <Color x:Key="TestraAccentGhost">#0017BFA6</Color>
+      <Color x:Key="TestraBorderGhost">#00232830</Color>
 
       <!-- Semantic -->
       <Color x:Key="TestraSuccess">#3DD68C</Color>
@@ -121,6 +122,7 @@
       <SolidColorBrush x:Key="TestraBgHoverGhostBrush" Color="{StaticResource TestraBgHoverGhost}" />
       <SolidColorBrush x:Key="TestraBgActiveGhostBrush" Color="{StaticResource TestraBgActiveGhost}" />
       <SolidColorBrush x:Key="TestraAccentGhostBrush" Color="{StaticResource TestraAccentGhost}" />
+      <SolidColorBrush x:Key="TestraBorderGhostBrush" Color="{StaticResource TestraBorderGhost}" />
 
       <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
       <SolidColorBrush x:Key="TestraBgRailBrush" Color="{StaticResource TestraBgRail}" />
@@ -275,6 +277,7 @@
       <Color x:Key="TestraBgHoverGhost">#00EDF1F8</Color>
       <Color x:Key="TestraBgActiveGhost">#00E2E8F2</Color>
       <Color x:Key="TestraAccentGhost">#000E9384</Color>
+      <Color x:Key="TestraBorderGhost">#00D9E0EB</Color>
 
       <Color x:Key="TestraSuccess">#0F9066</Color>
       <Color x:Key="TestraSuccessSoft">#140F9066</Color>
@@ -299,6 +302,7 @@
       <SolidColorBrush x:Key="TestraBgHoverGhostBrush" Color="{StaticResource TestraBgHoverGhost}" />
       <SolidColorBrush x:Key="TestraBgActiveGhostBrush" Color="{StaticResource TestraBgActiveGhost}" />
       <SolidColorBrush x:Key="TestraAccentGhostBrush" Color="{StaticResource TestraAccentGhost}" />
+      <SolidColorBrush x:Key="TestraBorderGhostBrush" Color="{StaticResource TestraBorderGhost}" />
 
       <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
       <SolidColorBrush x:Key="TestraBgRailBrush" Color="{StaticResource TestraBgRail}" />

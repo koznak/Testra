@@ -625,8 +625,8 @@
   -->
 
   <Style Selector="Border.appTab">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverGhostBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderGhostBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Padding" Value="8,4,5,4" />
@@ -706,12 +706,29 @@
     <Setter Property="IsExpanded" Value="{ReflectionBinding IsExpanded, Mode=TwoWay}" />
   </Style>
 
-  <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
-    <Setter Property="Background" Value="Transparent" />
+  <!--
+    Tree rows animate a hover fade that Fluent2's control theme owns. A theme's default style
+    outranks an ordinary style here: setting Transitions from a plain selector - even to an
+    empty collection - leaves the 83ms brush fade in place, and so does a single-selector
+    template rule. Restating the same part with a state qualifier wins on specificity.
+
+    The fade itself does not have to be removed. The flash comes from the *rest* colour:
+    Transparent is #00FFFFFF, so a fade to a dark hover fill runs the RGB channels down from
+    white. Resting the row on a zero-alpha copy of the hover fill keeps the RGB constant and
+    animates alpha alone, which reads as a clean fade instead of a pale flash.
+
+    Hover is tested on PART_LayoutRoot itself rather than on the item. :pointerover is applied
+    to every ancestor of whatever is under the pointer, so "this item is hovered" is also true
+    while the pointer sits on one of its children - which painted the parent's row as well and
+    lit two rows at once. The layout root holds only the row (the children live in a sibling
+    ItemsPresenter), so its own :pointerover means exactly "the pointer is on this row".
+  -->
+  <Style Selector="TreeViewItem:not(:selected) /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverGhostBrush}" />
     <Setter Property="CornerRadius" Value="5" />
   </Style>
 
-  <Style Selector="TreeViewItem:pointerover /template/ Border#PART_LayoutRoot">
+  <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot:pointerover">
     <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
   </Style>
 
@@ -719,7 +736,7 @@
     <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
   </Style>
 
-  <Style Selector="TreeViewItem:selected:pointerover /template/ Border#PART_LayoutRoot">
+  <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot:pointerover">
     <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
   </Style>
 
@@ -805,10 +822,11 @@
     <Setter Property="IsVisible" Value="False" />
   </Style>
 
-  <!-- History card: one surface, with a hover lift instead of a permanent fill. -->
+  <!-- History card and app tabs rest on a zero-alpha copy of their hover fill for the same
+       reason as tree rows: their transitions cannot be removed, only made harmless. -->
   <Style Selector="Border.historyCard">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverGhostBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderGhostBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="7" />
     <Setter Property="Padding" Value="0" />
@@ -902,53 +920,8 @@
     <Setter Property="FontSize" Value="11" />
   </Style>
 
+  <!-- ========================= Scrollbars (visible) ====================== -->
   <!--
-    ===================== Kill inherited Fluent2 transitions =====================
-
-    Fluent2 puts an 83ms BrushTransition on the Background of the parts it paints (ComboBox,
-    text-control internals, presenters). That motion is invisible on a light shell, where the
-    rest and hover fills are both pale. On this palette the quiet controls rest at Transparent -
-    #00FFFFFF, white at zero alpha - and hover to a dark fill, so the interpolation runs the RGB
-    channels down from white while alpha climbs: every hovered control flashes pale grey before
-    it settles. The artefact appears in every theme, on every control, and gets worse the further
-    the rest state is from white.
-
-    Clearing Transitions on the templated parts themselves overrides the control theme, because
-    the nearest matching style wins. Rest and hover states then swap in a single frame.
-  -->
-  <Style Selector="Button /template/ ContentPresenter">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-
-  <Style Selector="ComboBox">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-
-  <Style Selector="ComboBox /template/ Border#Background">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-
-  <Style Selector="TextBox /template/ Border#PART_BorderElement">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-
-  <Style Selector="ToggleButton /template/ ContentPresenter">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-
-  <Style Selector="TabItem /template/ Border#PART_LayoutRoot">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-
-  <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-
-  <Style Selector="ListBoxItem /template/ ContentPresenter">
-    <Setter Property="Transitions" Value="{x:Null}" />
-  </Style>
-
-  <!-- ========================= Scrollbars (visible) ====================== -->  <!--
     Fluent2 collapses scrollbars to a hairline until hovered. AllowAutoHide=False keeps the
     gutter reserved and the thumb at full width, and the token overrides in Colors.axaml
     recolour it for both themes.
