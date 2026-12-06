@@ -40,4 +40,12 @@ public partial class TreeNodeViewModel : ObservableObject
 
     /// <summary>True for request rows, which show a method pill instead of a folder glyph.</summary>
     public bool IsRequest => Kind == TreeNodeKind.Request;
+
+    /// <summary>Collection roots and plain folders are drawn with different glyphs.</summary>
+    public bool IsFolder => Kind == TreeNodeKind.Folder;
+
+    public bool IsCollection => Kind == TreeNodeKind.Collection;
+
+    /// <summary>Row-level affordance: only containers can hold a nested request.</summary>
+    public bool CanHoldChildren => Kind != TreeNodeKind.Request;
 }

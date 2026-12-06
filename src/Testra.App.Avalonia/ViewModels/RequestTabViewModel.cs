@@ -344,6 +344,55 @@ public partial class RequestTabViewModel : ObservableObject
     [RelayCommand]
     private void AddFormRow() => FormFields.Add(new KeyValueRowViewModel());
 
+    /// <summary>
+    /// Removes a row. An empty collection would leave the table with no editable line, so a
+    /// fresh blank row is appended to keep the editor usable.
+    /// </summary>
+    [RelayCommand]
+    private void RemoveQueryRow(KeyValueRowViewModel? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        QueryParams.Remove(row);
+        if (QueryParams.Count == 0)
+        {
+            QueryParams.Add(new KeyValueRowViewModel());
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveHeaderRow(KeyValueRowViewModel? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        Headers.Remove(row);
+        if (Headers.Count == 0)
+        {
+            Headers.Add(new KeyValueRowViewModel());
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveFormRow(KeyValueRowViewModel? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        FormFields.Remove(row);
+        if (FormFields.Count == 0)
+        {
+            FormFields.Add(new KeyValueRowViewModel());
+        }
+    }
+
     private RequestBody BuildBody() => new()
     {
         Mode = BodyMode,

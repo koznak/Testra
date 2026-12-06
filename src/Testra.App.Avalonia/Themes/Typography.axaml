@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Font stacks.
+
+    Inter is bundled through Avalonia.Fonts.Inter and referenced by its embedded asset URI.
+    Avalonia resolves comma lists as fallback chains, but only when the first family actually
+    exists; naming "Inter" alone previously resolved to Segoe UI on Windows because the
+    bundled font is registered under an avares:// URI, not a plain family name.
+
+    The mono stack prefers a true programming face with unambiguous 0/O and 1/l/I, which
+    matters for URLs, tokens and JSON bodies.
+  -->
+  <FontFamily x:Key="TestraUiFont">avares://Avalonia.Fonts.Inter/Assets#Inter, Segoe UI, -apple-system, Ubuntu, Cantarell, sans-serif</FontFamily>
+  <FontFamily x:Key="TestraMonoFont">Cascadia Mono, Menlo, SF Mono, Consolas, DejaVu Sans Mono, Ubuntu Mono, monospace</FontFamily>
+</ResourceDictionary>

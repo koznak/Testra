@@ -5,8 +5,32 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="/Themes/Typography.axaml" />
         <ResourceInclude Source="/Themes/Colors.axaml" />
+        <ResourceInclude Source="/Themes/Icons.axaml" />
       </ResourceDictionary.MergedDictionaries>
+
+      <!-- Every control inherits the bundled Inter face by default. -->
+      <FontFamily x:Key="ContentControlFontFamily">avares://Avalonia.Fonts.Inter/Assets#Inter, Segoe UI, -apple-system, Ubuntu, Cantarell, sans-serif</FontFamily>
+      <FontFamily x:Key="DefaultFontFamily">avares://Avalonia.Fonts.Inter/Assets#Inter, Segoe UI, -apple-system, Ubuntu, Cantarell, sans-serif</FontFamily>
+
+      <!--
+        Fluent2 exposes its highlight colour as a set of Accent* tokens. Leaving them at the
+        stock Microsoft blue leaks into focus rings, tab indicators, selection and any template
+        that reaches for the system accent, which is exactly how a themed app ends up looking
+        half-branded. Pointing them at the Testra accent makes third-party templates agree with
+        the rest of the shell for free.
+      -->
+      <Color x:Key="SystemAccentColor">#17BFA6</Color>
+      <Color x:Key="SystemAccentColorLight1">#2ED3B8</Color>
+      <Color x:Key="SystemAccentColorLight2">#4BDCC4</Color>
+      <Color x:Key="SystemAccentColorLight3">#74E6D2</Color>
+      <Color x:Key="SystemAccentColorDark1">#12A18C</Color>
+      <Color x:Key="SystemAccentColorDark2">#0E8A78</Color>
+      <Color x:Key="SystemAccentColorDark3">#0B7364</Color>
+      <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="#17BFA6" />
+      <SolidColorBrush x:Key="SystemControlForegroundAccentBrush" Color="#17BFA6" />
+      <SolidColorBrush x:Key="SystemControlBackgroundAccentBrush" Color="#17BFA6" />
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>

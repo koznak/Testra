@@ -1,32 +1,53 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- ===== Typography ===== -->
+  <!--
+    Testra control styles.
+
+    Two rules govern everything here:
+
+    1. Typography carries the hierarchy, not colour. Sizes are on a 1px grid with a small,
+       deliberate set: 9.5 (micro labels), 11 (meta), 12 (secondary), 13 (body), 15 (title).
+       Weights stay at Regular/Medium/SemiBold; nothing is bold-by-default.
+    2. Fluent2's own templates are retuned rather than replaced where it is safe, so focus,
+       keyboard navigation, and item containers keep working. Where the stock look cannot be
+       made to match (tab strips, tree rows), a purpose-built template is used instead.
+  -->
+
+  <!-- ============================ Typography ============================ -->
+
   <Style Selector="TextBlock.brand">
-    <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif" />
-    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontSize" Value="13.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="1.8" />
+    <Setter Property="LetterSpacing" Value="2.8" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
   </Style>
 
   <Style Selector="TextBlock.brandAccent">
-    <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif" />
-    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontSize" Value="13.5" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="1.8" />
+    <Setter Property="LetterSpacing" Value="2.8" />
     <Setter Property="Foreground" Value="{DynamicResource TestraAccentBrush}" />
   </Style>
 
+  <!-- Micro caps label: section headers in panels, field labels. -->
   <Style Selector="TextBlock.section">
-    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="1.4" />
+    <Setter Property="LetterSpacing" Value="1.2" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.fieldLabel">
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="1" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
   </Style>
 
   <Style Selector="TextBlock.caption">
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="LineHeight" Value="18" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
   </Style>
 
@@ -35,83 +56,98 @@
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
   </Style>
 
+  <Style Selector="TextBlock.muted">
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
+  </Style>
+
   <Style Selector="TextBlock.mono">
-    <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
+    <Setter Property="FontFamily" Value="{DynamicResource TestraMonoFont}" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
     <Setter Property="LineHeight" Value="19" />
   </Style>
 
-  <Style Selector="TextBlock.emptyTitle">
+  <Style Selector="SelectableTextBlock.mono">
+    <Setter Property="FontFamily" Value="{DynamicResource TestraMonoFont}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="LineHeight" Value="19" />
+  </Style>
+
+  <Style Selector="TextBlock.title">
     <Setter Property="FontSize" Value="15" />
     <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="-0.1" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.emptyTitle">
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="TextBlock.emptyBody">
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="LineHeight" Value="17" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="TextAlignment" Value="Center" />
-    <Setter Property="MaxWidth" Value="280" />
+    <Setter Property="MaxWidth" Value="270" />
     <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="Opacity" Value="0.88" />
   </Style>
 
-  <Style Selector="TextBlock.fieldLabel">
-    <Setter Property="FontSize" Value="10.5" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="LetterSpacing" Value="0.9" />
-    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
+  <!-- Method pill type: monospaced so GET/POST/PATCH line up column-perfect in lists. -->
+  <Style Selector="TextBlock.method">
+    <Setter Property="FontFamily" Value="{DynamicResource TestraMonoFont}" />
+    <Setter Property="FontSize" Value="9" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="LetterSpacing" Value="0.2" />
   </Style>
 
-  <Style Selector="TextBlock.muted">
-    <Setter Property="FontSize" Value="11" />
-    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
-  </Style>
+  <!-- ============================== Surfaces ============================== -->
 
-  <!-- ===== Surfaces ===== -->
-  <Style Selector="Border.surface">
-    <Setter Property="Background" Value="{DynamicResource TestraSurfaceBrush}" />
+  <!-- A pane of the workbench. One 1px hairline, no drop shadow: shadows on adjacent
+       panels read as blur artefacts, not depth. -->
+  <Style Selector="Border.pane">
+    <Setter Property="Background" Value="{DynamicResource TestraBgRailBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="14" />
-    <Setter Property="BoxShadow" Value="0 12 32 0 #26000000" />
+    <Setter Property="CornerRadius" Value="10" />
     <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="BoxShadow" Value="{DynamicResource TestraPaneShadow}" />
   </Style>
 
+  <Style Selector="Border.surface">
+    <Setter Property="Background" Value="{DynamicResource TestraBgRailBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="BoxShadow" Value="{DynamicResource TestraCardShadow}" />
+  </Style>
+
+  <!-- The URL composer: an inset well inside the workbench header. -->
   <Style Selector="Border.composer">
     <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="Padding" Value="8" />
-    <Setter Property="BoxShadow" Value="0 1 0 0 #0DFFFFFF" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="6" />
   </Style>
 
+  <Style Selector="Border.composer:focus-within">
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <!-- Sunken container for editors (params/headers/body tables). -->
   <Style Selector="Border.inset">
-    <Setter Property="Background" Value="{DynamicResource TestraBgPanelBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource TestraBgRecessedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderSubtleBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="12" />
-  </Style>
-
-  <Style Selector="Border.chip">
-    <Setter Property="Background" Value="{DynamicResource TestraAccentSoftBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentDimBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="7" />
-    <Setter Property="Padding" Value="9,3" />
-  </Style>
-
-  <Style Selector="Border.badge">
-    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="Padding" Value="7,2" />
-    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="8" />
   </Style>
 
   <Style Selector="Border.divider">
@@ -119,112 +155,252 @@
     <Setter Property="Height" Value="1" />
   </Style>
 
-  <!-- ===== Tabs ===== -->
-  <Style Selector="Border.tabChip">
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="9" />
-    <Setter Property="Padding" Value="11,6" />
-    <Setter Property="Margin" Value="0,0,4,0" />
+  <Style Selector="Border.vDivider">
+    <Setter Property="Background" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="Width" Value="1" />
   </Style>
 
-  <Style Selector="Border.tabChip:pointerover">
+  <!-- Status / meta pill. Tinted from its own semantic brush by the caller. -->
+  <Style Selector="Border.badge">
     <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="6,2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="Border.tabChip.active">
+  <Style Selector="Border.chip">
     <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentDimBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="7,3" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <!-- ===== Buttons ===== -->
+  <!-- Count bubble inside an editor tab: quiet, monospaced, only meaningful when non-zero. -->
+  <Style Selector="Border.tabCount">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="MinWidth" Value="15" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Border.tabCount TextBlock">
+    <Setter Property="FontFamily" Value="{DynamicResource TestraMonoFont}" />
+    <Setter Property="FontSize" Value="9" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Row-level delete: dimmed at rest so the table stays calm, full strength on row hover. -->
+  <Style Selector="Button.rowRemove">
+    <Setter Property="Opacity" Value="0.35" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Grid.kvRow:pointerover Button.rowRemove">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <!-- Keyboard shortcut hint -->
+  <Style Selector="Border.kbd">
+    <Setter Property="Background" Value="{DynamicResource TestraBgElevatedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="5,1" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- ============================ Window chrome ============================ -->
+
+  <Style Selector="Border.chromeBar">
+    <Setter Property="Background" Value="{DynamicResource TestraTitleBarGradient}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+
+  <Style Selector="Border.statusBar">
+    <Setter Property="Background" Value="{DynamicResource TestraStatusBarBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+  </Style>
+
+  <!-- ============================== Buttons ============================== -->
+
+  <!-- Primary action (Send). Filled with the accent gradient, no border, tight radius. -->
   <Style Selector="Button.primary">
     <Setter Property="Background" Value="{DynamicResource TestraAccentButtonGradient}" />
     <Setter Property="Foreground" Value="{DynamicResource TestraAccentOnBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="FontSize" Value="12.5" />
-    <Setter Property="Padding" Value="18,8" />
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="CornerRadius" Value="7" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="MinHeight" Value="32" />
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentButtonGradient}" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraAccentOnBrush}" />
     <Setter Property="Transitions">
       <Transitions>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
-        <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
       </Transitions>
     </Setter>
   </Style>
 
   <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Opacity" Value="0.93" />
+    <Setter Property="Background" Value="{DynamicResource TestraAccentHoverBrush}" />
   </Style>
 
   <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Opacity" Value="0.8" />
+    <Setter Property="Background" Value="{DynamicResource TestraAccentPressedBrush}" />
   </Style>
 
+  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
+  </Style>
+
+  <!-- Secondary action (Save). Quiet outline that only gains weight on hover. -->
   <Style Selector="Button.ghost">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="10" />
-    <Setter Property="Padding" Value="14,7" />
-    <Setter Property="FontSize" Value="12.5" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="MinHeight" Value="32" />
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="Button.ghost:pointerover">
+  <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentDimBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
   </Style>
 
+  <Style Selector="Button.ghost /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+  </Style>
+
+  <!-- Command-bar action: icon + label, transparent until hovered. -->
   <Style Selector="Button.toolbar">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="9,0" />
     <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="MinHeight" Value="30" />
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="Button.toolbar:pointerover">
+  <Style Selector="Button.toolbar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
   </Style>
 
+  <Style Selector="Button.toolbar:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+  </Style>
+
+  <!-- Square icon-only button. 26px hit area keeps tight rows usable without crowding. -->
   <Style Selector="Button.icon">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="6" />
-    <Setter Property="Width" Value="32" />
-    <Setter Property="Height" Value="32" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.icon:danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraDangerSoftBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraDangerBrush}" />
+  </Style>
+
+  <!-- Link-style text button used inside dense rows. -->
+  <Style Selector="Button.link">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraAccentBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="2,0" />
+    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="FontSize" Value="11.5" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
 
-  <Style Selector="Button.icon:pointerover">
-    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraAccentHoverBrush}" />
   </Style>
 
-  <!-- ===== Inputs ===== -->
+  <!-- ============================== Inputs =============================== -->
+
+  <Style Selector="TextBox">
+    <Setter Property="FontSize" Value="12.5" />
+  </Style>
+
   <Style Selector="TextBox.field">
     <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="10,8" />
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="SelectionBrush" Value="{DynamicResource TestraAccentSoftBrush}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="9,6" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource TestraAccentBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource TestraAccentBrush}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!--
+    Fluent2 sets the fill on Border#PART_BorderElement inside its own template styles, which
+    beats a plain TemplateBinding from the control. That default is a translucent near-white
+    gradient: invisible on a dark ground. Restating the fill on the part is what actually makes
+    the field visible.
+  -->
+  <Style Selector="TextBox.field /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
   </Style>
 
   <Style Selector="TextBox.field:pointerover /template/ Border#PART_BorderElement">
@@ -233,103 +409,435 @@
 
   <Style Selector="TextBox.field:focus /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <!-- Borderless input used inside the composer, where the well supplies the chrome. -->
+  <Style Selector="TextBox.bare">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource TestraAccentBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.bare /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
+  <!-- The request title behaves like editable text, not a form field. -->
+  <Style Selector="TextBox.titleEdit">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="Margin" Value="-4,0" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource TestraAccentBrush}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.titleEdit /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="5" />
+  </Style>
+
+  <Style Selector="TextBox.titleEdit:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="TextBox.titleEdit:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentBrush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
 
-  <Style Selector="ComboBox">
+  <!-- Body / payload editor: monospaced, sunken, no rounding fighting the container. -->
+  <Style Selector="TextBox.code">
     <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="FontFamily" Value="{DynamicResource TestraMonoFont}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="LineHeight" Value="19" />
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource TestraAccentBrush}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.code /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+  </Style>
+
+  <!-- ============================== ComboBox ============================= -->
+
+  <Style Selector="ComboBox">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinHeight" Value="30" />
     <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Padding" Value="9,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <!-- Fluent2 draws the ComboBox on Border#Background; restyle that, not the control.
+       Setting these on the ComboBox alone is not enough: the template binds the control's
+       Background/Foreground into the border, and a missing Foreground falls back to the
+       theme's own (blue) accent. -->
+  <Style Selector="ComboBox /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
   </Style>
 
   <Style Selector="ComboBox:pointerover /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
   </Style>
 
+  <Style Selector="ComboBox:focus /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <!-- The stock focus halo is a 4px translucent slab that bleeds over neighbours. -->
+  <Style Selector="ComboBox /template/ Border#HighlightBackground">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+
+  <Style Selector="ComboBox /template/ Rectangle#Pill">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="ComboBoxItem">
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="Padding" Value="9,5" />
+    <Setter Property="CornerRadius" Value="5" />
+  </Style>
+
+  <!-- Method selector: monospaced, colour-coded, flat inside the composer well. -->
+  <Style Selector="ComboBox.methodSelect">
+    <Setter Property="FontFamily" Value="{DynamicResource TestraMonoFont}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="MinHeight" Value="30" />
+  </Style>
+
+  <Style Selector="ComboBox.methodSelect /template/ Border#Background">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <Style Selector="ComboBox.methodSelect /template/ ContentControl#ContentPresenter">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Keep a real chevron: the method pill must read as a control, not a label. -->
+  <Style Selector="ComboBox.methodSelect /template/ PathIcon#DropDownGlyph">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="Opacity" Value="0.6" />
+    <Setter Property="Margin" Value="0,0,0,0" />
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+
+  <Style Selector="ComboBox.methodSelect /template/ ContentControl#ContentPresenter">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+
+  <!-- ============================= CheckBox ============================= -->
+
   <Style Selector="CheckBox">
     <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
-    <Setter Property="FontSize" Value="12.5" />
-    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="6,0,0,0" />
+  </Style>
+
+  <Style Selector="CheckBox /template/ Border#NormalRectangle">
+    <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
+  <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentBrush}" />
   </Style>
 
   <Style Selector="CheckBox:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
   </Style>
 
+  <Style Selector="CheckBox:pointerover /template/ Border#NormalRectangle">
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <!-- =========================== NumericUpDown =========================== -->
+
   <Style Selector="NumericUpDown">
     <Setter Property="Background" Value="{DynamicResource TestraBgInputBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="FontSize" Value="12.5" />
   </Style>
 
-  <!-- ===== Editor tabs ===== -->
+  <Style Selector="NumericUpDown /template/ TextBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <!-- ===================== Application tab strip ========================= -->
+  <!--
+    Two distinct tab systems exist in the app and they must not look alike:
+
+    * AppTabStrip (open request documents): pill-shaped, at the top of the workbench,
+      carrying the method colour so tabs are identifiable at a glance.
+    * EditorTabs (Params/Headers/Body/Auth and Pretty/Raw/Headers): an underline strip
+      with an accent rule under the active item.
+
+    The stock TabControl template draws a 3px pipe over the header, which is why the
+    editor tabs previously looked like unrelated floating labels.
+  -->
+
+  <Style Selector="Border.appTab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,4,5,4" />
+    <Setter Property="Margin" Value="0,0,3,0" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Border.appTab:pointerover">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+  </Style>
+
+  <Style Selector="Border.appTab.active">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
+  </Style>
+
+  <!-- Editor strip: underline, not pill -->
   <Style Selector="TabControl.editorTabs">
     <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <Style Selector="TabControl.editorTabs /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Setter Property="Margin" Value="0" />
   </Style>
 
   <Style Selector="TabControl.editorTabs TabItem">
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextMutedBrush}" />
-    <Setter Property="Padding" Value="12,7" />
-    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Margin" Value="0,0,2,0" />
     <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="TabControl.editorTabs TabItem /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+
+  <Style Selector="TabControl.editorTabs TabItem /template/ Rectangle#PART_SelectedPipe">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- The underline is drawn by the layout root's bottom border when selected. -->
+  <Style Selector="TabControl.editorTabs TabItem:selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentBrush}" />
+  </Style>
+
+  <Style Selector="TabControl.editorTabs TabItem:selected">
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
   <Style Selector="TabControl.editorTabs TabItem:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
   </Style>
 
-  <Style Selector="TabControl.editorTabs TabItem:selected">
-    <Setter Property="Foreground" Value="{DynamicResource TestraAccentBrush}" />
+  <!-- ========================== Tree and lists ========================== -->
+
+  <Style Selector="TreeView">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
   </Style>
 
-  <!-- ===== Lists / trees ===== -->
   <Style Selector="TreeViewItem">
-    <Setter Property="MinHeight" Value="28" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="Padding" Value="0" />
     <!-- Bind the expander to the view-model flag so a rebuilt tree keeps the state the user
          left it in instead of collapsing every collection after each refresh. A reflection
          binding is required because style setters have no x:DataType. -->
     <Setter Property="IsExpanded" Value="{ReflectionBinding IsExpanded, Mode=TwoWay}" />
   </Style>
 
+  <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="5" />
+  </Style>
+
+  <Style Selector="TreeViewItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+  </Style>
+
   <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
-    <Setter Property="Background" Value="{DynamicResource TestraAccentSoftBrush}" />
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+  </Style>
+
+  <Style Selector="TreeViewItem:selected:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+  </Style>
+
+  <!-- Fluent2 paints a 3px selection bar; a quiet accent dot is enough here. -->
+  <Style Selector="TreeViewItem /template/ Rectangle#SelectionIndicator">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- Chevron: shrink and de-emphasise it so the row glyph leads. -->
+  <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron">
+    <Setter Property="Width" Value="18" />
+    <Setter Property="Height" Value="18" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Opacity" Value="0.65" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="2,0,-2,0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+
+  <Style Selector="TreeViewItem /template/ Panel#PART_ExpandCollapseChevronContainer">
+    <Setter Property="Width" Value="18" />
+  </Style>
+
+  <Style Selector="TreeViewItem /template/ Grid#PART_Header">
+    <Setter Property="MinHeight" Value="26" />
+  </Style>
+
+  <Style Selector="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
   </Style>
 
   <Style Selector="ListBoxItem">
-    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="CornerRadius" Value="7" />
     <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="0" />
   </Style>
 
   <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
-  <!-- ===== Tooltips ===== -->
+  <Style Selector="ListBoxItem /template/ Rectangle#SelectionIndicator">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <!-- History card: one surface, with a hover lift instead of a permanent fill. -->
+  <Style Selector="Border.historyCard">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="7" />
+    <Setter Property="Padding" Value="9,7" />
+    <Setter Property="Margin" Value="0,0,0,2" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Border.historyCard:pointerover">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+  </Style>
+
+  <!-- ============================ Menu / flyout ========================== -->
+
+  <Style Selector="ContextMenu">
+    <Setter Property="Background" Value="{DynamicResource TestraBgElevatedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="4" />
+  </Style>
+
+  <Style Selector="MenuItem">
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Padding" Value="9,5" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="MinHeight" Value="28" />
+  </Style>
+
+  <Style Selector="MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+  </Style>
+
+  <Style Selector="Separator">
+    <Setter Property="Background" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Margin" Value="4,4" />
+  </Style>
+
+  <!-- ============================== Tooltips ============================= -->
+
   <Style Selector="ToolTip">
     <Setter Property="Background" Value="{DynamicResource TestraBgElevatedBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="9,5" />
-    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="FontSize" Value="11" />
   </Style>
 
-  <!-- ===== Scrollbars (always visible) =====
-       Fluent2 hides scrollbars until the pointer is over them: it scales the
-       thumb to a third of its width and collapses the track. Two levers fix that
-       without replacing the theme's template:
-         1) AllowAutoHide=False keeps the gutter reserved and the thumb expanded.
-         2) Overriding the theme's own ScrollBarThumb* token resources recolours
-            the thumb for both app themes. -->
+  <!-- ========================= Scrollbars (visible) ====================== -->
+  <!--
+    Fluent2 collapses scrollbars to a hairline until hovered. AllowAutoHide=False keeps the
+    gutter reserved and the thumb at full width, and the token overrides in Colors.axaml
+    recolour it for both themes.
+  -->
   <Style Selector="ScrollViewer">
     <Setter Property="AllowAutoHide" Value="False" />
   </Style>
@@ -338,10 +846,12 @@
     <Setter Property="AllowAutoHide" Value="False" />
   </Style>
 
-  <!-- ===== GridSplitters =====
-       GridSplitter sets its own SizeNorthSouth/SizeWestEast cursor on
-       pointer-enter, so it is not set here. A transparent background gives no
-       hint that the divider can be dragged, so tint it on hover/press. -->
+  <!-- ============================ Splitters ============================= -->
+
+  <Style Selector="GridSplitter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
   <Style Selector="GridSplitter:pointerover">
     <Setter Property="Background" Value="{DynamicResource TestraAccentSoftBrush}" />
   </Style>

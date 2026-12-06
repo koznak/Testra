@@ -1,60 +1,145 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Testra design tokens.
+
+    Layering rule: luminance increases toward the workbench. The window backdrop is the
+    darkest plane, the navigation rail sits one step above it, the workbench is the highest
+    surface, and the response pane is recessed back down because it is read-only. That single
+    staircase is what makes the panes read as separate physical planes instead of one grey wash.
+
+      backdrop < rail < workbench < elevated headers
+                    ^ response recessed between rail and workbench
+
+    Colour is rationed: one accent (deepened teal) for action and state, and semantic
+    green/amber/red only for response status. Everything else is neutral.
+  -->
   <ResourceDictionary.ThemeDictionaries>
 
-    <!-- Dark -->
+    <!-- ============================== Dark ============================== -->
     <ResourceDictionary x:Key="Dark">
-      <Color x:Key="TestraBgDeep">#05080F</Color>
-      <Color x:Key="TestraBgPanel">#0B1220</Color>
-      <Color x:Key="TestraBgElevated">#121A2B</Color>
-      <Color x:Key="TestraBgHover">#182234</Color>
-      <Color x:Key="TestraBgInput">#080E18</Color>
-      <Color x:Key="TestraBorder">#1C2740</Color>
-      <Color x:Key="TestraBorderStrong">#2B3B58</Color>
-      <Color x:Key="TestraTextPrimary">#F4F7FC</Color>
-      <Color x:Key="TestraTextSecondary">#93A4BC</Color>
-      <Color x:Key="TestraTextMuted">#617289</Color>
-      <Color x:Key="TestraAccent">#2DD4BF</Color>
-      <Color x:Key="TestraAccentHover">#5EEAD4</Color>
-      <Color x:Key="TestraAccentSoft">#262DD4BF</Color>
-      <Color x:Key="TestraAccentDim">#115E59</Color>
-      <Color x:Key="TestraAccentOn">#042F2E</Color>
-      <Color x:Key="TestraSuccess">#34D399</Color>
-      <Color x:Key="TestraWarning">#FBBF24</Color>
-      <Color x:Key="TestraDanger">#F87171</Color>
-      <Color x:Key="TestraSurface">#CC0B1220</Color>
-      <Color x:Key="TestraResponsePanel">#E60B1220</Color>
-      <Color x:Key="TestraStatusBar">#99070B14</Color>
+      <!--
+        Fluent2 control tokens that must agree with the Testra palette.
 
-      <!-- Scrollbars: always-visible, tuned for the dark shell -->
-      <Color x:Key="TestraScrollThumb">#46597A</Color>
-      <Color x:Key="TestraScrollThumbHover">#5D7396</Color>
-      <Color x:Key="TestraScrollThumbPressed">#7A90B3</Color>
-      <Color x:Key="TestraScrollThumbDisabled">#2B3B58</Color>
-      <Color x:Key="TestraScrollTrack">#0E1626</Color>
-      <Color x:Key="TestraScrollTrackHover">#141E31</Color>
+        Several Fluent2 templates paint their interior from these tokens rather than from the
+        control's own Background (a TextBox's inner Border#PART_BorderElement is the clearest
+        example). Left alone they resolve to translucent near-white, which on a dark shell makes
+        inputs look disabled or invisible - the single most "prototype" detail in the old UI.
+        Declaring them here means every stock template lands on the right plane automatically.
+      -->
+      <SolidColorBrush x:Key="TextControlBackground" Color="#0F1116" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#12141A" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#0F1116" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#0C0E12" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#232830" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#343B47" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#17BFA6" />
+      <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#1B1F26" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="#EDF0F5" />
+      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#EDF0F5" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#EDF0F5" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#5D6775" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#7F8A99" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#7F8A99" />
+      <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#EDF0F5" />
+      <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#AFB7C4" />
+      <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#7F8A99" />
+      <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#232830" />
+      <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#343B47" />
+      <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#17BFA6" />
+      <SolidColorBrush x:Key="TabbedPageTabItemBackground" Color="#00000000" />
+      <SolidColorBrush x:Key="TabbedPageTabItemBackgroundSelected" Color="#00000000" />
+      <SolidColorBrush x:Key="TopTabbedPageTabItemBackgroundSelected" Color="#00000000" />
+      <SolidColorBrush x:Key="SolidBackgroundFillColorBase" Color="#101216" />
+
+      <!-- Planes -->
+      <Color x:Key="TestraBgDeep">#0A0B0E</Color>
+      <Color x:Key="TestraBgRail">#101216</Color>
+      <Color x:Key="TestraBgWorkbench">#131519</Color>
+      <Color x:Key="TestraBgPanel">#101216</Color>
+      <Color x:Key="TestraBgElevated">#17191E</Color>
+      <Color x:Key="TestraBgHover">#1C1F26</Color>
+      <Color x:Key="TestraBgActive">#232830</Color>
+      <Color x:Key="TestraBgInput">#0F1116</Color>
+      <Color x:Key="TestraBgRecessed">#0C0E12</Color>
+
+      <!-- Lines -->
+      <Color x:Key="TestraBorder">#232830</Color>
+      <Color x:Key="TestraBorderStrong">#343B47</Color>
+      <Color x:Key="TestraBorderSubtle">#1B1F26</Color>
+
+      <!-- Type -->
+      <Color x:Key="TestraTextPrimary">#EDF0F5</Color>
+      <Color x:Key="TestraTextSecondary">#AFB7C4</Color>
+      <Color x:Key="TestraTextMuted">#7F8A99</Color>
+      <Color x:Key="TestraTextFaint">#5D6775</Color>
+
+      <!-- Accent -->
+      <Color x:Key="TestraAccent">#17BFA6</Color>
+      <Color x:Key="TestraAccentHover">#2ED3B8</Color>
+      <Color x:Key="TestraAccentPressed">#12A18C</Color>
+      <Color x:Key="TestraAccentSoft">#1F17BFA6</Color>
+      <Color x:Key="TestraAccentFaint">#0F17BFA6</Color>
+      <Color x:Key="TestraAccentDim">#13564E</Color>
+      <Color x:Key="TestraAccentOn">#052B26</Color>
+
+      <!-- Semantic -->
+      <Color x:Key="TestraSuccess">#3DD68C</Color>
+      <Color x:Key="TestraSuccessSoft">#1F3DD68C</Color>
+      <Color x:Key="TestraWarning">#E7B14A</Color>
+      <Color x:Key="TestraWarningSoft">#1FE7B14A</Color>
+      <Color x:Key="TestraDanger">#F0736B</Color>
+      <Color x:Key="TestraDangerSoft">#1FF0736B</Color>
+      <Color x:Key="TestraInfo">#6AA9F5</Color>
+      <Color x:Key="TestraInfoSoft">#1F6AA9F5</Color>
+
+      <!-- Composite surfaces -->
+      <Color x:Key="TestraSurface">#FF101216</Color>
+      <Color x:Key="TestraResponsePanel">#FF0E1014</Color>
+      <Color x:Key="TestraStatusBar">#FF0B0C0F</Color>
+
+      <!-- Scrollbars: visible at rest, no auto-hide -->
+      <Color x:Key="TestraScrollThumb">#3A424F</Color>
+      <Color x:Key="TestraScrollThumbHover">#4E5766</Color>
+      <Color x:Key="TestraScrollThumbPressed">#646E7F</Color>
+      <Color x:Key="TestraScrollThumbDisabled">#242A33</Color>
+      <Color x:Key="TestraScrollTrack">#0D0F13</Color>
+      <Color x:Key="TestraScrollTrackHover">#121419</Color>
 
       <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
+      <SolidColorBrush x:Key="TestraBgRailBrush" Color="{StaticResource TestraBgRail}" />
+      <SolidColorBrush x:Key="TestraBgWorkbenchBrush" Color="{StaticResource TestraBgWorkbench}" />
       <SolidColorBrush x:Key="TestraBgPanelBrush" Color="{StaticResource TestraBgPanel}" />
       <SolidColorBrush x:Key="TestraBgElevatedBrush" Color="{StaticResource TestraBgElevated}" />
       <SolidColorBrush x:Key="TestraBgHoverBrush" Color="{StaticResource TestraBgHover}" />
+      <SolidColorBrush x:Key="TestraBgActiveBrush" Color="{StaticResource TestraBgActive}" />
       <SolidColorBrush x:Key="TestraBgInputBrush" Color="{StaticResource TestraBgInput}" />
+      <SolidColorBrush x:Key="TestraBgRecessedBrush" Color="{StaticResource TestraBgRecessed}" />
       <SolidColorBrush x:Key="TestraBorderBrush" Color="{StaticResource TestraBorder}" />
       <SolidColorBrush x:Key="TestraBorderStrongBrush" Color="{StaticResource TestraBorderStrong}" />
+      <SolidColorBrush x:Key="TestraBorderSubtleBrush" Color="{StaticResource TestraBorderSubtle}" />
       <SolidColorBrush x:Key="TestraTextPrimaryBrush" Color="{StaticResource TestraTextPrimary}" />
       <SolidColorBrush x:Key="TestraTextSecondaryBrush" Color="{StaticResource TestraTextSecondary}" />
       <SolidColorBrush x:Key="TestraTextMutedBrush" Color="{StaticResource TestraTextMuted}" />
+      <SolidColorBrush x:Key="TestraTextFaintBrush" Color="{StaticResource TestraTextFaint}" />
       <SolidColorBrush x:Key="TestraAccentBrush" Color="{StaticResource TestraAccent}" />
       <SolidColorBrush x:Key="TestraAccentHoverBrush" Color="{StaticResource TestraAccentHover}" />
+      <SolidColorBrush x:Key="TestraAccentPressedBrush" Color="{StaticResource TestraAccentPressed}" />
       <SolidColorBrush x:Key="TestraAccentSoftBrush" Color="{StaticResource TestraAccentSoft}" />
+      <SolidColorBrush x:Key="TestraAccentFaintBrush" Color="{StaticResource TestraAccentFaint}" />
       <SolidColorBrush x:Key="TestraAccentDimBrush" Color="{StaticResource TestraAccentDim}" />
       <SolidColorBrush x:Key="TestraAccentOnBrush" Color="{StaticResource TestraAccentOn}" />
       <SolidColorBrush x:Key="TestraSuccessBrush" Color="{StaticResource TestraSuccess}" />
+      <SolidColorBrush x:Key="TestraSuccessSoftBrush" Color="{StaticResource TestraSuccessSoft}" />
       <SolidColorBrush x:Key="TestraWarningBrush" Color="{StaticResource TestraWarning}" />
+      <SolidColorBrush x:Key="TestraWarningSoftBrush" Color="{StaticResource TestraWarningSoft}" />
       <SolidColorBrush x:Key="TestraDangerBrush" Color="{StaticResource TestraDanger}" />
-      <SolidColorBrush x:Key="TestraSurfaceBrush" Color="{StaticResource TestraSurface}" />
-      <SolidColorBrush x:Key="TestraResponsePanelBrush" Color="{StaticResource TestraResponsePanel}" />
-      <SolidColorBrush x:Key="TestraStatusBarBrush" Color="{StaticResource TestraStatusBar}" />
+      <SolidColorBrush x:Key="TestraDangerSoftBrush" Color="{StaticResource TestraDangerSoft}" />
+      <SolidColorBrush x:Key="TestraInfoBrush" Color="{StaticResource TestraInfo}" />
+      <SolidColorBrush x:Key="TestraInfoSoftBrush" Color="{StaticResource TestraInfoSoft}" />
+      <SolidColorBrush x:Key="TestraSurfaceBrush" Color="#FF101216" />
+      <SolidColorBrush x:Key="TestraResponsePanelBrush" Color="#FF0E1014" />
+      <SolidColorBrush x:Key="TestraStatusBarBrush" Color="#FF0B0C0F" />
       <SolidColorBrush x:Key="TestraScrollThumbBrush" Color="{StaticResource TestraScrollThumb}" />
       <SolidColorBrush x:Key="TestraScrollThumbHoverBrush" Color="{StaticResource TestraScrollThumbHover}" />
       <SolidColorBrush x:Key="TestraScrollThumbPressedBrush" Color="{StaticResource TestraScrollThumbPressed}" />
@@ -62,9 +147,7 @@
       <SolidColorBrush x:Key="TestraScrollTrackBrush" Color="{StaticResource TestraScrollTrack}" />
       <SolidColorBrush x:Key="TestraScrollTrackHoverBrush" Color="{StaticResource TestraScrollTrackHover}" />
 
-      <!-- Retheme Fluent2's own scrollbar tokens for the dark shell.
-           ScrollBarThumbBackground is the resting thumb: Fluent2 defaults it to a
-           faint translucent fill, which is why the bar reads as a hairline. -->
+      <!-- Fluent2 scrollbar tokens, so the theme's own template picks up our palette -->
       <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="{StaticResource TestraScrollThumb}" />
       <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="{StaticResource TestraScrollThumbHover}" />
       <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="{StaticResource TestraScrollThumbPressed}" />
@@ -72,90 +155,160 @@
       <SolidColorBrush x:Key="ScrollBarTrackFill" Color="{StaticResource TestraScrollTrack}" />
       <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="{StaticResource TestraScrollTrackHover}" />
       <SolidColorBrush x:Key="ScrollBarForeground" Color="{StaticResource TestraScrollThumb}" />
-      <!-- A slightly thicker thumb/gutter than Fluent2's default 6/12 so the bar
-           is easy to see and drag even when the window is dense. -->
-      <x:Double x:Key="ScrollBarThumbThickness">8</x:Double>
-      <x:Double x:Key="ScrollBarSize">14</x:Double>
+      <x:Double x:Key="ScrollBarThumbThickness">7</x:Double>
+      <x:Double x:Key="ScrollBarSize">12</x:Double>
 
-      <LinearGradientBrush x:Key="TestraShellGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#05080F" Offset="0" />
-        <GradientStop Color="#0A1424" Offset="0.45" />
-        <GradientStop Color="#07101C" Offset="1" />
+      <!-- Gradients. Restrained: enough to suggest depth, never a rainbow. -->
+      <LinearGradientBrush x:Key="TestraShellGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#0B0C10" Offset="0" />
+        <GradientStop Color="#090A0D" Offset="1" />
       </LinearGradientBrush>
       <LinearGradientBrush x:Key="TestraTitleBarGradient" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#E6121A2B" Offset="0" />
-        <GradientStop Color="#CC0B1220" Offset="1" />
+        <GradientStop Color="#15171C" Offset="0" />
+        <GradientStop Color="#101216" Offset="1" />
       </LinearGradientBrush>
       <LinearGradientBrush x:Key="TestraPanelSheen" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#18FFFFFF" Offset="0" />
-        <GradientStop Color="#00FFFFFF" Offset="0.4" />
+        <GradientStop Color="#0DFFFFFF" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="0.35" />
         <GradientStop Color="#00000000" Offset="1" />
       </LinearGradientBrush>
       <LinearGradientBrush x:Key="TestraAccentButtonGradient" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#5EEAD4" Offset="0" />
-        <GradientStop Color="#2DD4BF" Offset="0.55" />
-        <GradientStop Color="#14B8A6" Offset="1" />
+        <GradientStop Color="#22CCB2" Offset="0" />
+        <GradientStop Color="#17BFA6" Offset="0.55" />
+        <GradientStop Color="#11A791" Offset="1" />
       </LinearGradientBrush>
       <LinearGradientBrush x:Key="TestraSplitterGlow" StartPoint="0%,0%" EndPoint="100%,0%">
-        <GradientStop Color="#002DD4BF" Offset="0" />
-        <GradientStop Color="#662DD4BF" Offset="0.5" />
-        <GradientStop Color="#002DD4BF" Offset="1" />
+        <GradientStop Color="#0017BFA6" Offset="0" />
+        <GradientStop Color="#6617BFA6" Offset="0.5" />
+        <GradientStop Color="#0017BFA6" Offset="1" />
       </LinearGradientBrush>
+
+      <!--
+        Depth on a dark shell comes from light falling on the top plane, not from a grey blur.
+        The pane shadow is a tight ambient occlusion ring plus a soft cast; the card shadow is
+        stronger because dialogs float over the whole window.
+      -->
+      <BoxShadows x:Key="TestraPaneShadow">0 1 2 0 #40000000, 0 8 24 -12 #80000000</BoxShadows>
+      <BoxShadows x:Key="TestraCardShadow">0 1 3 0 #4D000000, 0 18 44 -16 #A6000000</BoxShadows>
+
+      <!-- JSON token colours. Tuned for a dark ground: keys are the brightest accent so the
+           document's structure reads first, values sit one step quieter. -->
+      <SolidColorBrush x:Key="TestraJsonKeyBrush" Color="#7FD6F5" />
+      <SolidColorBrush x:Key="TestraJsonStringBrush" Color="#A8D8A0" />
+      <SolidColorBrush x:Key="TestraJsonNumberBrush" Color="#E8B978" />
+      <SolidColorBrush x:Key="TestraJsonLiteralBrush" Color="#C79BE8" />
+      <SolidColorBrush x:Key="TestraJsonPunctBrush" Color="#8C97A8" />
     </ResourceDictionary>
 
-    <!-- Light -->
+    <!-- ============================== Light ============================== -->
     <ResourceDictionary x:Key="Light">
-      <Color x:Key="TestraBgDeep">#E8EEF5</Color>
-      <Color x:Key="TestraBgPanel">#F7F9FC</Color>
-      <Color x:Key="TestraBgElevated">#FFFFFF</Color>
-      <Color x:Key="TestraBgHover">#E4EBF4</Color>
-      <Color x:Key="TestraBgInput">#FFFFFF</Color>
-      <Color x:Key="TestraBorder">#CDD7E5</Color>
-      <Color x:Key="TestraBorderStrong">#A8B6CA</Color>
-      <Color x:Key="TestraTextPrimary">#0F172A</Color>
-      <Color x:Key="TestraTextSecondary">#475569</Color>
-      <Color x:Key="TestraTextMuted">#64748B</Color>
-      <Color x:Key="TestraAccent">#0F766E</Color>
-      <Color x:Key="TestraAccentHover">#0D9488</Color>
-      <Color x:Key="TestraAccentSoft">#1A0F766E</Color>
-      <Color x:Key="TestraAccentDim">#99F6E4</Color>
-      <Color x:Key="TestraAccentOn">#FFFFFF</Color>
-      <Color x:Key="TestraSuccess">#059669</Color>
-      <Color x:Key="TestraWarning">#D97706</Color>
-      <Color x:Key="TestraDanger">#DC2626</Color>
-      <Color x:Key="TestraSurface">#F2FFFFFF</Color>
-      <Color x:Key="TestraResponsePanel">#F5FFFFFF</Color>
-      <Color x:Key="TestraStatusBar">#E6F0F4F8</Color>
+      <!-- Fluent2 interior tokens for the light shell. See the Dark dictionary for why. -->
+      <SolidColorBrush x:Key="TextControlBackground" Color="#F7F9FC" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#EDF1F7" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#D9E0EB" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#BFC9D8" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#0E9384" />
+      <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#EDF1F7" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="#0D1420" />
+      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#0D1420" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#0D1420" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8E9AAF" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#6E7C92" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#6E7C92" />
+      <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#0D1420" />
+      <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#4C5A70" />
+      <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#6E7C92" />
+      <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#D9E0EB" />
+      <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#BFC9D8" />
+      <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#0E9384" />
+      <SolidColorBrush x:Key="TabbedPageTabItemBackground" Color="#00000000" />
+      <SolidColorBrush x:Key="TabbedPageTabItemBackgroundSelected" Color="#00000000" />
+      <SolidColorBrush x:Key="TopTabbedPageTabItemBackgroundSelected" Color="#00000000" />
+      <SolidColorBrush x:Key="SolidBackgroundFillColorBase" Color="#FFFFFF" />
 
-      <!-- Scrollbars: always-visible, tuned for the light shell -->
-      <Color x:Key="TestraScrollThumb">#B3C2D6</Color>
-      <Color x:Key="TestraScrollThumbHover">#94A7C0</Color>
-      <Color x:Key="TestraScrollThumbPressed">#788FAE</Color>
-      <Color x:Key="TestraScrollThumbDisabled">#DCE4EE</Color>
-      <Color x:Key="TestraScrollTrack">#EDF2F8</Color>
-      <Color x:Key="TestraScrollTrackHover">#E4EBF4</Color>
+      <Color x:Key="TestraBgDeep">#E6EAF2</Color>
+      <Color x:Key="TestraBgRail">#FBFCFE</Color>
+      <Color x:Key="TestraBgWorkbench">#FFFFFF</Color>
+      <Color x:Key="TestraBgPanel">#FBFCFE</Color>
+      <Color x:Key="TestraBgElevated">#F5F8FC</Color>
+      <Color x:Key="TestraBgHover">#EDF1F8</Color>
+      <Color x:Key="TestraBgActive">#E2E8F2</Color>
+      <Color x:Key="TestraBgInput">#F8FAFD</Color>
+      <Color x:Key="TestraBgRecessed">#F6F9FC</Color>
+
+      <Color x:Key="TestraBorder">#D9E0EB</Color>
+      <Color x:Key="TestraBorderStrong">#BFC9D8</Color>
+      <Color x:Key="TestraBorderSubtle">#E7ECF3</Color>
+
+      <Color x:Key="TestraTextPrimary">#0D1420</Color>
+      <Color x:Key="TestraTextSecondary">#4C5A70</Color>
+      <Color x:Key="TestraTextMuted">#6E7C92</Color>
+      <Color x:Key="TestraTextFaint">#8E9AAF</Color>
+
+      <Color x:Key="TestraAccent">#0E9384</Color>
+      <Color x:Key="TestraAccentHover">#0B8074</Color>
+      <Color x:Key="TestraAccentPressed">#0A6F65</Color>
+      <Color x:Key="TestraAccentSoft">#140E9384</Color>
+      <Color x:Key="TestraAccentFaint">#0A0E9384</Color>
+      <Color x:Key="TestraAccentDim">#A7E3DA</Color>
+      <Color x:Key="TestraAccentOn">#FFFFFF</Color>
+
+      <Color x:Key="TestraSuccess">#0F9066</Color>
+      <Color x:Key="TestraSuccessSoft">#140F9066</Color>
+      <Color x:Key="TestraWarning">#B4720B</Color>
+      <Color x:Key="TestraWarningSoft">#1AB4720B</Color>
+      <Color x:Key="TestraDanger">#C63A32</Color>
+      <Color x:Key="TestraDangerSoft">#14C63A32</Color>
+      <Color x:Key="TestraInfo">#2563C9</Color>
+      <Color x:Key="TestraInfoSoft">#142563C9</Color>
+
+      <Color x:Key="TestraSurface">#FFFFFFFF</Color>
+      <Color x:Key="TestraResponsePanel">#FFFAFBFD</Color>
+      <Color x:Key="TestraStatusBar">#FFF3F6FA</Color>
+
+      <Color x:Key="TestraScrollThumb">#BFCADB</Color>
+      <Color x:Key="TestraScrollThumbHover">#A3B1C6</Color>
+      <Color x:Key="TestraScrollThumbPressed">#8896AD</Color>
+      <Color x:Key="TestraScrollThumbDisabled">#E0E7F0</Color>
+      <Color x:Key="TestraScrollTrack">#F2F5F9</Color>
+      <Color x:Key="TestraScrollTrackHover">#E9EEF5</Color>
 
       <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
+      <SolidColorBrush x:Key="TestraBgRailBrush" Color="{StaticResource TestraBgRail}" />
+      <SolidColorBrush x:Key="TestraBgWorkbenchBrush" Color="{StaticResource TestraBgWorkbench}" />
       <SolidColorBrush x:Key="TestraBgPanelBrush" Color="{StaticResource TestraBgPanel}" />
       <SolidColorBrush x:Key="TestraBgElevatedBrush" Color="{StaticResource TestraBgElevated}" />
       <SolidColorBrush x:Key="TestraBgHoverBrush" Color="{StaticResource TestraBgHover}" />
+      <SolidColorBrush x:Key="TestraBgActiveBrush" Color="{StaticResource TestraBgActive}" />
       <SolidColorBrush x:Key="TestraBgInputBrush" Color="{StaticResource TestraBgInput}" />
+      <SolidColorBrush x:Key="TestraBgRecessedBrush" Color="{StaticResource TestraBgRecessed}" />
       <SolidColorBrush x:Key="TestraBorderBrush" Color="{StaticResource TestraBorder}" />
       <SolidColorBrush x:Key="TestraBorderStrongBrush" Color="{StaticResource TestraBorderStrong}" />
+      <SolidColorBrush x:Key="TestraBorderSubtleBrush" Color="{StaticResource TestraBorderSubtle}" />
       <SolidColorBrush x:Key="TestraTextPrimaryBrush" Color="{StaticResource TestraTextPrimary}" />
       <SolidColorBrush x:Key="TestraTextSecondaryBrush" Color="{StaticResource TestraTextSecondary}" />
       <SolidColorBrush x:Key="TestraTextMutedBrush" Color="{StaticResource TestraTextMuted}" />
+      <SolidColorBrush x:Key="TestraTextFaintBrush" Color="{StaticResource TestraTextFaint}" />
       <SolidColorBrush x:Key="TestraAccentBrush" Color="{StaticResource TestraAccent}" />
       <SolidColorBrush x:Key="TestraAccentHoverBrush" Color="{StaticResource TestraAccentHover}" />
+      <SolidColorBrush x:Key="TestraAccentPressedBrush" Color="{StaticResource TestraAccentPressed}" />
       <SolidColorBrush x:Key="TestraAccentSoftBrush" Color="{StaticResource TestraAccentSoft}" />
+      <SolidColorBrush x:Key="TestraAccentFaintBrush" Color="{StaticResource TestraAccentFaint}" />
       <SolidColorBrush x:Key="TestraAccentDimBrush" Color="{StaticResource TestraAccentDim}" />
       <SolidColorBrush x:Key="TestraAccentOnBrush" Color="{StaticResource TestraAccentOn}" />
       <SolidColorBrush x:Key="TestraSuccessBrush" Color="{StaticResource TestraSuccess}" />
+      <SolidColorBrush x:Key="TestraSuccessSoftBrush" Color="{StaticResource TestraSuccessSoft}" />
       <SolidColorBrush x:Key="TestraWarningBrush" Color="{StaticResource TestraWarning}" />
+      <SolidColorBrush x:Key="TestraWarningSoftBrush" Color="{StaticResource TestraWarningSoft}" />
       <SolidColorBrush x:Key="TestraDangerBrush" Color="{StaticResource TestraDanger}" />
-      <SolidColorBrush x:Key="TestraSurfaceBrush" Color="{StaticResource TestraSurface}" />
-      <SolidColorBrush x:Key="TestraResponsePanelBrush" Color="{StaticResource TestraResponsePanel}" />
-      <SolidColorBrush x:Key="TestraStatusBarBrush" Color="{StaticResource TestraStatusBar}" />
+      <SolidColorBrush x:Key="TestraDangerSoftBrush" Color="{StaticResource TestraDangerSoft}" />
+      <SolidColorBrush x:Key="TestraInfoBrush" Color="{StaticResource TestraInfo}" />
+      <SolidColorBrush x:Key="TestraInfoSoftBrush" Color="{StaticResource TestraInfoSoft}" />
+      <SolidColorBrush x:Key="TestraSurfaceBrush" Color="#FFFFFFFF" />
+      <SolidColorBrush x:Key="TestraResponsePanelBrush" Color="#FFFAFBFD" />
+      <SolidColorBrush x:Key="TestraStatusBarBrush" Color="#FFF3F6FA" />
       <SolidColorBrush x:Key="TestraScrollThumbBrush" Color="{StaticResource TestraScrollThumb}" />
       <SolidColorBrush x:Key="TestraScrollThumbHoverBrush" Color="{StaticResource TestraScrollThumbHover}" />
       <SolidColorBrush x:Key="TestraScrollThumbPressedBrush" Color="{StaticResource TestraScrollThumbPressed}" />
@@ -163,9 +316,6 @@
       <SolidColorBrush x:Key="TestraScrollTrackBrush" Color="{StaticResource TestraScrollTrack}" />
       <SolidColorBrush x:Key="TestraScrollTrackHoverBrush" Color="{StaticResource TestraScrollTrackHover}" />
 
-      <!-- Retheme Fluent2's own scrollbar tokens for the light shell.
-           ScrollBarThumbBackground is the resting thumb: Fluent2 defaults it to a
-           faint translucent fill, which is why the bar reads as a hairline. -->
       <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="{StaticResource TestraScrollThumb}" />
       <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="{StaticResource TestraScrollThumbHover}" />
       <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="{StaticResource TestraScrollThumbPressed}" />
@@ -173,35 +323,43 @@
       <SolidColorBrush x:Key="ScrollBarTrackFill" Color="{StaticResource TestraScrollTrack}" />
       <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="{StaticResource TestraScrollTrackHover}" />
       <SolidColorBrush x:Key="ScrollBarForeground" Color="{StaticResource TestraScrollThumb}" />
-      <!-- A slightly thicker thumb/gutter than Fluent2's default 6/12 so the bar
-           is easy to see and drag even when the window is dense. -->
-      <x:Double x:Key="ScrollBarThumbThickness">8</x:Double>
-      <x:Double x:Key="ScrollBarSize">14</x:Double>
+      <x:Double x:Key="ScrollBarThumbThickness">7</x:Double>
+      <x:Double x:Key="ScrollBarSize">12</x:Double>
 
-      <LinearGradientBrush x:Key="TestraShellGradient" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#E8EEF5" Offset="0" />
-        <GradientStop Color="#F4F7FB" Offset="0.45" />
-        <GradientStop Color="#DEE6F0" Offset="1" />
+      <LinearGradientBrush x:Key="TestraShellGradient" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#F0F3F7" Offset="0" />
+        <GradientStop Color="#E9EDF3" Offset="1" />
       </LinearGradientBrush>
       <LinearGradientBrush x:Key="TestraTitleBarGradient" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#FFFFFFFF" Offset="0" />
-        <GradientStop Color="#F2F7F9FC" Offset="1" />
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#F8FAFD" Offset="1" />
       </LinearGradientBrush>
       <LinearGradientBrush x:Key="TestraPanelSheen" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#22FFFFFF" Offset="0" />
-        <GradientStop Color="#00FFFFFF" Offset="0.45" />
-        <GradientStop Color="#080F172A" Offset="1" />
+        <GradientStop Color="#00FFFFFF" Offset="0" />
+        <GradientStop Color="#00000000" Offset="1" />
       </LinearGradientBrush>
       <LinearGradientBrush x:Key="TestraAccentButtonGradient" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#14B8A6" Offset="0" />
-        <GradientStop Color="#0D9488" Offset="0.55" />
-        <GradientStop Color="#0F766E" Offset="1" />
+        <GradientStop Color="#12A091" Offset="0" />
+        <GradientStop Color="#0E9384" Offset="0.55" />
+        <GradientStop Color="#0B8074" Offset="1" />
       </LinearGradientBrush>
       <LinearGradientBrush x:Key="TestraSplitterGlow" StartPoint="0%,0%" EndPoint="100%,0%">
-        <GradientStop Color="#000F766E" Offset="0" />
-        <GradientStop Color="#660F766E" Offset="0.5" />
-        <GradientStop Color="#000F766E" Offset="1" />
+        <GradientStop Color="#000E9384" Offset="0" />
+        <GradientStop Color="#660E9384" Offset="0.5" />
+        <GradientStop Color="#000E9384" Offset="1" />
       </LinearGradientBrush>
+
+      <!-- Light mode needs a far lighter touch: a hard black ring on white reads as a drop
+           shadow artefact rather than elevation. -->
+      <BoxShadows x:Key="TestraPaneShadow">0 1 2 0 #0A0F1729, 0 10 28 -14 #14101828</BoxShadows>
+      <BoxShadows x:Key="TestraCardShadow">0 1 3 0 #120F1729, 0 20 48 -18 #26101828</BoxShadows>
+
+      <!-- JSON token colours for a light ground: same roles, more ink. -->
+      <SolidColorBrush x:Key="TestraJsonKeyBrush" Color="#0A6E8A" />
+      <SolidColorBrush x:Key="TestraJsonStringBrush" Color="#2F6F3E" />
+      <SolidColorBrush x:Key="TestraJsonNumberBrush" Color="#9A5B12" />
+      <SolidColorBrush x:Key="TestraJsonLiteralBrush" Color="#6B3FA0" />
+      <SolidColorBrush x:Key="TestraJsonPunctBrush" Color="#5A6779" />
     </ResourceDictionary>
 
   </ResourceDictionary.ThemeDictionaries>

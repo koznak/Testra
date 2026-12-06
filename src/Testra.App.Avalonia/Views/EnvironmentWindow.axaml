@@ -1,54 +1,133 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Testra.App.Avalonia.ViewModels"
+        xmlns:ctl="using:Testra.App.Avalonia.Controls"
         x:Class="Testra.App.Avalonia.Views.EnvironmentWindow"
         x:DataType="vm:EnvironmentManagerViewModel"
         Title="Environments"
-        Width="640"
-        Height="520"
+        Width="760"
+        Height="580"
+        MinWidth="680"
+        MinHeight="480"
         WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource TestraBgPanelBrush}">
-  <DockPanel Margin="16">
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,12,0,0">
-      <Button Content="New" Classes="ghost" Command="{Binding CreateCommand}" />
-      <Button Content="Delete" Classes="ghost" Command="{Binding DeleteCommand}" />
-      <Button Content="Save" Classes="primary" Command="{Binding SaveCommand}" />
-      <Button Content="Close" Classes="ghost" Click="Close_Click" />
-    </StackPanel>
+        Background="{DynamicResource TestraBgDeepBrush}">
 
-    <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
-      <Border Classes="surface" Padding="8">
-        <ListBox ItemsSource="{Binding Environments}"
-                 SelectedItem="{Binding SelectedEnvironment}"
-                 DisplayMemberBinding="{Binding Name}" />
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Header -->
+    <Border Background="{DynamicResource TestraBgRailBrush}"
+            BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,0,0,1"
+            Padding="20,14">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Environments" Classes="title" />
+          <TextBlock Text="Named variable sets that requests resolve with {{variable}} syntax."
+                     Classes="caption" FontSize="11.5" />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="ghost" MinHeight="30" VerticalAlignment="Center"
+                Command="{Binding CreateCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ctl:Glyph Data="{DynamicResource IconPlus}" Size="13" VerticalAlignment="Center" />
+            <TextBlock Text="New environment" FontSize="11.5" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" ColumnDefinitions="226,*" Margin="16">
+
+      <!-- Environment list -->
+      <Border Background="{DynamicResource TestraBgRailBrush}"
+              BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1"
+              CornerRadius="8">
+        <Grid RowDefinitions="Auto,*">
+          <TextBlock Text="ENVIRONMENTS" Classes="section" Margin="12,10,12,6" />
+          <ListBox Grid.Row="1" ItemsSource="{Binding Environments}"
+                   SelectedItem="{Binding SelectedEnvironment}"
+                   Padding="6,0,6,6">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Border Padding="9,7" CornerRadius="6">
+                  <TextBlock Text="{Binding Name}" Classes="body" FontSize="12.5"
+                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
       </Border>
 
-      <Border Grid.Column="1" Classes="surface" Padding="16">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
-            <TextBlock Text="ENVIRONMENT" Classes="section" />
-            <TextBox Text="{Binding EnvironmentName}" Classes="field" PlaceholderText="Name" />
-            <TextBlock Text="{Binding Message}" Classes="caption" Foreground="{DynamicResource TestraAccentBrush}" />
+      <!-- Variables -->
+      <Border Grid.Column="1" Background="{DynamicResource TestraBgRailBrush}"
+              BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1"
+              CornerRadius="8" Margin="12,0,0,0">
+        <Grid RowDefinitions="Auto,*,Auto" Margin="16,12,16,12">
+
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel Spacing="4">
+                <TextBlock Text="NAME" Classes="fieldLabel" />
+                <TextBox Text="{Binding EnvironmentName}" Classes="field" PlaceholderText="Environment name" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="icon" VerticalAlignment="Bottom" Margin="0,0,0,2"
+                      ToolTip.Tip="Delete environment" Command="{Binding DeleteCommand}">
+                <ctl:Glyph Data="{DynamicResource IconClose}" Size="12" />
+              </Button>
+            </Grid>
+            <TextBlock Text="{Binding Message}" Classes="caption" FontSize="10.5"
+                       Foreground="{DynamicResource TestraSuccessBrush}" />
           </StackPanel>
-          <DockPanel>
-            <Button DockPanel.Dock="Bottom" Content="Add variable" Classes="ghost" Command="{Binding AddVariableCommand}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-            <ScrollViewer AllowAutoHide="False" VerticalScrollBarVisibility="Auto">
+
+          <Grid Grid.Row="1" RowDefinitions="Auto,*" Margin="0,14,0,0">
+            <Grid ColumnDefinitions="22,*,*" ColumnSpacing="8" Margin="0,0,0,4">
+              <TextBlock Grid.Column="1" Text="VARIABLE" Classes="fieldLabel" />
+              <TextBlock Grid.Column="2" Text="VALUE" Classes="fieldLabel" />
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" AllowAutoHide="False" VerticalScrollBarVisibility="Auto">
               <ItemsControl ItemsSource="{Binding Variables}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:VariableRowViewModel">
-                    <Grid ColumnDefinitions="28,140,*,70" ColumnSpacing="8" Margin="0,0,0,8">
-                      <CheckBox IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" />
-                      <TextBox Grid.Column="1" Text="{Binding Key}" Classes="field" PlaceholderText="Key" />
-                      <TextBox Grid.Column="2" Text="{Binding Value}" Classes="field" PlaceholderText="Value" />
-                      <CheckBox Grid.Column="3" IsChecked="{Binding IsSecret}" Content="Secret" VerticalAlignment="Center" />
+                    <Grid ColumnDefinitions="22,*,*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                      <CheckBox IsChecked="{Binding IsEnabled}" VerticalAlignment="Center"
+                                HorizontalAlignment="Center" Padding="0" MinHeight="20" />
+                      <TextBox Grid.Column="1" Text="{Binding Key}" Classes="field"
+                               PlaceholderText="baseUrl" />
+                      <TextBox Grid.Column="2" Text="{Binding Value}" Classes="field"
+                               PlaceholderText="https://api.example.com" />
+                      <CheckBox Grid.Column="3" IsChecked="{Binding IsSecret}"
+                                VerticalAlignment="Center" FontSize="11" Padding="4,0,0,0"
+                                ToolTip.Tip="Hide this value" />
                     </Grid>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </ScrollViewer>
-          </DockPanel>
-        </DockPanel>
+          </Grid>
+
+          <Border Grid.Row="2" BorderBrush="{DynamicResource TestraBorderBrush}"
+                  BorderThickness="0,1,0,0" Padding="0,8,0,0" Margin="0,8,0,0">
+            <Button Classes="link" Command="{Binding AddVariableCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <ctl:Glyph Data="{DynamicResource IconPlus}" Size="11"
+                           Foreground="{DynamicResource TestraAccentBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="Add variable" FontSize="11.5" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TestraAccentBrush}" />
+              </StackPanel>
+            </Button>
+          </Border>
+        </Grid>
       </Border>
     </Grid>
-  </DockPanel>
+
+    <!-- Footer -->
+    <Border Grid.Row="2" Background="{DynamicResource TestraBgRailBrush}"
+            BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0"
+            Padding="20,12">
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Content="Close" Classes="ghost" MinWidth="84" Click="Close_Click" />
+        <Button Content="Save changes" Classes="primary" MinWidth="110" Command="{Binding SaveCommand}" />
+      </StackPanel>
+    </Border>
+  </Grid>
 </Window>

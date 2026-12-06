@@ -1,81 +1,140 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Testra.App.Avalonia.ViewModels"
+        xmlns:ctl="using:Testra.App.Avalonia.Controls"
         x:Class="Testra.App.Avalonia.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="Settings"
-        Width="460"
-        Height="480"
-        MinWidth="420"
-        MinHeight="440"
+        Width="520"
+        Height="560"
+        MinWidth="480"
+        MinHeight="500"
         WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource TestraBgPanelBrush}"
+        Background="{DynamicResource TestraBgDeepBrush}"
         CanResize="False">
-  <DockPanel Margin="16">
-    <!-- Footer actions stay pinned and never overlap fields -->
-    <Border DockPanel.Dock="Bottom"
-            Margin="0,16,0,0"
-            Padding="0,12,0,0"
-            BorderBrush="{DynamicResource TestraBorderBrush}"
-            BorderThickness="0,1,0,0">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <!-- Header -->
+    <Border Background="{DynamicResource TestraBgRailBrush}"
+            BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,0,0,1"
+            Padding="20,14">
+      <StackPanel Spacing="3">
+        <TextBlock Text="Settings" Classes="title" />
+        <TextBlock Text="Appearance, request defaults, and response limits."
+                   Classes="caption" FontSize="11.5" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer Grid.Row="1" Padding="20,16"
+                  VerticalScrollBarVisibility="Auto" AllowAutoHide="False">
+      <StackPanel Spacing="20">
+
+        <!-- Appearance -->
+        <StackPanel Spacing="9">
+          <TextBlock Text="APPEARANCE" Classes="section" />
+          <Border Background="{DynamicResource TestraBgRailBrush}"
+                  BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1"
+                  CornerRadius="8" Padding="14,12">
+            <Grid ColumnDefinitions="*,200">
+              <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Theme" Classes="body" FontSize="12.5" />
+                <TextBlock Text="Switch between the dark and light shell."
+                           Classes="muted" FontSize="10.5" />
+              </StackPanel>
+              <ComboBox Grid.Column="1" ItemsSource="{Binding AvailableThemes}"
+                        SelectedItem="{Binding Theme}" HorizontalAlignment="Stretch"
+                        VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+
+        <!-- Request behaviour -->
+        <StackPanel Spacing="9">
+          <TextBlock Text="REQUEST BEHAVIOUR" Classes="section" />
+          <Border Background="{DynamicResource TestraBgRailBrush}"
+                  BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1"
+                  CornerRadius="8" Padding="14">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="*,140">
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Timeout" Classes="body" FontSize="12.5" />
+                  <TextBlock Text="How long to wait before aborting a request."
+                             Classes="muted" FontSize="10.5" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                            HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <NumericUpDown Value="{Binding RequestTimeoutSeconds}" Minimum="1" Maximum="300"
+                                 Width="96" />
+                  <TextBlock Text="s" Classes="muted" VerticalAlignment="Center" />
+                </StackPanel>
+              </Grid>
+
+              <Border Height="1" Background="{DynamicResource TestraBorderSubtleBrush}" />
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Validate SSL certificates" Classes="body" FontSize="12.5" />
+                  <TextBlock Text="Reject responses with untrusted certificates."
+                             Classes="muted" FontSize="10.5" />
+                </StackPanel>
+                <CheckBox Grid.Column="1" IsChecked="{Binding ValidateSsl}"
+                          VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+
+              <Border Height="1" Background="{DynamicResource TestraBorderSubtleBrush}" />
+
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Follow redirects" Classes="body" FontSize="12.5" />
+                  <TextBlock Text="Automatically follow 3xx responses."
+                             Classes="muted" FontSize="10.5" />
+                </StackPanel>
+                <CheckBox Grid.Column="1" IsChecked="{Binding FollowRedirects}"
+                          VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Response handling -->
+        <StackPanel Spacing="9">
+          <TextBlock Text="RESPONSE HANDLING" Classes="section" />
+          <Border Background="{DynamicResource TestraBgRailBrush}"
+                  BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1"
+                  CornerRadius="8" Padding="14,12">
+            <Grid ColumnDefinitions="*,160">
+              <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Maximum body size" Classes="body" FontSize="12.5" />
+                <TextBlock Text="Larger bodies are truncated instead of loaded."
+                           Classes="muted" FontSize="10.5" />
+              </StackPanel>
+              <NumericUpDown Grid.Column="1" Value="{Binding MaxResponseBodyBytes}"
+                             Minimum="1024" Maximum="104857600" Increment="1024"
+                             HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Footer -->
+    <Border Grid.Row="2" Background="{DynamicResource TestraBgRailBrush}"
+            BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0"
+            Padding="20,12">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="{Binding Message}"
-                   Classes="caption"
-                   Foreground="{DynamicResource TestraAccentBrush}"
-                   VerticalAlignment="Center"
-                   TextWrapping="Wrap" />
-        <StackPanel Grid.Column="1"
-                    Orientation="Horizontal"
-                    Spacing="10"
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Message}" Classes="caption" FontSize="11.5"
+                     Foreground="{DynamicResource TestraSuccessBrush}"
+                     TextWrapping="Wrap" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                     HorizontalAlignment="Right">
-          <Button Content="Close"
-                  Classes="ghost"
-                  MinWidth="88"
-                  Click="Close_Click" />
-          <Button Content="Save"
-                  Classes="primary"
-                  MinWidth="88"
+          <Button Content="Close" Classes="ghost" MinWidth="84" Click="Close_Click" />
+          <Button Content="Save changes" Classes="primary" MinWidth="110"
                   Command="{Binding SaveCommand}" />
         </StackPanel>
       </Grid>
     </Border>
-
-    <Border Classes="surface" Padding="20">
-      <ScrollViewer VerticalScrollBarVisibility="Auto" AllowAutoHide="False">
-        <StackPanel Spacing="16">
-          <TextBlock Text="SETTINGS" Classes="section" />
-
-          <StackPanel Spacing="6">
-            <TextBlock Text="THEME" Classes="fieldLabel" />
-            <ComboBox ItemsSource="{Binding AvailableThemes}"
-                      SelectedItem="{Binding Theme}"
-                      HorizontalAlignment="Stretch"
-                      MinHeight="36" />
-          </StackPanel>
-
-          <StackPanel Spacing="6">
-            <TextBlock Text="REQUEST TIMEOUT (SECONDS)" Classes="fieldLabel" />
-            <NumericUpDown Value="{Binding RequestTimeoutSeconds}"
-                           Minimum="1"
-                           Maximum="300"
-                           HorizontalAlignment="Stretch"
-                           MinHeight="36" />
-          </StackPanel>
-
-          <CheckBox IsChecked="{Binding ValidateSsl}" Content="Validate SSL certificates" />
-          <CheckBox IsChecked="{Binding FollowRedirects}" Content="Follow redirects" />
-
-          <StackPanel Spacing="6">
-            <TextBlock Text="MAX RESPONSE BODY (BYTES)" Classes="fieldLabel" />
-            <NumericUpDown Value="{Binding MaxResponseBodyBytes}"
-                           Minimum="1024"
-                           Maximum="104857600"
-                           Increment="1024"
-                           HorizontalAlignment="Stretch"
-                           MinHeight="36" />
-          </StackPanel>
-        </StackPanel>
-      </ScrollViewer>
-    </Border>
-  </DockPanel>
+  </Grid>
 </Window>
