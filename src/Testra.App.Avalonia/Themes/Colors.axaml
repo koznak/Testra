@@ -26,6 +26,14 @@
       <Color x:Key="TestraResponsePanel">#E60B1220</Color>
       <Color x:Key="TestraStatusBar">#99070B14</Color>
 
+      <!-- Scrollbars: always-visible, tuned for the dark shell -->
+      <Color x:Key="TestraScrollThumb">#46597A</Color>
+      <Color x:Key="TestraScrollThumbHover">#5D7396</Color>
+      <Color x:Key="TestraScrollThumbPressed">#7A90B3</Color>
+      <Color x:Key="TestraScrollThumbDisabled">#2B3B58</Color>
+      <Color x:Key="TestraScrollTrack">#0E1626</Color>
+      <Color x:Key="TestraScrollTrackHover">#141E31</Color>
+
       <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
       <SolidColorBrush x:Key="TestraBgPanelBrush" Color="{StaticResource TestraBgPanel}" />
       <SolidColorBrush x:Key="TestraBgElevatedBrush" Color="{StaticResource TestraBgElevated}" />
@@ -47,6 +55,27 @@
       <SolidColorBrush x:Key="TestraSurfaceBrush" Color="{StaticResource TestraSurface}" />
       <SolidColorBrush x:Key="TestraResponsePanelBrush" Color="{StaticResource TestraResponsePanel}" />
       <SolidColorBrush x:Key="TestraStatusBarBrush" Color="{StaticResource TestraStatusBar}" />
+      <SolidColorBrush x:Key="TestraScrollThumbBrush" Color="{StaticResource TestraScrollThumb}" />
+      <SolidColorBrush x:Key="TestraScrollThumbHoverBrush" Color="{StaticResource TestraScrollThumbHover}" />
+      <SolidColorBrush x:Key="TestraScrollThumbPressedBrush" Color="{StaticResource TestraScrollThumbPressed}" />
+      <SolidColorBrush x:Key="TestraScrollThumbDisabledBrush" Color="{StaticResource TestraScrollThumbDisabled}" />
+      <SolidColorBrush x:Key="TestraScrollTrackBrush" Color="{StaticResource TestraScrollTrack}" />
+      <SolidColorBrush x:Key="TestraScrollTrackHoverBrush" Color="{StaticResource TestraScrollTrackHover}" />
+
+      <!-- Retheme Fluent2's own scrollbar tokens for the dark shell.
+           ScrollBarThumbBackground is the resting thumb: Fluent2 defaults it to a
+           faint translucent fill, which is why the bar reads as a hairline. -->
+      <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="{StaticResource TestraScrollThumb}" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="{StaticResource TestraScrollThumbHover}" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="{StaticResource TestraScrollThumbPressed}" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="{StaticResource TestraScrollThumbDisabled}" />
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="{StaticResource TestraScrollTrack}" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="{StaticResource TestraScrollTrackHover}" />
+      <SolidColorBrush x:Key="ScrollBarForeground" Color="{StaticResource TestraScrollThumb}" />
+      <!-- A slightly thicker thumb/gutter than Fluent2's default 6/12 so the bar
+           is easy to see and drag even when the window is dense. -->
+      <x:Double x:Key="ScrollBarThumbThickness">8</x:Double>
+      <x:Double x:Key="ScrollBarSize">14</x:Double>
 
       <LinearGradientBrush x:Key="TestraShellGradient" StartPoint="0%,0%" EndPoint="100%,100%">
         <GradientStop Color="#05080F" Offset="0" />
@@ -98,6 +127,14 @@
       <Color x:Key="TestraResponsePanel">#F5FFFFFF</Color>
       <Color x:Key="TestraStatusBar">#E6F0F4F8</Color>
 
+      <!-- Scrollbars: always-visible, tuned for the light shell -->
+      <Color x:Key="TestraScrollThumb">#B3C2D6</Color>
+      <Color x:Key="TestraScrollThumbHover">#94A7C0</Color>
+      <Color x:Key="TestraScrollThumbPressed">#788FAE</Color>
+      <Color x:Key="TestraScrollThumbDisabled">#DCE4EE</Color>
+      <Color x:Key="TestraScrollTrack">#EDF2F8</Color>
+      <Color x:Key="TestraScrollTrackHover">#E4EBF4</Color>
+
       <SolidColorBrush x:Key="TestraBgDeepBrush" Color="{StaticResource TestraBgDeep}" />
       <SolidColorBrush x:Key="TestraBgPanelBrush" Color="{StaticResource TestraBgPanel}" />
       <SolidColorBrush x:Key="TestraBgElevatedBrush" Color="{StaticResource TestraBgElevated}" />
@@ -119,6 +156,27 @@
       <SolidColorBrush x:Key="TestraSurfaceBrush" Color="{StaticResource TestraSurface}" />
       <SolidColorBrush x:Key="TestraResponsePanelBrush" Color="{StaticResource TestraResponsePanel}" />
       <SolidColorBrush x:Key="TestraStatusBarBrush" Color="{StaticResource TestraStatusBar}" />
+      <SolidColorBrush x:Key="TestraScrollThumbBrush" Color="{StaticResource TestraScrollThumb}" />
+      <SolidColorBrush x:Key="TestraScrollThumbHoverBrush" Color="{StaticResource TestraScrollThumbHover}" />
+      <SolidColorBrush x:Key="TestraScrollThumbPressedBrush" Color="{StaticResource TestraScrollThumbPressed}" />
+      <SolidColorBrush x:Key="TestraScrollThumbDisabledBrush" Color="{StaticResource TestraScrollThumbDisabled}" />
+      <SolidColorBrush x:Key="TestraScrollTrackBrush" Color="{StaticResource TestraScrollTrack}" />
+      <SolidColorBrush x:Key="TestraScrollTrackHoverBrush" Color="{StaticResource TestraScrollTrackHover}" />
+
+      <!-- Retheme Fluent2's own scrollbar tokens for the light shell.
+           ScrollBarThumbBackground is the resting thumb: Fluent2 defaults it to a
+           faint translucent fill, which is why the bar reads as a hairline. -->
+      <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="{StaticResource TestraScrollThumb}" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="{StaticResource TestraScrollThumbHover}" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="{StaticResource TestraScrollThumbPressed}" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillDisabled" Color="{StaticResource TestraScrollThumbDisabled}" />
+      <SolidColorBrush x:Key="ScrollBarTrackFill" Color="{StaticResource TestraScrollTrack}" />
+      <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="{StaticResource TestraScrollTrackHover}" />
+      <SolidColorBrush x:Key="ScrollBarForeground" Color="{StaticResource TestraScrollThumb}" />
+      <!-- A slightly thicker thumb/gutter than Fluent2's default 6/12 so the bar
+           is easy to see and drag even when the window is dense. -->
+      <x:Double x:Key="ScrollBarThumbThickness">8</x:Double>
+      <x:Double x:Key="ScrollBarSize">14</x:Double>
 
       <LinearGradientBrush x:Key="TestraShellGradient" StartPoint="0%,0%" EndPoint="100%,100%">
         <GradientStop Color="#E8EEF5" Offset="0" />

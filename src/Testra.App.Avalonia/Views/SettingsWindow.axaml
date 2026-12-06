@@ -41,7 +41,7 @@
     </Border>
 
     <Border Classes="surface" Padding="20">
-      <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" AllowAutoHide="False">
         <StackPanel Spacing="16">
           <TextBlock Text="SETTINGS" Classes="section" />
 

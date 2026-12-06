@@ -216,7 +216,8 @@
               <Border Background="{DynamicResource TestraBgElevatedBrush}"
                       BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,0,0,1" Padding="10,0,8,0">
                 <Grid ColumnDefinitions="*,Auto">
-                  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                AllowAutoHide="False">
                     <ItemsControl ItemsSource="{Binding OpenTabs}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -250,7 +251,8 @@
               </Border>
 
               <!-- Request composer -->
-              <ScrollViewer Grid.Row="1" Padding="18,16,18,8" Background="Transparent">
+              <ScrollViewer Grid.Row="1" Padding="18,16,18,8" Background="Transparent"
+                            AllowAutoHide="False" VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="16" DataContext="{Binding SelectedTab}">
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBox Text="{Binding Name}"
@@ -352,6 +354,8 @@
                                    FontSize="12"
                                    MinHeight="190"
                                    Classes="field"
+                                   ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                   ScrollViewer.VerticalScrollBarVisibility="Auto"
                                    PlaceholderText="Request body" />
                         </StackPanel>
                       </TabItem>
@@ -456,7 +460,9 @@
                     <TabControl Classes="editorTabs" SelectedIndex="{Binding SelectedResponseTab}"
                                 IsVisible="{Binding HasResponse}">
                       <TabItem Header="Pretty">
-                        <ScrollViewer>
+                        <ScrollViewer AllowAutoHide="False"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Auto">
                           <Panel>
                             <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono"
                                                  TextWrapping="Wrap"
@@ -470,13 +476,17 @@
                         </ScrollViewer>
                       </TabItem>
                       <TabItem Header="Raw">
-                        <ScrollViewer>
+                        <ScrollViewer AllowAutoHide="False"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Auto">
                           <SelectableTextBlock Text="{Binding ResponseBody}" Classes="mono"
                                                TextWrapping="NoWrap" />
                         </ScrollViewer>
                       </TabItem>
                       <TabItem Header="Headers">
-                        <ScrollViewer>
+                        <ScrollViewer AllowAutoHide="False"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Auto">
                           <SelectableTextBlock Text="{Binding ResponseHeadersText}" Classes="mono" TextWrapping="NoWrap" />
                         </ScrollViewer>
                       </TabItem>

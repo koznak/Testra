@@ -318,4 +318,20 @@
     <Setter Property="Padding" Value="9,5" />
     <Setter Property="FontSize" Value="11.5" />
   </Style>
+
+  <!-- ===== Scrollbars (always visible) =====
+       Fluent2 hides scrollbars until the pointer is over them: it scales the
+       thumb to a third of its width and collapses the track. Two levers fix that
+       without replacing the theme's template:
+         1) AllowAutoHide=False keeps the gutter reserved and the thumb expanded.
+         2) Overriding the theme's own ScrollBarThumb* token resources recolours
+            the thumb for both app themes. -->
+  <Style Selector="ScrollViewer">
+    <Setter Property="AllowAutoHide" Value="False" />
+  </Style>
+
+  <Style Selector="ScrollBar">
+    <Setter Property="AllowAutoHide" Value="False" />
+  </Style>
+
 </Styles>

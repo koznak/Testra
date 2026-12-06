@@ -32,7 +32,7 @@
           </StackPanel>
           <DockPanel>
             <Button DockPanel.Dock="Bottom" Content="Add variable" Classes="ghost" Command="{Binding AddVariableCommand}" Margin="0,8,0,0" HorizontalAlignment="Left" />
-            <ScrollViewer>
+            <ScrollViewer AllowAutoHide="False" VerticalScrollBarVisibility="Auto">
               <ItemsControl ItemsSource="{Binding Variables}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:VariableRowViewModel">
