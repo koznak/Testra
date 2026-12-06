@@ -29,13 +29,14 @@ public sealed class EnvironmentRepository(TestraDbContext db) : IEnvironmentRepo
 
     public async Task<EnvironmentEntity?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var environment = await db.Environments.FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+        var environment = await db.Environments.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
         if (environment is null)
         {
             return null;
         }
 
-        environment.Variables = await db.Variables
+        environment.Variables = await db.Variables.AsNoTracking()
             .Where(v => v.EnvironmentId == id)
             .ToListAsync(cancellationToken);
 

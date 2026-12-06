@@ -27,6 +27,13 @@ public partial class App : global::Avalonia.Application
     public override async void OnFrameworkInitializationCompleted()
     {
         _host = Host.CreateDefaultBuilder()
+            .UseDefaultServiceProvider(options =>
+            {
+                // Surface lifetime mistakes (singleton holding a DbContext) at startup
+                // instead of as random multi-second freezes during operations.
+                options.ValidateScopes = true;
+                options.ValidateOnBuild = true;
+            })
             .ConfigureServices(services =>
             {
                 services.AddTestraLogging();

@@ -15,7 +15,7 @@ public sealed class CollectionRepository(TestraDbContext db) : ICollectionReposi
             .ToListAsync(cancellationToken);
 
     public Task<Collection?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
-        db.Collections.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        db.Collections.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
     public async Task<Collection?> GetWithTreeAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -63,7 +63,7 @@ public sealed class CollectionRepository(TestraDbContext db) : ICollectionReposi
     }
 
     public Task<Folder?> GetFolderAsync(Guid folderId, CancellationToken cancellationToken = default) =>
-        db.Folders.FirstOrDefaultAsync(f => f.Id == folderId, cancellationToken);
+        db.Folders.AsNoTracking().FirstOrDefaultAsync(f => f.Id == folderId, cancellationToken);
 
     public async Task AddFolderAsync(Folder folder, CancellationToken cancellationToken = default)
     {
@@ -99,7 +99,7 @@ public sealed class CollectionRepository(TestraDbContext db) : ICollectionReposi
     }
 
     public Task<ApiRequest?> GetRequestAsync(Guid requestId, CancellationToken cancellationToken = default) =>
-        db.Requests.FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        db.Requests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
 
     public async Task AddRequestAsync(ApiRequest request, CancellationToken cancellationToken = default)
     {

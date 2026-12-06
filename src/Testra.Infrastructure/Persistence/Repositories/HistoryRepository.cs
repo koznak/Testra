@@ -11,14 +11,30 @@ public sealed class HistoryRepository(TestraDbContext db) : IHistoryRepository
         int take = 100,
         CancellationToken cancellationToken = default)
     {
-        // SQLite EF provider cannot ORDER BY DateTimeOffset in SQL — sort on the client.
-        var items = await db.History.AsNoTracking()
+        // SQLite EF provider cannot ORDER BY DateTimeOffset in SQL — sort on the client,
+        // but never materialize the full snapshot column just to sort it.
+        var keys = await db.History.AsNoTracking()
             .Where(h => h.WorkspaceId == workspaceId)
+            .Select(h => new { h.Id, h.ExecutedAt })
+            .ToListAsync(cancellationToken);
+
+        var ids = keys
+            .OrderByDescending(k => k.ExecutedAt)
+            .Take(take)
+            .Select(k => k.Id)
+            .ToList();
+
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var items = await db.History.AsNoTracking()
+            .Where(h => ids.Contains(h.Id))
             .ToListAsync(cancellationToken);
 
         return items
             .OrderByDescending(h => h.ExecutedAt)
-            .Take(take)
             .ToList();
     }
 
@@ -26,16 +42,28 @@ public sealed class HistoryRepository(TestraDbContext db) : IHistoryRepository
     {
         db.History.Add(entry);
         await db.SaveChangesAsync(cancellationToken);
+        db.Entry(entry).State = EntityState.Detached;
 
-        // Keep history bounded for lightweight footprint.
-        var recent = await db.History.AsNoTracking()
+        // Keep history bounded without loading every row into memory.
+        var total = await db.History.AsNoTracking()
             .Where(h => h.WorkspaceId == entry.WorkspaceId)
+            .CountAsync(cancellationToken);
+
+        if (total <= 500)
+        {
+            return;
+        }
+
+        // SQLite cannot ORDER BY DateTimeOffset server-side: load ids+timestamps only.
+        var keys = await db.History.AsNoTracking()
+            .Where(h => h.WorkspaceId == entry.WorkspaceId)
+            .Select(h => new { h.Id, h.ExecutedAt })
             .ToListAsync(cancellationToken);
 
-        var oldIds = recent
-            .OrderByDescending(h => h.ExecutedAt)
+        var oldIds = keys
+            .OrderByDescending(k => k.ExecutedAt)
             .Skip(500)
-            .Select(h => h.Id)
+            .Select(k => k.Id)
             .ToList();
 
         if (oldIds.Count > 0)
