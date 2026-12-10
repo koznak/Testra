@@ -62,6 +62,18 @@ The history drawer, reachable from the toolbar or `Ctrl+H`:
 > These screenshots are rendered from the UI harness with sample data, so the request names and
 > responses are illustrative.
 
+## Measured against Postman
+
+On 10 December 2026 a Release build of Testra (`698fdd5`) and Postman 12.31.6 were cold-started three times each on a Dell XPS 15 9530 (13th Gen Core i9-13900H, 64 GB). The bars are the median. The mark on each bar is the lowest and highest run.
+
+![Cold start and idle memory for Testra and Postman 12.31.6](docs/images/postman-comparison.png)
+
+Testra's window was ready in **3.0 seconds** (2.7–3.5) and was using **212 MB** (207–219) fifteen seconds later. Postman's workspace window was ready in **10.5 seconds** (8.4–12.7) and was using **1,049 MB** (1,047–1,053).
+
+The clock starts at process launch and stops when the main window is visible and showing a workspace. Postman is the whole process tree (five processes on these runs). Testra is the one `Testra.exe`. Memory is the sum of working sets. Opening ten more blank request tabs in Testra, on top of the scratch tab it opens at launch, brought the working set to **242 MB** (238–245). Postman's new-request control could not be driven repeatably on this workspace, so that step is left off the chart.
+
+Testra loaded its local database (`testra.db`, 120 KB). Postman loaded the existing local profile: the workspace store is about 380 KB, inside a 111 MB roaming profile that also holds Chromium cache. The numbers are from this PC on this date, and they cover start time and memory only.
+
 ---
 
 ## Quick start
