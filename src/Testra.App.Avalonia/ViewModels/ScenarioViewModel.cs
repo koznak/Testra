@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Testra.App.Avalonia.Services;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Common;
 using Testra.Application.Features.Scenarios;
@@ -10,11 +11,15 @@ namespace Testra.App.Avalonia.ViewModels;
 public partial class ScenarioViewModel : ObservableObject
 {
     private readonly IMediator _mediator;
+    private readonly IUiDispatcher _ui;
+    private CancellationTokenSource? _operation;
 
-    public ScenarioViewModel(IMediator mediator)
+    public ScenarioViewModel(IMediator mediator, IUiDispatcher ui)
     {
         _mediator = mediator;
+        _ui = ui;
         Steps.CollectionChanged += (_, _) => HasPlan = Steps.Count > 0;
+        Results.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasResults));
     }
 
     public ObservableCollection<ScenarioStepViewModel> Steps { get; } = [];
@@ -23,11 +28,18 @@ public partial class ScenarioViewModel : ObservableObject
 
     [ObservableProperty] private string _description = string.Empty;
     [ObservableProperty] private string? _message;
-    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private bool _isDrafting;
+    [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private bool _hasPlan;
     [ObservableProperty] private string? _summary;
 
+    public bool IsBusy => IsDrafting || IsRunning;
+
     public bool HasResults => Results.Count > 0;
+
+    public string DraftLabel => IsDrafting ? "Drafting…" : "Draft";
+
+    public string RunLabel => IsRunning ? "Running…" : "Run";
 
     public async Task DraftAsync(Guid? environmentId)
     {
@@ -36,31 +48,21 @@ public partial class ScenarioViewModel : ObservableObject
             return;
         }
 
-        IsBusy = true;
+        var token = BeginOperation();
+        IsDrafting = true;
         Message = "Drafting the plan…";
         try
         {
-            var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId));
-            if (!result.Succeeded || result.Value is null)
-            {
-                Message = result.Error ?? "The plan could not be drafted.";
-                return;
-            }
-
-            Steps.Clear();
-            foreach (var step in result.Value.Plan.Steps)
-            {
-                Steps.Add(ScenarioStepViewModel.From(step));
-            }
-
-            Results.Clear();
-            Summary = null;
-            OnPropertyChanged(nameof(HasResults));
-            Message = result.Value.Notice ?? "Review the plan, then run it.";
+            var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId), token);
+            await _ui.RunAsync(() => ApplyDraft(result));
+        }
+        catch (OperationCanceledException)
+        {
+            await _ui.RunAsync(() => Message = "Cancelled.");
         }
         finally
         {
-            IsBusy = false;
+            await _ui.RunAsync(EndOperation);
         }
     }
 
@@ -84,37 +86,46 @@ public partial class ScenarioViewModel : ObservableObject
             steps.Add(built.Value);
         }
 
-        IsBusy = true;
+        var token = BeginOperation();
+        Results.Clear();
+        Summary = null;
         Message = "Running the plan…";
+        IsRunning = true;
+        // Created on the UI thread so each report is posted back here while the run continues.
+        var progress = new Progress<ScenarioStepUpdate>(ApplyStepUpdate);
         try
         {
-            var result = await _mediator.SendAsync(new RunScenarioCommand(
-                workspaceId,
-                environmentId,
-                new ScenarioPlan(steps)));
-            if (!result.Succeeded || result.Value is null)
+            var result = await _mediator.SendAsync(
+                new RunScenarioCommand(workspaceId, environmentId, new ScenarioPlan(steps), progress),
+                token);
+            await _ui.RunAsync(() =>
             {
-                Message = result.Error ?? "The plan could not be run.";
-                return;
-            }
+                if (!result.Succeeded || result.Value is null)
+                {
+                    Message = result.Error ?? "The plan could not be run.";
+                    return;
+                }
 
-            Results.Clear();
-            foreach (var step in result.Value.Steps)
-            {
-                Results.Add(ScenarioStepResultViewModel.From(step));
-            }
-
-            Summary = result.Value.Summary;
-            Message = result.Value.Summary;
-            OnPropertyChanged(nameof(HasResults));
+                Summary = result.Value.Summary;
+                Message = result.Value.Summary;
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            await _ui.RunAsync(() => Message = "Cancelled.");
         }
         finally
         {
-            IsBusy = false;
+            await _ui.RunAsync(EndOperation);
         }
     }
 
     [RelayCommand]
+    private void Cancel() => _operation?.Cancel();
+
+    private bool CanClear() => !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanClear))]
     private void Clear()
     {
         if (IsBusy)
@@ -127,7 +138,73 @@ public partial class ScenarioViewModel : ObservableObject
         Summary = null;
         Steps.Clear();
         Results.Clear();
-        OnPropertyChanged(nameof(HasResults));
+    }
+
+    partial void OnIsDraftingChanged(bool value) => OnActivityChanged();
+
+    partial void OnIsRunningChanged(bool value) => OnActivityChanged();
+
+    private void OnActivityChanged()
+    {
+        OnPropertyChanged(nameof(IsBusy));
+        OnPropertyChanged(nameof(DraftLabel));
+        OnPropertyChanged(nameof(RunLabel));
+        ClearCommand.NotifyCanExecuteChanged();
+    }
+
+    private CancellationToken BeginOperation()
+    {
+        _operation?.Dispose();
+        _operation = new CancellationTokenSource();
+        return _operation.Token;
+    }
+
+    private void EndOperation()
+    {
+        foreach (var step in Steps)
+        {
+            step.IsCurrent = false;
+        }
+
+        IsDrafting = false;
+        IsRunning = false;
+        _operation?.Dispose();
+        _operation = null;
+    }
+
+    private void ApplyDraft(Result<DraftedScenario> result)
+    {
+        if (!result.Succeeded || result.Value is null)
+        {
+            Message = result.Error ?? "The plan could not be drafted.";
+            return;
+        }
+
+        Steps.Clear();
+        foreach (var step in result.Value.Plan.Steps)
+        {
+            Steps.Add(ScenarioStepViewModel.From(step));
+        }
+
+        Results.Clear();
+        Summary = null;
+        Message = result.Value.Notice ?? "Review the plan, then run it.";
+    }
+
+    private void ApplyStepUpdate(ScenarioStepUpdate update)
+    {
+        for (var i = 0; i < Steps.Count; i++)
+        {
+            Steps[i].IsCurrent = update.Result is null && i == update.Index;
+        }
+
+        if (update.Result is null)
+        {
+            Message = $"Running step {update.Index + 1} of {update.Count}…";
+            return;
+        }
+
+        Results.Add(ScenarioStepResultViewModel.From(update.Result));
     }
 }
 
@@ -143,6 +220,7 @@ public partial class ScenarioStepViewModel : ObservableObject
     [ObservableProperty] private string _body = string.Empty;
     [ObservableProperty] private string _assertionText = string.Empty;
     [ObservableProperty] private string _captureText = string.Empty;
+    [ObservableProperty] private bool _isCurrent;
 
     public static ScenarioStepViewModel From(ScenarioStep step) => new()
     {

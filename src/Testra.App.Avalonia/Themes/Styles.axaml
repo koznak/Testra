@@ -889,6 +889,21 @@
     <Setter Property="Background" Value="{DynamicResource TestraAccentBrush}" />
   </Style>
 
+  <!-- The step being sent is the only card that picks up the accent; the rest stay on the rail. -->
+  <Style Selector="Border.scenarioStep">
+    <Setter Property="Background" Value="{DynamicResource TestraBgRailBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="12" />
+    <Setter Property="Margin" Value="0,0,0,10" />
+  </Style>
+
+  <Style Selector="Border.scenarioStep.current">
+    <Setter Property="Background" Value="{DynamicResource TestraAccentFaintBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TestraAccentDimBrush}" />
+  </Style>
+
   <!-- Row typography: the title and its URL must not be able to occupy the same baseline. -->
   <Style Selector="TextBlock.historyName">
     <Setter Property="FontSize" Value="12" />

@@ -164,7 +164,11 @@ public sealed class DraftScenarioHandler(
     }
 }
 
-public sealed record RunScenarioCommand(Guid WorkspaceId, Guid? EnvironmentId, ScenarioPlan Plan)
+public sealed record RunScenarioCommand(
+    Guid WorkspaceId,
+    Guid? EnvironmentId,
+    ScenarioPlan Plan,
+    IProgress<ScenarioStepUpdate>? Progress = null)
     : IRequest<Result<ScenarioRunDto>>;
 
 public sealed class RunScenarioHandler(IMediator mediator)
@@ -188,15 +192,19 @@ public sealed class RunScenarioHandler(IMediator mediator)
 
         var captures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var results = new List<ScenarioStepResultDto>();
+        var count = request.Plan.Steps.Count;
 
-        for (var i = 0; i < request.Plan.Steps.Count; i++)
+        for (var i = 0; i < count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var step = request.Plan.Steps[i];
             var prepared = Prepare(step, captures);
             if (string.IsNullOrWhiteSpace(prepared.Url))
             {
                 return Result.Failure<ScenarioRunDto>($"Step {i + 1} is missing a URL.");
             }
+
+            request.Progress?.Report(new ScenarioStepUpdate(i, count, null));
 
             var send = await mediator.SendAsync(new SendRequestCommand(
                 request.WorkspaceId,
@@ -214,7 +222,7 @@ public sealed class RunScenarioHandler(IMediator mediator)
             if (!send.Succeeded || send.Value is null || !send.Value.Succeeded)
             {
                 var error = send.Error ?? send.Value?.ErrorMessage ?? "The request did not complete.";
-                results.Add(new ScenarioStepResultDto(
+                Record(new ScenarioStepResultDto(
                     prepared.Name,
                     prepared.Method.ToString().ToUpperInvariant(),
                     prepared.Url,
@@ -253,7 +261,7 @@ public sealed class RunScenarioHandler(IMediator mediator)
                 }
             }
 
-            results.Add(new ScenarioStepResultDto(
+            Record(new ScenarioStepResultDto(
                 prepared.Name,
                 prepared.Method.ToString().ToUpperInvariant(),
                 prepared.Url,
@@ -263,6 +271,12 @@ public sealed class RunScenarioHandler(IMediator mediator)
                 outcomes.All(o => o.Passed),
                 false,
                 outcomes));
+        }
+
+        void Record(ScenarioStepResultDto step)
+        {
+            results.Add(step);
+            request.Progress?.Report(new ScenarioStepUpdate(results.Count - 1, count, step));
         }
 
         var passed = results.Count(r => r.Passed);

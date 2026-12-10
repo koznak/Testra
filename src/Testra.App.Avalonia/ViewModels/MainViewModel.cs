@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Testra.App.Avalonia.Services;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.DTOs;
 using Testra.Application.Features.Collections;
@@ -18,7 +19,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly IMediator _mediator;
 
-    public MainViewModel(IMediator mediator)
+    public MainViewModel(IMediator mediator, IUiDispatcher ui)
     {
         _mediator = mediator;
 
@@ -28,7 +29,7 @@ public partial class MainViewModel : ObservableObject
         // leaves the tree hidden behind an empty state that says there is nothing to show.
         CollectionTree.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasCollections));
         HistoryItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasHistory));
-        Scenario = new ScenarioViewModel(mediator);
+        Scenario = new ScenarioViewModel(mediator, ui);
         Scenario.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName is nameof(ScenarioViewModel.HasPlan) or nameof(ScenarioViewModel.IsBusy))

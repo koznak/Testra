@@ -47,4 +47,10 @@ public sealed record ScenarioStepResultDto(
 
 public sealed record ScenarioRunDto(IReadOnlyList<ScenarioStepResultDto> Steps, string Summary);
 
+/// <summary>
+/// One report from a running plan. <see cref="Result"/> is empty when the step starts
+/// and filled when that step has been judged.
+/// </summary>
+public sealed record ScenarioStepUpdate(int Index, int Count, ScenarioStepResultDto? Result);
+
 public sealed record DraftedScenario(ScenarioPlan Plan, string? Notice);

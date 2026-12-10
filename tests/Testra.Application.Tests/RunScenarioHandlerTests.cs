@@ -83,6 +83,69 @@ public class RunScenarioHandlerTests
         calls.Should().Be(1);
     }
 
+    [Fact]
+    public async Task HandleAsync_ReportsEachStepAsItStartsAndFinishes()
+    {
+        var mediator = Substitute.For<IMediator>();
+        mediator.SendAsync(Arg.Any<SendRequestCommand>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                var command = call.Arg<SendRequestCommand>();
+                var body = command.Url.Contains("second", StringComparison.Ordinal) ? """{"ok":false}""" : """{"ok":true}""";
+                return Task.FromResult(Result.Success(Response(200, body)));
+            });
+
+        var handler = new RunScenarioHandler(mediator);
+        var progress = new RecordingProgress();
+        var plan = new ScenarioPlan(
+        [
+            new ScenarioStep("First", HttpMethodType.Get, "https://example.test/first", [], [], "", [], []),
+            new ScenarioStep("Second", HttpMethodType.Get, "https://example.test/second", [], [], "", [], [])
+        ]);
+
+        var result = await handler.HandleAsync(new RunScenarioCommand(Guid.NewGuid(), null, plan, progress));
+
+        result.Succeeded.Should().BeTrue();
+        progress.Updates.Select(update => (update.Index, update.Count, update.Result is not null)).Should().Equal(
+            (0, 2, false),
+            (0, 2, true),
+            (1, 2, false),
+            (1, 2, true));
+        progress.Updates[1].Result!.Name.Should().Be("First");
+        progress.Updates[3].Result!.Name.Should().Be("Second");
+    }
+
+    [Fact]
+    public async Task HandleAsync_DoesNotSendTheNextRequestWhenCancelled()
+    {
+        var mediator = Substitute.For<IMediator>();
+        var calls = 0;
+        var cts = new CancellationTokenSource();
+        mediator.SendAsync(Arg.Any<SendRequestCommand>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                calls++;
+                cts.Cancel();
+                return Task.FromResult(Result.Success(Response(200, "{}")));
+            });
+
+        var handler = new RunScenarioHandler(mediator);
+        var step = new ScenarioStep("Ping", HttpMethodType.Get, "https://example.test/ping", [], [], "", [], []);
+        var act = () => handler.HandleAsync(
+            new RunScenarioCommand(Guid.NewGuid(), null, new ScenarioPlan([step, step])),
+            cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        calls.Should().Be(1);
+    }
+
+    private sealed class RecordingProgress : IProgress<ScenarioStepUpdate>
+    {
+        public List<ScenarioStepUpdate> Updates { get; } = [];
+
+        public void Report(ScenarioStepUpdate value) => Updates.Add(value);
+    }
+
     private static SendRequestResultDto Response(int status, string body) => new(
         true,
         status,
