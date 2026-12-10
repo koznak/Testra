@@ -3,11 +3,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Serilog;
 using Testra.Application.Abstractions.Http;
+using Testra.Application.Abstractions.Llm;
 using Testra.Application.Abstractions.ImportExport;
 using Testra.Application.Abstractions.Persistence;
 using Testra.Application.Abstractions.Security;
 using Testra.Application.Abstractions.System;
 using Testra.Infrastructure.Http;
+using Testra.Infrastructure.Llm;
 using Testra.Infrastructure.ImportExport;
 using Testra.Infrastructure.Persistence;
 using Testra.Infrastructure.Persistence.Repositories;
@@ -40,6 +42,7 @@ public static class DependencyInjection
         services.AddSingleton<ICollectionImporter, PostmanCollectionImporter>();
         services.AddSingleton<ICollectionExporter, PostmanCollectionExporter>();
         services.AddSingleton<IHttpRequestExecutor, HttpRequestExecutor>();
+        services.AddSingleton<ILanguageModelClient, OpenAiCompatibleLanguageModelClient>();
 
         services.AddHttpClient("Testra.Secure", client =>
         {

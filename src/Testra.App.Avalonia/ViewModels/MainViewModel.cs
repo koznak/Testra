@@ -28,7 +28,18 @@ public partial class MainViewModel : ObservableObject
         // leaves the tree hidden behind an empty state that says there is nothing to show.
         CollectionTree.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasCollections));
         HistoryItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasHistory));
+        Scenario = new ScenarioViewModel(mediator);
+        Scenario.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(ScenarioViewModel.HasPlan) or nameof(ScenarioViewModel.IsBusy))
+            {
+                RunScenarioCommand.NotifyCanExecuteChanged();
+                DraftScenarioCommand.NotifyCanExecuteChanged();
+            }
+        };
     }
+
+    public ScenarioViewModel Scenario { get; }
 
     public ObservableCollection<TreeNodeViewModel> CollectionTree { get; } = [];
     public ObservableCollection<RequestTabViewModel> OpenTabs { get; } = [];
@@ -42,6 +53,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _statusMessage = "Welcome to Testra";
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isHistoryOpen;
+    [ObservableProperty] private bool _isScenarioOpen;
     [ObservableProperty] private double _sidebarWidth = 280;
     [ObservableProperty] private double _responseHeight = 280;
 
@@ -570,6 +582,28 @@ public partial class MainViewModel : ObservableObject
     private void ToggleHistory()
     {
         IsHistoryOpen = !IsHistoryOpen;
+    }
+
+    [RelayCommand]
+    private void ToggleScenario() => IsScenarioOpen = !IsScenarioOpen;
+
+    private bool CanDraftScenario() => !Scenario.IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanDraftScenario))]
+    private async Task DraftScenarioAsync()
+    {
+        await Scenario.DraftAsync(SelectedEnvironment?.Id);
+        StatusMessage = string.IsNullOrWhiteSpace(Scenario.Message) ? StatusMessage : Scenario.Message;
+    }
+
+    private bool CanRunScenario() => Scenario.HasPlan && !Scenario.IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanRunScenario))]
+    private async Task RunScenarioAsync()
+    {
+        await Scenario.RunAsync(WorkspaceId, SelectedEnvironment?.Id);
+        await RefreshHistoryAsync();
+        StatusMessage = string.IsNullOrWhiteSpace(Scenario.Message) ? StatusMessage : Scenario.Message;
     }
 
     partial void OnSelectedTabChanged(RequestTabViewModel? value)

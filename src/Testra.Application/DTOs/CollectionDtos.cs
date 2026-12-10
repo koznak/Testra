@@ -78,4 +78,7 @@ public sealed record AppSettingsDto(
     int RequestTimeoutSeconds,
     bool ValidateSsl,
     long MaxResponseBodyBytes,
-    bool FollowRedirects);
+    bool FollowRedirects,
+    string LlmBaseUrl,
+    string LlmModel,
+    string LlmApiKey);

@@ -20,4 +20,12 @@ public sealed class AppSettings : Entity
     public bool FollowRedirects { get; set; } = true;
 
     public string DefaultHeadersJson { get; set; } = "[]";
+
+    /// <summary>OpenAI-compatible root, such as https://api.openai.com/v1 or a local Ollama server. Empty until the user sets one.</summary>
+    public string LlmBaseUrl { get; set; } = string.Empty;
+
+    public string LlmModel { get; set; } = string.Empty;
+
+    /// <summary>Protected with <c>ISecretProtector</c>. Empty when the endpoint does not need a key.</summary>
+    public string LlmApiKeyProtected { get; set; } = string.Empty;
 }

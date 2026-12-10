@@ -1,0 +1,50 @@
+using Testra.Domain.Enums;
+
+namespace Testra.Application.Features.Scenarios;
+
+public static class ScenarioAssertionKind
+{
+    public const string Status = "status";
+    public const string StatusClass = "statusClass";
+    public const string BodyContains = "bodyContains";
+    public const string HeaderEquals = "headerEquals";
+    public const string JsonEquals = "jsonEquals";
+    public const string DurationUnder = "durationUnder";
+}
+
+public sealed record ScenarioAssertion(string Kind, string Expected, string? Name, string? Path);
+
+public sealed record ScenarioCapture(string Path, string Name);
+
+public sealed record ScenarioPair(string Key, string Value);
+
+public sealed record ScenarioStep(
+    string Name,
+    HttpMethodType Method,
+    string Url,
+    IReadOnlyList<ScenarioPair> Query,
+    IReadOnlyList<ScenarioPair> Headers,
+    string Body,
+    IReadOnlyList<ScenarioAssertion> Assertions,
+    IReadOnlyList<ScenarioCapture> Captures);
+
+public sealed record ScenarioPlan(IReadOnlyList<ScenarioStep> Steps);
+
+public sealed record ParsedScenario(ScenarioPlan Plan, bool Truncated);
+
+public sealed record AssertionOutcome(string Text, bool Passed);
+
+public sealed record ScenarioStepResultDto(
+    string Name,
+    string Method,
+    string Url,
+    int? StatusCode,
+    long DurationMs,
+    string BodyPreview,
+    bool Passed,
+    bool TransportFailed,
+    IReadOnlyList<AssertionOutcome> Assertions);
+
+public sealed record ScenarioRunDto(IReadOnlyList<ScenarioStepResultDto> Steps, string Summary);
+
+public sealed record DraftedScenario(ScenarioPlan Plan, string? Notice);

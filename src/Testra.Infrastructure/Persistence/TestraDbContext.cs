@@ -90,6 +90,9 @@ public sealed class TestraDbContext(DbContextOptions<TestraDbContext> options) :
         {
             e.HasKey(x => x.Id);
             e.Property(x => x.Theme).HasMaxLength(50);
+            e.Property(x => x.LlmBaseUrl).HasMaxLength(2000);
+            e.Property(x => x.LlmModel).HasMaxLength(200);
+            e.Property(x => x.LlmApiKeyProtected).HasColumnType("TEXT");
         });
     }
 

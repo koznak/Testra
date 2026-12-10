@@ -42,11 +42,23 @@ invites, no sync server between you and your request.
 - **Postman interop** — Collection v2.1 import and export
 - **Privacy by default** — everything is local; secrets are protected with DPAPI on Windows and a
   local AES key elsewhere
+- **Scenario runner** — describe a case, review the requests it will send, then see pass or fail
+
+### Scenario runner
+
+Write the endpoint, the parameters, and what you expect. Testra asks the model you configure in
+Settings for a plan of at most eight HTTP calls, shows that plan, and sends nothing until you press
+Run. Status, body text, a header, a JSON path, and a time limit are checked in the app. The response
+is not sent back to the model.
+
+The endpoint is any OpenAI-compatible URL, including a local one such as Ollama. The API key stays
+on this machine. The draft is told the names of the active environment's variables, and secret
+values stay behind `{{placeholders}}` until the request is sent.
 
 ### Deliberately not in v1
 
-Scripts and tests, GraphQL, WebSockets, gRPC, mock servers, generated docs, and cloud sync. These
-are intentional omissions, not oversights — the HTTP core comes first.
+Scripts, GraphQL, WebSockets, gRPC, mock servers, generated docs, and cloud sync stay out of this
+version. The scenario runner is a reviewed list of HTTP calls, and it is separate from a script host.
 
 ### Themes
 

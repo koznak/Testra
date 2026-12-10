@@ -1,8 +1,10 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Testra.Application.Abstractions.Llm;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Abstractions.Persistence;
+using Testra.Application.Abstractions.Security;
 using Testra.Application.Common;
 using Testra.Application.Features.Collections;
 using Testra.Application.Features.Settings;
@@ -27,6 +29,11 @@ public class MediatorLifetimeTests
         services.AddSingleton(Substitute.For<IEnvironmentRepository>());
         services.AddSingleton(Substitute.For<IHistoryRepository>());
         services.AddSingleton(Substitute.For<IWorkspaceRepository>());
+        var secrets = Substitute.For<ISecretProtector>();
+        secrets.Protect(Arg.Any<string>()).Returns(call => call.Arg<string>());
+        secrets.Unprotect(Arg.Any<string>()).Returns(call => call.Arg<string>());
+        services.AddSingleton(secrets);
+        services.AddSingleton(Substitute.For<ILanguageModelClient>());
 
         configure?.Invoke(services);
 
@@ -105,7 +112,7 @@ public class MediatorLifetimeTests
         using var provider = BuildProvider();
         var mediator = provider.GetRequiredService<IMediator>();
 
-        var result = await mediator.SendAsync(new SaveSettingsCommand("Light", 0, true, 1024, true));
+        var result = await mediator.SendAsync(new SaveSettingsCommand("Light", 0, true, 1024, true, "", "", ""));
 
         result.Succeeded.Should().BeFalse();
         result.Error.Should().NotBeNullOrWhiteSpace();

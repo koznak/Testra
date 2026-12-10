@@ -31,6 +31,7 @@
   <StreamGeometry x:Key="IconCollection">M4.5 7.2A1.7 1.7 0 0 1 6.2 5.5h3.3l1.7 2h6.6a1.7 1.7 0 0 1 1.7 1.7v7.1a1.7 1.7 0 0 1-1.7 1.7H6.2A1.7 1.7 0 0 1 4.5 16.3z</StreamGeometry>
   <StreamGeometry x:Key="IconFolder">M4.5 8.1A1.6 1.6 0 0 1 6.1 6.5h2.8l1.6 1.9h7.4a1.6 1.6 0 0 1 1.6 1.6v6.4a1.6 1.6 0 0 1-1.6 1.6H6.1a1.6 1.6 0 0 1-1.6-1.6z</StreamGeometry>
   <StreamGeometry x:Key="IconRequest">M8.2 6.4h7.6M8.2 12h7.6M8.2 17.6h4.4</StreamGeometry>
+  <StreamGeometry x:Key="IconScenario">M7 6.5h10M7 12h10M7 17.5h6.2</StreamGeometry>
 
   <!-- Settings and app chrome -->
   <StreamGeometry x:Key="IconSettings">M12 15.1a3.1 3.1 0 1 0 0-6.2 3.1 3.1 0 0 0 0 6.2zM19.3 12a7.3 7.3 0 0 0-.1-1.2l1.7-1.3-1.8-3.1-2 .8a7.3 7.3 0 0 0-2-1.2l-.3-2.1h-3.6l-.3 2.1a7.3 7.3 0 0 0-2.1 1.2l-2-.8-1.8 3.1 1.7 1.3a7.3 7.3 0 0 0 0 2.4L4.9 14.5l1.8 3.1 2-.8a7.3 7.3 0 0 0 2.1 1.2l.3 2.1h3.6l.3-2.1a7.3 7.3 0 0 0 2-1.2l2 .8 1.8-3.1-1.7-1.3c.06-.4.1-.8.1-1.2z</StreamGeometry>

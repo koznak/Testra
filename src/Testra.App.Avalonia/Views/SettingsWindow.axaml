@@ -6,9 +6,9 @@
         x:DataType="vm:SettingsViewModel"
         Title="Settings"
         Width="520"
-        Height="560"
+        Height="720"
         MinWidth="480"
-        MinHeight="500"
+        MinHeight="560"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource TestraBgDeepBrush}"
         CanResize="False">
@@ -21,7 +21,7 @@
             Padding="20,14">
       <StackPanel Spacing="3">
         <TextBlock Text="Settings" Classes="title" />
-        <TextBlock Text="Appearance, request defaults, and response limits."
+        <TextBlock Text="Appearance, requests, and the scenario model."
                    Classes="caption" FontSize="11.5" />
       </StackPanel>
     </Border>
@@ -113,6 +113,35 @@
                              Minimum="1024" Maximum="104857600" Increment="1024"
                              HorizontalAlignment="Stretch" VerticalAlignment="Center" />
             </Grid>
+          </Border>
+        </StackPanel>
+
+        <!-- Scenario model -->
+        <StackPanel Spacing="9">
+          <TextBlock Text="SCENARIO MODEL" Classes="section" />
+          <Border Background="{DynamicResource TestraBgRailBrush}"
+                  BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1"
+                  CornerRadius="8" Padding="14">
+            <StackPanel Spacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Base URL" Classes="body" FontSize="12.5" />
+                <TextBlock Text="An OpenAI-compatible root, such as https://api.openai.com/v1 or http://localhost:11434/v1."
+                           Classes="muted" FontSize="10.5" TextWrapping="Wrap" />
+                <TextBox Text="{Binding LlmBaseUrl}" PlaceholderText="https://api.openai.com/v1" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Model" Classes="body" FontSize="12.5" />
+                <TextBox Text="{Binding LlmModel}" PlaceholderText="gpt-4o-mini" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="API key" Classes="body" FontSize="12.5" />
+                <TextBlock Text="Stored on this machine. Leave it empty for a local endpoint that does not need one."
+                           Classes="muted" FontSize="10.5" TextWrapping="Wrap" />
+                <TextBox Text="{Binding LlmApiKey}" PasswordChar="*" />
+              </StackPanel>
+              <Button Content="Test connection" Classes="ghost" HorizontalAlignment="Left"
+                      Command="{Binding TestConnectionCommand}" />
+            </StackPanel>
           </Border>
         </StackPanel>
       </StackPanel>

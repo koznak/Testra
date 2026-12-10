@@ -4,6 +4,7 @@
         xmlns:conv="using:Testra.App.Avalonia.Converters"
         xmlns:ctl="using:Testra.App.Avalonia.Controls"
         xmlns:dto="using:Testra.Application.DTOs"
+        xmlns:scenarios="using:Testra.Application.Features.Scenarios"
         x:Class="Testra.App.Avalonia.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="Testra — API Client"
@@ -92,6 +93,12 @@
             </StackPanel>
           </Border>
 
+          <Button Classes="toolbar" Command="{Binding ToggleScenarioCommand}" ToolTip.Tip="Scenario runner">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <ctl:Glyph Data="{DynamicResource IconScenario}" Size="14" VerticalAlignment="Center" />
+              <TextBlock Text="Scenario" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
           <Button Classes="toolbar" Click="ToggleHistory_Click" ToolTip.Tip="History (Ctrl+H)">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ctl:Glyph Data="{DynamicResource IconHistory}" Size="14" VerticalAlignment="Center" />
@@ -642,6 +649,118 @@
               </Grid>
             </Border>
           </Grid>
+
+          <Border Grid.RowSpan="2" IsVisible="{Binding IsScenarioOpen}"
+                  Background="{DynamicResource TestraBgWorkbenchBrush}">
+            <Grid RowDefinitions="38,*">
+              <Grid Margin="14,0,8,0">
+                <TextBlock Text="SCENARIO" Classes="section" VerticalAlignment="Center" />
+                <Button Classes="icon" HorizontalAlignment="Right" Command="{Binding ToggleScenarioCommand}"
+                        ToolTip.Tip="Close scenario">
+                  <ctl:Glyph Data="{DynamicResource IconClose}" Size="12" />
+                </Button>
+              </Grid>
+              <ScrollViewer Grid.Row="1" Padding="16,8,16,16" AllowAutoHide="False">
+                <StackPanel Spacing="14">
+                  <TextBlock Text="Describe the endpoint, the parameters, and what you expect. Testra drafts a plan and sends nothing until you run it."
+                             Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
+                  <TextBox Text="{Binding Scenario.Description}" AcceptsReturn="True" MinHeight="88"
+                           TextWrapping="Wrap" PlaceholderText="POST /users with a name, expect 201, then GET that user and expect the same name." />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Draft" Classes="primary" MinWidth="88"
+                            Command="{Binding DraftScenarioCommand}" />
+                    <Button Content="Run" Classes="ghost" MinWidth="88"
+                            Command="{Binding RunScenarioCommand}" />
+                    <Button Content="Clear" Classes="ghost" MinWidth="88"
+                            Command="{Binding Scenario.ClearCommand}" />
+                  </StackPanel>
+                  <TextBlock Text="{Binding Scenario.Message}" Classes="caption" FontSize="11.5"
+                             TextWrapping="Wrap" />
+
+                  <ItemsControl ItemsSource="{Binding Scenario.Steps}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ScenarioStepViewModel">
+                        <Border Margin="0,0,0,10" Padding="12" CornerRadius="8"
+                                Background="{DynamicResource TestraBgRailBrush}"
+                                BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1">
+                          <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,120">
+                              <TextBox Text="{Binding Name}" PlaceholderText="Step name" />
+                              <ComboBox Grid.Column="1" Margin="8,0,0,0" ItemsSource="{Binding Methods}"
+                                        SelectedItem="{Binding Method}" HorizontalAlignment="Stretch" />
+                            </Grid>
+                            <TextBox Text="{Binding Url}" PlaceholderText="https://example.com/users" />
+                            <TextBox Text="{Binding QueryText}" AcceptsReturn="True" MinHeight="36"
+                                     TextWrapping="Wrap" PlaceholderText="Query, one per line: page: 1" />
+                            <TextBox Text="{Binding HeaderText}" AcceptsReturn="True" MinHeight="36"
+                                     TextWrapping="Wrap" PlaceholderText="Headers, one per line: Accept: application/json" />
+                            <TextBox Text="{Binding Body}" AcceptsReturn="True" MinHeight="56"
+                                     TextWrapping="Wrap" FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
+                                     PlaceholderText="Body" />
+                            <TextBox Text="{Binding AssertionText}" AcceptsReturn="True" MinHeight="56"
+                                     TextWrapping="Wrap" FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
+                                     PlaceholderText="status 201&#x0a;jsonEquals $.id: 15" />
+                            <TextBox Text="{Binding CaptureText}" AcceptsReturn="True" MinHeight="36"
+                                     TextWrapping="Wrap" FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
+                                     PlaceholderText="Captures: $.id -> userId" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Text="{Binding Scenario.Summary}" Classes="body" FontSize="13"
+                             IsVisible="{Binding Scenario.HasResults}" />
+                  <ItemsControl ItemsSource="{Binding Scenario.Results}"
+                                IsVisible="{Binding Scenario.HasResults}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ScenarioStepResultViewModel">
+                        <Border Margin="0,0,0,10" Padding="12" CornerRadius="8"
+                                Background="{DynamicResource TestraBgElevatedBrush}"
+                                BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1">
+                          <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                              <TextBlock Text="Pass" Classes="method"
+                                         Foreground="{DynamicResource TestraSuccessBrush}"
+                                         IsVisible="{Binding Passed}" />
+                              <TextBlock Text="Fail" Classes="method"
+                                         Foreground="{DynamicResource TestraDangerBrush}"
+                                         IsVisible="{Binding Passed, Converter={StaticResource InverseBool}}" />
+                              <TextBlock Text="{Binding Method}" Classes="method"
+                                         Foreground="{DynamicResource TestraTextMutedBrush}" />
+                              <TextBlock Text="{Binding Name}" Classes="body" FontSize="12.5" />
+                              <TextBlock Text="{Binding StatusText}" Classes="muted" FontSize="11"
+                                         VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Url}" Classes="muted" FontSize="11"
+                                       TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Assertions}">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="scenarios:AssertionOutcome">
+                                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
+                                    <TextBlock Text="Pass" FontSize="11"
+                                               Foreground="{DynamicResource TestraSuccessBrush}"
+                                               IsVisible="{Binding Passed}" />
+                                    <TextBlock Text="Fail" FontSize="11"
+                                               Foreground="{DynamicResource TestraDangerBrush}"
+                                               IsVisible="{Binding Passed, Converter={StaticResource InverseBool}}" />
+                                    <TextBlock Text="{Binding Text}" Classes="body" FontSize="11.5"
+                                               TextWrapping="Wrap" />
+                                  </StackPanel>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <SelectableTextBlock Text="{Binding Body}" Classes="mono" FontSize="11.5"
+                                                 TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </Grid>
+          </Border>
         </Grid>
       </Border>
 

@@ -7,6 +7,7 @@ using Testra.Application.Features.Environments;
 using Testra.Application.Features.History;
 using Testra.Application.Features.ImportExport;
 using Testra.Application.Features.Requests;
+using Testra.Application.Features.Scenarios;
 using Testra.Application.Features.Settings;
 using Testra.Domain.Services;
 
@@ -52,6 +53,10 @@ public static class DependencyInjection
         services.AddTransient<IRequestHandler<GetWorkspaceIdQuery, Result<Guid>>, GetWorkspaceIdHandler>();
         services.AddTransient<IRequestHandler<GetSettingsQuery, Result<AppSettingsDto>>, GetSettingsHandler>();
         services.AddTransient<IRequestHandler<SaveSettingsCommand, Result<AppSettingsDto>>, SaveSettingsHandler>();
+
+        services.AddTransient<IRequestHandler<TestLlmConnectionCommand, Result<string>>, TestLlmConnectionHandler>();
+        services.AddTransient<IRequestHandler<DraftScenarioCommand, Result<DraftedScenario>>, DraftScenarioHandler>();
+        services.AddTransient<IRequestHandler<RunScenarioCommand, Result<ScenarioRunDto>>, RunScenarioHandler>();
 
         return services;
     }

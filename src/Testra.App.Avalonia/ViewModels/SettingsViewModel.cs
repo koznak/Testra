@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Testra.App.Avalonia.Services;
 using Testra.Application.Abstractions.Messaging;
+using Testra.Application.Features.Scenarios;
 using Testra.Application.Features.Settings;
 
 namespace Testra.App.Avalonia.ViewModels;
@@ -22,6 +23,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _validateSsl = true;
     [ObservableProperty] private long _maxResponseBodyBytes = 2 * 1024 * 1024;
     [ObservableProperty] private bool _followRedirects = true;
+    [ObservableProperty] private string _llmBaseUrl = string.Empty;
+    [ObservableProperty] private string _llmModel = string.Empty;
+    [ObservableProperty] private string _llmApiKey = string.Empty;
     [ObservableProperty] private string? _message;
 
     public async Task LoadAsync()
@@ -38,6 +42,9 @@ public partial class SettingsViewModel : ObservableObject
         ValidateSsl = result.Value.ValidateSsl;
         MaxResponseBodyBytes = result.Value.MaxResponseBodyBytes;
         FollowRedirects = result.Value.FollowRedirects;
+        LlmBaseUrl = result.Value.LlmBaseUrl;
+        LlmModel = result.Value.LlmModel;
+        LlmApiKey = result.Value.LlmApiKey;
         ThemeService.Apply(Theme);
     }
 
@@ -50,7 +57,10 @@ public partial class SettingsViewModel : ObservableObject
             RequestTimeoutSeconds,
             ValidateSsl,
             MaxResponseBodyBytes,
-            FollowRedirects));
+            FollowRedirects,
+            LlmBaseUrl,
+            LlmModel,
+            LlmApiKey));
 
         if (result.Succeeded)
         {
@@ -61,6 +71,14 @@ public partial class SettingsViewModel : ObservableObject
         {
             Message = result.Error;
         }
+    }
+
+    [RelayCommand]
+    private async Task TestConnectionAsync()
+    {
+        Message = "Testing the model…";
+        var result = await _mediator.SendAsync(new TestLlmConnectionCommand(LlmBaseUrl, LlmModel, LlmApiKey));
+        Message = result.Succeeded ? "The model responded." : result.Error;
     }
 
     partial void OnThemeChanged(string value) => ThemeService.Apply(NormalizeTheme(value));
