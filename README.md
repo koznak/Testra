@@ -163,3 +163,27 @@ For CI, configure the same profile name in a separate file with `"grant": "clien
 Select **OpenAPI** to review and import selected operations from a local OpenAPI 3.0 or 3.1 JSON or YAML file. The importer groups requests by tag, sets a collection `baseUrl` when the document declares an absolute server, and supports local, non-recursive references. You can assign an existing OAuth profile during import.
 
 Send an imported request to validate its JSON response against the documented status, media type and schema. **Add to scenario** carries the contract and a documented success check into the saved plan. Supply path variables and `baseUrl` from the active environment or `TESTRA_VAR_` values when running a standalone scenario.
+
+### Run a suite in CI
+
+Save a version 1 suite manifest next to its scenario files. Entries run in order, with fresh captures for each scenario.
+
+```json
+{"version":1,"scenarios":[{"path":"smoke.testra.json","tags":["smoke"]},{"path":"checkout.testra.json","tags":["regression"]}]}
+```
+
+```sh
+dotnet run --project src/Testra.Cli -- run-suite suite.json --tag smoke --junit suite-results.xml
+```
+
+Repeat `--tag` to include any of the listed tags. The combined JUnit report distinguishes setup errors, failed checks and unexecuted steps. The single-scenario exit codes also apply to suites, with setup errors taking precedence over test failures.
+
+Example step for an existing GitHub Actions job with the .NET 10 SDK installed:
+
+```yaml
+- name: Run API smoke tests
+  env:
+    TESTRA_VAR_baseUrl: ${{ vars.API_BASE_URL }}
+    TESTRA_VAR_token: ${{ secrets.API_TOKEN }}
+  run: dotnet run --project src/Testra.Cli -- run-suite tests/api/suite.json --tag smoke --junit suite-results.xml
+```
