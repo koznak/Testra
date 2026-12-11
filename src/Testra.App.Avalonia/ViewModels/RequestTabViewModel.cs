@@ -87,6 +87,13 @@ public partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private int _selectedResponseTab;
     [ObservableProperty] private bool _isActive;
 
+    private IReadOnlyList<JsonResponseNode>? _responseJsonTree;
+
+    public IReadOnlyList<JsonResponseNode> ResponseJsonTree =>
+        _responseJsonTree ??= JsonResponseNode.Parse(ResponseBodyFull);
+
+    public bool HasResponseJsonTree => ResponseJsonTree.Count > 0;
+
     public string TabTitle => IsDirty ? $"{Name} *" : Name;
 
     public string MethodDisplay => Method.ToString().ToUpperInvariant();
@@ -151,6 +158,13 @@ public partial class RequestTabViewModel : ObservableObject
         OnPropertyChanged(nameof(HasResponse));
         OnPropertyChanged(nameof(UseInlineBody));
         OnPropertyChanged(nameof(UseEditorBody));
+    }
+
+    partial void OnResponseBodyFullChanged(string value)
+    {
+        _responseJsonTree = null;
+        OnPropertyChanged(nameof(ResponseJsonTree));
+        OnPropertyChanged(nameof(HasResponseJsonTree));
     }
 
     partial void OnResponseBodyNoteChanged(string value) => OnPropertyChanged(nameof(HasBodyNote));

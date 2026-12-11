@@ -659,6 +659,20 @@
                                              TextWrapping="NoWrap" />
                       </ScrollViewer>
                     </TabItem>
+                    <TabItem Header="JSON tree">
+                      <Panel>
+                        <TreeView ItemsSource="{Binding ResponseJsonTree}">
+                          <TreeView.ItemTemplate>
+                            <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:JsonResponseNode">
+                              <SelectableTextBlock Text="{Binding Label}" Classes="mono" TextWrapping="Wrap" />
+                            </TreeDataTemplate>
+                          </TreeView.ItemTemplate>
+                        </TreeView>
+                        <TextBlock Text="A complete JSON response of up to 120,000 characters is needed."
+                                   Classes="muted" Margin="8" TextWrapping="Wrap"
+                                   IsVisible="{Binding HasResponseJsonTree, Converter={StaticResource InverseBool}}" />
+                      </Panel>
+                    </TabItem>
                   </TabControl>
 
                   <StackPanel VerticalAlignment="Center" Spacing="8"
