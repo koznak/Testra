@@ -1,0 +1,42 @@
+name: Build and test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            rid: win-x64
+          - runner: ubuntu-latest
+            rid: linux-x64
+          - runner: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test Testra.sln -c Release
+      - name: Publish desktop
+        run: dotnet publish src/Testra.App.Avalonia -c Release -r ${{ matrix.rid }} --self-contained -o dist/desktop
+      - name: Publish CLI
+        run: dotnet publish src/Testra.Cli -c Release -r ${{ matrix.rid }} --self-contained -o dist/cli
+      - name: Check packaged CLI
+        shell: pwsh
+        run: |
+          $binary = if ($IsWindows) { "./dist/cli/Testra.Cli.exe" } else { "./dist/cli/Testra.Cli" }
+          & $binary --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testra-${{ matrix.rid }}
+          path: dist/
+          if-no-files-found: error

@@ -29,3 +29,12 @@ dotnet publish src/Testra.App.Avalonia/Testra.App.Avalonia.csproj -c Release -r 
 ```
 
 Published binaries land under `src/Testra.App.Avalonia/bin/Release/net10.0/<rid>/publish/`.
+
+## CI artifacts
+
+The Build and test workflow tests and publishes the desktop app and CLI on Windows,
+Linux, and macOS. It runs the packaged CLI with `--help` and uploads the publish
+directories for each target. These builds can be downloaded from the workflow run.
+
+Distribution signing and installer packaging require platform signing credentials
+and a release configuration. The workflow produces unsigned build artifacts.
