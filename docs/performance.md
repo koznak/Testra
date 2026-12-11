@@ -1,0 +1,54 @@
+# Performance measurements
+
+Use a Release build and PowerShell 7. The desktop harness runs each launch in a new
+output directory with an isolated workspace. It records process samples and startup
+milestones without opening the default Testra database.
+
+```powershell
+dotnet build src/Testra.App.Avalonia -c Release
+./scripts/Measure-Desktop.ps1 -Runs 3 -IdleSeconds 5
+dotnet run --project scripts/PerformanceFixture -c Release -- artifacts/workspace-fixture
+./scripts/Measure-Desktop.ps1 -Fixture artifacts/workspace-fixture -Runs 3 -IdleSeconds 5
+```
+
+Pass `-Executable` to benchmark a published desktop binary. The synthetic fixture has
+2,000 requests in 20 folders, 1,000 history entries and 20 saved tabs. The fixture is
+created locally because the workbench session uses platform-protected data.
+
+A first launch uses a new workspace or an untouched copy of the fixture. A repeat
+launch reuses that workspace after a close. These labels describe app and workspace
+state. Operating-system disk caches can remain warm in both cases.
+
+The report contains the Git revision and dirty state, executable hash, platform,
+startup milestones from app entry, wall-clock ready time including process launch,
+sampled startup peak memory, and an idle-window CPU and memory sample. Working set
+includes resident shared pages. Private bytes track private committed process memory.
+Compare both on the same machine with the same configuration. The harness samples
+approximately every 40 ms plus process-counter and trace-read overhead, so short
+memory spikes can be missed.
+
+For manual traces, set `TESTRA_STARTUP_TRACE` to a writable file path. Set
+`TESTRA_DATA_HOME` to an isolated directory when an experiment should use its own
+database, sessions, and keys. Normal startup uses the default data directory when
+this override is absent.
+
+## Baseline on master
+
+These are medians of three runs on the same Windows x64 machine, with three
+seconds between ready and the idle memory reading. The baseline used master at
+`dfbdf53` plus the trace and harness changes. No Postman comparison was performed.
+
+| Workspace | Launch | Wall ready | Idle private | Idle working set |
+| --- | --- | ---: | ---: | ---: |
+| Fresh | First | 2.40 s | 185 MiB | 213 MiB |
+| Fresh | Repeat | 2.53 s | 185 MiB | 216 MiB |
+| Seeded | First | 8.70 s | 751 MiB | 779 MiB |
+| Seeded | Repeat | 8.35 s | 747 MiB | 778 MiB |
+
+The seeded trace recorded a long gap after the collection tree was published and
+before the environment query resumed. The milestone boundaries include dispatcher
+work, so the gap does not identify SQL latency on its own. The trace and memory
+samples make collection rendering a priority for the long-session milestone.
+
+Raw measurements are available for the [fresh](performance/baseline-fresh.json)
+and [seeded](performance/baseline-seeded.json) workspaces.

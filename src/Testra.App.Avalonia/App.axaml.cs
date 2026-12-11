@@ -28,6 +28,7 @@ public partial class App : global::Avalonia.Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        StartupTrace.Mark("resources-loaded");
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -49,6 +50,7 @@ public partial class App : global::Avalonia.Application
             ValidateOnBuild = true
         });
         Services = provider;
+        StartupTrace.Mark("services-built");
 
         // Start storage initialization immediately, but do not block: the window is
         // shown right away and awaits this task before touching the database.
@@ -76,12 +78,14 @@ public partial class App : global::Avalonia.Application
                 using var scope = Services.CreateScope();
                 var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
                 await initializer.InitializeAsync();
+                StartupTrace.Mark("database-ready");
 
                 var settings = await scope.ServiceProvider
                     .GetRequiredService<IWorkspaceRepository>()
                     .GetSettingsAsync();
 
                 await Dispatcher.UIThread.InvokeAsync(() => ThemeService.Apply(settings.Theme));
+                StartupTrace.Mark("theme-ready");
             });
         }
         catch (Exception ex)

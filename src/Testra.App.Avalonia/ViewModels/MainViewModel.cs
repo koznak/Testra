@@ -99,10 +99,15 @@ public partial class MainViewModel : ObservableObject
             var settings = await _mediator.SendAsync(new GetSettingsQuery());
             SetModelDraftDisclosure(settings.Value);
             WorkbenchMode = settings.Value?.StartupView == "Request" ? WorkbenchMode.Request : WorkbenchMode.Scenario;
+            StartupTrace.Mark("workspace-settings-ready");
             await RefreshCollectionsAsync();
+            StartupTrace.Mark("collections-ready");
             await RefreshEnvironmentsAsync();
+            StartupTrace.Mark("environments-ready");
             await RefreshHistoryAsync();
+            StartupTrace.Mark("history-ready");
             await RestoreSessionAsync();
+            StartupTrace.Mark("session-ready");
 
             if (OpenTabs.Count == 0)
             {

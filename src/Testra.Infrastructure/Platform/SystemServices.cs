@@ -13,9 +13,10 @@ public sealed class AppDataPathProvider : IAppDataPathProvider
 
     public AppDataPathProvider()
     {
-        _root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Testra");
+        var overridePath = Environment.GetEnvironmentVariable("TESTRA_DATA_HOME");
+        _root = string.IsNullOrWhiteSpace(overridePath)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Testra")
+            : Path.GetFullPath(overridePath);
         Directory.CreateDirectory(_root);
         Directory.CreateDirectory(GetLogsPath());
         Directory.CreateDirectory(GetExportsPath());

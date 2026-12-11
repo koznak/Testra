@@ -23,6 +23,7 @@ public partial class MainWindow : Window
         Closing += (_, _) => ViewModel?.SaveSession();
         Opened += async (_, _) =>
         {
+            Testra.App.Avalonia.Services.StartupTrace.Mark("window-opened");
             // Wait for background storage initialization before issuing queries.
             await App.StorageReady;
             RestoreResponseSplit();
@@ -30,6 +31,12 @@ public partial class MainWindow : Window
             if (ViewModel is { WorkspaceId: var id } && id == Guid.Empty)
             {
                 await ViewModel.InitializeAsync();
+                if (ViewModel.StatusMessage == "Ready")
+                {
+                    await Dispatcher.UIThread.InvokeAsync(
+                        () => Testra.App.Avalonia.Services.StartupTrace.Mark("workspace-ready"),
+                        DispatcherPriority.Background);
+                }
             }
         };
     }

@@ -1,0 +1,377 @@
+{
+  "revision": "dfbdf537de79a8d1c4404ea75f85c4934c8af7b4",
+  "instrumentationWorkingTreeDirty": true,
+  "executableSha256": "97BD72ECF9AA2D4AA1CA6DA160D1CB0FD2394C125DF6A7F624C821D6899199AB",
+  "machine": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "logicalProcessors": 20,
+  "fixture": "perf-workspace",
+  "samples": [
+    {
+      "run": 1,
+      "launch": "first-launch",
+      "wallReadyMs": 8704.1231,
+      "idlePrivateBytes": 800002048,
+      "idleWorkingSetBytes": 830410752,
+      "sampledStartupPeakPrivateBytes": 798945280,
+      "sampledStartupPeakWorkingSetBytes": 825356288,
+      "idleCpuMs": 1906.25,
+      "idleSampleMs": 3021.5491,
+      "trace": [
+        {
+          "stage": "entry",
+          "elapsedMs": 0.0329
+        },
+        {
+          "stage": "resources-loaded",
+          "elapsedMs": 625.6554
+        },
+        {
+          "stage": "services-built",
+          "elapsedMs": 724.0556
+        },
+        {
+          "stage": "window-opened",
+          "elapsedMs": 1759.141
+        },
+        {
+          "stage": "database-ready",
+          "elapsedMs": 1920.6319
+        },
+        {
+          "stage": "theme-ready",
+          "elapsedMs": 2216.9967
+        },
+        {
+          "stage": "workspace-settings-ready",
+          "elapsedMs": 2344.4358
+        },
+        {
+          "stage": "collections-ready",
+          "elapsedMs": 2558.3237
+        },
+        {
+          "stage": "environments-ready",
+          "elapsedMs": 8177.3222
+        },
+        {
+          "stage": "history-ready",
+          "elapsedMs": 8436.9441
+        },
+        {
+          "stage": "session-ready",
+          "elapsedMs": 8573.9026
+        },
+        {
+          "stage": "workspace-ready",
+          "elapsedMs": 8575.567
+        }
+      ]
+    },
+    {
+      "run": 1,
+      "launch": "repeat-launch",
+      "wallReadyMs": 8619.3445,
+      "idlePrivateBytes": 783020032,
+      "idleWorkingSetBytes": 815595520,
+      "sampledStartupPeakPrivateBytes": 781791232,
+      "sampledStartupPeakWorkingSetBytes": 810467328,
+      "idleCpuMs": 1859.375,
+      "idleSampleMs": 3021.3182,
+      "trace": [
+        {
+          "stage": "entry",
+          "elapsedMs": 0.0501
+        },
+        {
+          "stage": "resources-loaded",
+          "elapsedMs": 621.3116
+        },
+        {
+          "stage": "services-built",
+          "elapsedMs": 723.3357
+        },
+        {
+          "stage": "window-opened",
+          "elapsedMs": 1618.8837
+        },
+        {
+          "stage": "database-ready",
+          "elapsedMs": 1745.0638
+        },
+        {
+          "stage": "theme-ready",
+          "elapsedMs": 2061.2478
+        },
+        {
+          "stage": "workspace-settings-ready",
+          "elapsedMs": 2204.4314
+        },
+        {
+          "stage": "collections-ready",
+          "elapsedMs": 2393.7206
+        },
+        {
+          "stage": "environments-ready",
+          "elapsedMs": 8172.3486
+        },
+        {
+          "stage": "history-ready",
+          "elapsedMs": 8417.1727
+        },
+        {
+          "stage": "session-ready",
+          "elapsedMs": 8511.7734
+        },
+        {
+          "stage": "workspace-ready",
+          "elapsedMs": 8516.4541
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "launch": "first-launch",
+      "wallReadyMs": 7378.7713,
+      "idlePrivateBytes": 787660800,
+      "idleWorkingSetBytes": 816824320,
+      "sampledStartupPeakPrivateBytes": 786386944,
+      "sampledStartupPeakWorkingSetBytes": 811560960,
+      "idleCpuMs": 1031.25,
+      "idleSampleMs": 3016.2893,
+      "trace": [
+        {
+          "stage": "entry",
+          "elapsedMs": 0.0457
+        },
+        {
+          "stage": "resources-loaded",
+          "elapsedMs": 596.9565
+        },
+        {
+          "stage": "services-built",
+          "elapsedMs": 691.7353
+        },
+        {
+          "stage": "window-opened",
+          "elapsedMs": 1512.718
+        },
+        {
+          "stage": "database-ready",
+          "elapsedMs": 1691.9524
+        },
+        {
+          "stage": "theme-ready",
+          "elapsedMs": 1903.6949
+        },
+        {
+          "stage": "workspace-settings-ready",
+          "elapsedMs": 2015.941
+        },
+        {
+          "stage": "collections-ready",
+          "elapsedMs": 2202.5726
+        },
+        {
+          "stage": "environments-ready",
+          "elapsedMs": 6931.5973
+        },
+        {
+          "stage": "history-ready",
+          "elapsedMs": 7151.6878
+        },
+        {
+          "stage": "session-ready",
+          "elapsedMs": 7266.1837
+        },
+        {
+          "stage": "workspace-ready",
+          "elapsedMs": 7267.882
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "launch": "repeat-launch",
+      "wallReadyMs": 7915.774,
+      "idlePrivateBytes": 780148736,
+      "idleWorkingSetBytes": 810770432,
+      "sampledStartupPeakPrivateBytes": 778690560,
+      "sampledStartupPeakWorkingSetBytes": 805478400,
+      "idleCpuMs": 1031.25,
+      "idleSampleMs": 3011.5636,
+      "trace": [
+        {
+          "stage": "entry",
+          "elapsedMs": 0.0462
+        },
+        {
+          "stage": "resources-loaded",
+          "elapsedMs": 651.0715
+        },
+        {
+          "stage": "services-built",
+          "elapsedMs": 757.2764
+        },
+        {
+          "stage": "window-opened",
+          "elapsedMs": 1778.7754
+        },
+        {
+          "stage": "database-ready",
+          "elapsedMs": 1922.5761
+        },
+        {
+          "stage": "theme-ready",
+          "elapsedMs": 2231.585
+        },
+        {
+          "stage": "workspace-settings-ready",
+          "elapsedMs": 2344.2574
+        },
+        {
+          "stage": "collections-ready",
+          "elapsedMs": 2551.0088
+        },
+        {
+          "stage": "environments-ready",
+          "elapsedMs": 7451.9534
+        },
+        {
+          "stage": "history-ready",
+          "elapsedMs": 7652.3999
+        },
+        {
+          "stage": "session-ready",
+          "elapsedMs": 7771.5662
+        },
+        {
+          "stage": "workspace-ready",
+          "elapsedMs": 7775.0147
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "launch": "first-launch",
+      "wallReadyMs": 9193.6071,
+      "idlePrivateBytes": 781086720,
+      "idleWorkingSetBytes": 813707264,
+      "sampledStartupPeakPrivateBytes": 779898880,
+      "sampledStartupPeakWorkingSetBytes": 808779776,
+      "idleCpuMs": 1937.5,
+      "idleSampleMs": 3016.5209,
+      "trace": [
+        {
+          "stage": "entry",
+          "elapsedMs": 0.0318
+        },
+        {
+          "stage": "resources-loaded",
+          "elapsedMs": 558.3456
+        },
+        {
+          "stage": "services-built",
+          "elapsedMs": 651.3041
+        },
+        {
+          "stage": "window-opened",
+          "elapsedMs": 1523.5692
+        },
+        {
+          "stage": "database-ready",
+          "elapsedMs": 1700.327
+        },
+        {
+          "stage": "theme-ready",
+          "elapsedMs": 2015.479
+        },
+        {
+          "stage": "workspace-settings-ready",
+          "elapsedMs": 2152.1302
+        },
+        {
+          "stage": "collections-ready",
+          "elapsedMs": 2350.048
+        },
+        {
+          "stage": "environments-ready",
+          "elapsedMs": 8557.9091
+        },
+        {
+          "stage": "history-ready",
+          "elapsedMs": 8902.1221
+        },
+        {
+          "stage": "session-ready",
+          "elapsedMs": 9072.8033
+        },
+        {
+          "stage": "workspace-ready",
+          "elapsedMs": 9075.2569
+        }
+      ]
+    },
+    {
+      "run": 3,
+      "launch": "repeat-launch",
+      "wallReadyMs": 8347.3869,
+      "idlePrivateBytes": 799862784,
+      "idleWorkingSetBytes": 829083648,
+      "sampledStartupPeakPrivateBytes": 798355456,
+      "sampledStartupPeakWorkingSetBytes": 824045568,
+      "idleCpuMs": 1046.875,
+      "idleSampleMs": 3019.1834,
+      "trace": [
+        {
+          "stage": "entry",
+          "elapsedMs": 0.0346
+        },
+        {
+          "stage": "resources-loaded",
+          "elapsedMs": 626.0165
+        },
+        {
+          "stage": "services-built",
+          "elapsedMs": 731.9241
+        },
+        {
+          "stage": "window-opened",
+          "elapsedMs": 1700.0569
+        },
+        {
+          "stage": "database-ready",
+          "elapsedMs": 1900.5718
+        },
+        {
+          "stage": "theme-ready",
+          "elapsedMs": 2185.9174
+        },
+        {
+          "stage": "workspace-settings-ready",
+          "elapsedMs": 2350.9825
+        },
+        {
+          "stage": "collections-ready",
+          "elapsedMs": 2547.1532
+        },
+        {
+          "stage": "environments-ready",
+          "elapsedMs": 7845.5429
+        },
+        {
+          "stage": "history-ready",
+          "elapsedMs": 8113.9134
+        },
+        {
+          "stage": "session-ready",
+          "elapsedMs": 8268.1928
+        },
+        {
+          "stage": "workspace-ready",
+          "elapsedMs": 8275.432
+        }
+      ]
+    }
+  ]
+}
