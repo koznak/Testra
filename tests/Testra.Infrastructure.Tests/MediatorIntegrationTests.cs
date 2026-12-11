@@ -5,6 +5,7 @@ using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Abstractions.Persistence;
 using Testra.Application.Features.Collections;
 using Testra.Application.Features.History;
+using Testra.Application.Features.ImportExport;
 using Testra.Application.Features.Requests;
 using Testra.Application.Features.Settings;
 using Testra.Domain.Enums;
@@ -67,6 +68,39 @@ public class MediatorIntegrationTests : IDisposable
         using var probe = _provider.CreateScope();
         var db = probe.ServiceProvider.GetRequiredService<TestraDbContext>();
         db.ChangeTracker.Entries().Should().BeEmpty("a fresh scope must start with an empty change tracker");
+    }
+
+    [Fact]
+    public async Task SavedAuthIsProtectedAndExportKeepsOnlyReferences()
+    {
+        using var scope = _provider.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync();
+        var mediator = _provider.GetRequiredService<IMediator>();
+        var workspace = await mediator.SendAsync(new GetWorkspaceIdQuery());
+        var collection = await mediator.SendAsync(new CreateCollectionCommand(workspace.Value, "Credentials"));
+        var created = await mediator.SendAsync(new CreateRequestCommand(collection.Value!.Id, null, "Example"));
+
+        const string testPassword = "test-only-password";
+        var saved = await mediator.SendAsync(new SaveRequestCommand(
+            created.Value!.Id, "Example", HttpMethodType.Get, "https://example.test", [], [],
+            new RequestBody(), new RequestAuth
+            {
+                Type = AuthType.Basic,
+                BasicUsername = "{{username}}",
+                BasicPassword = testPassword
+            }, null));
+
+        saved.Value!.Auth.BasicPassword.Should().Be(testPassword);
+        var persisted = await scope.ServiceProvider.GetRequiredService<TestraDbContext>()
+            .Requests.AsNoTracking().SingleAsync();
+        persisted.Auth.BasicPassword.Should().NotBe(testPassword);
+        persisted.Auth.BasicUsername.Should().Be("{{username}}");
+
+        var reopened = await mediator.SendAsync(new GetRequestQuery(created.Value.Id));
+        reopened.Value!.Auth.BasicPassword.Should().Be(testPassword);
+        var export = await mediator.SendAsync(new ExportPostmanCollectionCommand(collection.Value.Id));
+        export.Value.Should().Contain("{{username}}").And.NotContain(testPassword)
+            .And.NotContain(persisted.Auth.BasicPassword);
     }
 
     [Fact]

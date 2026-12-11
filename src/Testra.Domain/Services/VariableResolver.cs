@@ -7,6 +7,12 @@ public sealed partial class VariableResolver
 {
     private static readonly Regex VariablePattern = VariableRegex();
 
+    public static bool IsReference(string value)
+    {
+        var match = VariablePattern.Match(value);
+        return match.Success && match.Length == value.Length;
+    }
+
     public string Resolve(string input, VariableResolutionContext context)
     {
         if (string.IsNullOrEmpty(input))

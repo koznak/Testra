@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using Testra.Application.Abstractions.Security;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Abstractions.Persistence;
 using Testra.Application.Common;
@@ -253,7 +255,7 @@ public sealed class CreateRequestHandler(ICollectionRepository collections)
 
 public sealed record GetRequestQuery(Guid Id) : IRequest<Result<RequestDetailDto>>;
 
-public sealed class GetRequestHandler(ICollectionRepository collections)
+public sealed class GetRequestHandler(ICollectionRepository collections, ISecretProtector secrets)
     : IRequestHandler<GetRequestQuery, Result<RequestDetailDto>>
 {
     public async Task<Result<RequestDetailDto>> HandleAsync(
@@ -261,9 +263,20 @@ public sealed class GetRequestHandler(ICollectionRepository collections)
         CancellationToken cancellationToken = default)
     {
         var apiRequest = await collections.GetRequestAsync(request.Id, cancellationToken);
-        return apiRequest is null
-            ? Result.Failure<RequestDetailDto>("Request not found.")
-            : Result.Success(RequestMapping.ToDetail(apiRequest));
+        if (apiRequest is null)
+        {
+            return Result.Failure<RequestDetailDto>("Request not found.");
+        }
+
+        try
+        {
+            var auth = RequestCredentialStorage.Unprotect(apiRequest.Auth, secrets);
+            return Result.Success(RequestMapping.ToDetail(apiRequest) with { Auth = auth });
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException)
+        {
+            return Result.Failure<RequestDetailDto>("The request credentials could not be unlocked by this user.");
+        }
     }
 }
 
@@ -278,7 +291,7 @@ public sealed record SaveRequestCommand(
     Domain.ValueObjects.RequestAuth Auth,
     Guid? FolderId) : IRequest<Result<RequestDetailDto>>;
 
-public sealed class SaveRequestHandler(ICollectionRepository collections)
+public sealed class SaveRequestHandler(ICollectionRepository collections, ISecretProtector secrets)
     : IRequestHandler<SaveRequestCommand, Result<RequestDetailDto>>
 {
     public async Task<Result<RequestDetailDto>> HandleAsync(
@@ -297,12 +310,12 @@ public sealed class SaveRequestHandler(ICollectionRepository collections)
         apiRequest.QueryParams = request.QueryParams.ToList();
         apiRequest.Headers = request.Headers.ToList();
         apiRequest.Body = request.Body;
-        apiRequest.Auth = request.Auth;
+        apiRequest.Auth = RequestCredentialStorage.Protect(request.Auth, secrets);
         apiRequest.FolderId = request.FolderId;
         apiRequest.Touch();
 
         await collections.UpdateRequestAsync(apiRequest, cancellationToken);
-        return Result.Success(RequestMapping.ToDetail(apiRequest));
+        return Result.Success(RequestMapping.ToDetail(apiRequest) with { Auth = request.Auth.Clone() });
     }
 }
 

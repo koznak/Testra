@@ -1,6 +1,7 @@
 using Testra.Application.Abstractions.ImportExport;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Abstractions.Persistence;
+using Testra.Application.Abstractions.Security;
 using Testra.Application.Common;
 using Testra.Application.DTOs;
 using Testra.Application.Features.Collections;
@@ -12,7 +13,8 @@ public sealed record ImportPostmanCollectionCommand(Guid WorkspaceId, string Jso
 
 public sealed class ImportPostmanCollectionHandler(
     ICollectionImporter importer,
-    ICollectionRepository collections)
+    ICollectionRepository collections,
+    ISecretProtector secrets)
     : IRequestHandler<ImportPostmanCollectionCommand, Result<CollectionTreeDto>>
 {
     public async Task<Result<CollectionTreeDto>> HandleAsync(
@@ -27,6 +29,11 @@ public sealed class ImportPostmanCollectionHandler(
         try
         {
             var collection = await importer.ImportPostmanV21Async(request.Json, request.WorkspaceId, cancellationToken);
+            foreach (var apiRequest in collection.Requests)
+            {
+                apiRequest.Auth = RequestCredentialStorage.Protect(apiRequest.Auth, secrets);
+            }
+
             await collections.AddAsync(collection, cancellationToken);
 
             foreach (var folder in collection.Folders)

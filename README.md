@@ -44,6 +44,10 @@ invites, no sync server between you and your request.
   local AES key elsewhere
 - **Scenario runner** — the home of the window. Describe a case, review the requests it will send, then see pass or fail. Request is the manual editor, and switching keeps both.
 
+Testra protects literal values in the Auth editor when you save or import a request. Existing
+requests are upgraded when saved. Postman exports keep Auth variable references and omit
+literal Auth credentials. Review URLs, custom headers, and bodies for secrets before sharing.
+
 ### Scenario runner
 
 The app opens on Scenario. Request is the manual editor. Switching between them keeps the draft, the results, and the open request tabs.

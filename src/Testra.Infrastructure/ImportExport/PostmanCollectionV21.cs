@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Testra.Application.Abstractions.ImportExport;
 using Testra.Domain.Entities;
 using Testra.Domain.Enums;
+using Testra.Domain.Services;
 using Testra.Domain.ValueObjects;
 
 namespace Testra.Infrastructure.ImportExport;
@@ -346,20 +347,23 @@ public sealed class PostmanCollectionExporter : ICollectionExporter
         };
     }
 
+    private static string ExportCredential(string? value) =>
+        value is not null && VariableResolver.IsReference(value) ? value : string.Empty;
+
     private static PostmanAuth? MapAuth(RequestAuth auth) => auth.Type switch
     {
         AuthType.Bearer => new PostmanAuth
         {
             Type = "bearer",
-            Bearer = [new PostmanAuthValue { Key = "token", Value = auth.BearerToken, Type = "string" }]
+            Bearer = [new PostmanAuthValue { Key = "token", Value = ExportCredential(auth.BearerToken), Type = "string" }]
         },
         AuthType.Basic => new PostmanAuth
         {
             Type = "basic",
             Basic =
             [
-                new PostmanAuthValue { Key = "username", Value = auth.BasicUsername, Type = "string" },
-                new PostmanAuthValue { Key = "password", Value = auth.BasicPassword, Type = "string" }
+                new PostmanAuthValue { Key = "username", Value = ExportCredential(auth.BasicUsername), Type = "string" },
+                new PostmanAuthValue { Key = "password", Value = ExportCredential(auth.BasicPassword), Type = "string" }
             ]
         },
         AuthType.ApiKey => new PostmanAuth
@@ -368,7 +372,7 @@ public sealed class PostmanCollectionExporter : ICollectionExporter
             Apikey =
             [
                 new PostmanAuthValue { Key = "key", Value = auth.ApiKeyName, Type = "string" },
-                new PostmanAuthValue { Key = "value", Value = auth.ApiKeyValue, Type = "string" },
+                new PostmanAuthValue { Key = "value", Value = ExportCredential(auth.ApiKeyValue), Type = "string" },
                 new PostmanAuthValue
                 {
                     Key = "in",
