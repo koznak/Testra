@@ -61,16 +61,19 @@ public class SendRequestHandlerTests
             null,
             envId,
             HttpMethodType.Get,
-            "https://{{host}}/ping",
+            "https://{{host}}/ping?key=private-query",
             [],
-            [],
-            new RequestBody(),
+            [new KeyValuePairItem { Key = "X-Private", Value = "private-header", Enabled = true }],
+            new RequestBody { RawContent = "private-body" },
             new RequestAuth { Type = AuthType.Bearer, BearerToken = "tok" }));
 
         result.Succeeded.Should().BeTrue();
         result.Value!.StatusCode.Should().Be(200);
-        captured!.Url.Should().Be("https://example.com/ping");
+        captured!.Url.Should().Be("https://example.com/ping?key=private-query");
         captured.Headers.Should().Contain(h => h.Key == "Authorization" && h.Value == "Bearer tok");
-        await history.Received(1).AddAsync(Arg.Any<HistoryEntry>(), Arg.Any<CancellationToken>());
+        await history.Received(1).AddAsync(Arg.Is<HistoryEntry>(entry =>
+            entry.Url == "https://{{host}}/ping" &&
+            entry.RequestSnapshotJson == "{\"Url\":\"https://{{host}}/ping\"}"),
+            Arg.Any<CancellationToken>());
     }
 }

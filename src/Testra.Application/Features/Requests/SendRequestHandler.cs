@@ -36,12 +36,6 @@ public sealed class SendRequestHandler(
     AuthApplicator authApplicator)
     : IRequestHandler<SendRequestCommand, Result<SendRequestResultDto>>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = false,
-        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
-    };
-
     public async Task<Result<SendRequestResultDto>> HandleAsync(
         SendRequestCommand request,
         CancellationToken cancellationToken = default)
@@ -74,32 +68,33 @@ public sealed class SendRequestHandler(
             MaxResponseBodyBytes = settings.MaxResponseBodyBytes
         }, cancellationToken);
 
-        var snapshot = new
+        // Keep the editable endpoint template, without URL credentials or query values.
+        var historyUrl = request.Url.Split('?', '#')[0];
+        var authorityStart = historyUrl.IndexOf("://", StringComparison.Ordinal) + 3;
+        if (authorityStart >= 3)
         {
-            request.RequestName,
-            request.Method,
-            Url = request.Url,
-            QueryParams = request.QueryParams,
-            Headers = request.Headers,
-            request.Body,
-            request.Auth,
-            request.CollectionId,
-            request.EnvironmentId
-        };
+            var authorityEnd = historyUrl.IndexOf('/', authorityStart);
+            var authority = authorityEnd < 0 ? historyUrl[authorityStart..] : historyUrl[authorityStart..authorityEnd];
+            var credentialsEnd = authority.LastIndexOf('@');
+            if (credentialsEnd >= 0)
+            {
+                historyUrl = historyUrl.Remove(authorityStart, credentialsEnd + 1);
+            }
+        }
 
         var historyEntry = new HistoryEntry
         {
             WorkspaceId = request.WorkspaceId,
             RequestId = request.RequestId,
-            RequestName = string.IsNullOrWhiteSpace(request.RequestName) ? resolvedUrl : request.RequestName,
+            RequestName = string.IsNullOrWhiteSpace(request.RequestName) ? historyUrl : request.RequestName,
             Method = request.Method,
-            Url = resolvedUrl,
-            RequestSnapshotJson = JsonSerializer.Serialize(snapshot, JsonOptions),
+            Url = historyUrl,
+            RequestSnapshotJson = JsonSerializer.Serialize(new { Url = historyUrl }),
             StatusCode = execution.StatusCode,
-            StatusReason = execution.StatusReason,
+            StatusReason = null,
             DurationMs = execution.DurationMs,
             ResponseSizeBytes = execution.SizeBytes,
-            ErrorMessage = execution.ErrorMessage,
+            ErrorMessage = execution.Succeeded ? null : "Request did not complete.",
             ExecutedAt = clock.UtcNow
         };
 

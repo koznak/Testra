@@ -127,7 +127,7 @@ A local SQLite database under the OS application-data folder:
 | Windows | `%LocalAppData%\Testra\testra.db` |
 | macOS / Linux | `~/.local/share/Testra/testra.db` |
 
-Nothing leaves the machine. Deleting that file resets the app.
+Workspace data is stored locally. API requests go to their configured destinations, and AI drafting sends the description and active environment variable names to your configured model endpoint. History records request metadata and omits query strings, headers, bodies, and authentication fields from new entries. Deleting the database resets the app.
 
 ---
 
