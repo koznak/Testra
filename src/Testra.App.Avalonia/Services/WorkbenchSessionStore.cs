@@ -18,7 +18,10 @@ public sealed class WorkbenchSessionStore(
     {
         try
         {
-            return JsonSerializer.Deserialize<WorkbenchSession>(secrets.Unprotect(File.ReadAllText(SessionPath)));
+            var session = JsonSerializer.Deserialize<WorkbenchSession>(secrets.Unprotect(File.ReadAllText(SessionPath)));
+            return session is { Tabs: not null, ScenarioDescription: not null, ScenarioSteps: not null }
+                ? session
+                : null;
         }
         catch (FileNotFoundException)
         {
