@@ -42,7 +42,8 @@ public sealed class GetSettingsHandler(IWorkspaceRepository workspaces, ISecretP
             settings.FollowRedirects,
             settings.LlmBaseUrl,
             settings.LlmModel,
-            UnprotectKey(settings.LlmApiKeyProtected, secrets));
+            UnprotectKey(settings.LlmApiKeyProtected, secrets),
+            settings.StartupView);
 
     private static string UnprotectKey(string protectedKey, ISecretProtector secrets)
     {
@@ -70,7 +71,8 @@ public sealed record SaveSettingsCommand(
     bool FollowRedirects,
     string LlmBaseUrl,
     string LlmModel,
-    string LlmApiKey) : IRequest<Result<AppSettingsDto>>;
+    string LlmApiKey,
+    string StartupView = "Scenario") : IRequest<Result<AppSettingsDto>>;
 
 public sealed class SaveSettingsHandler(IWorkspaceRepository workspaces, ISecretProtector secrets)
     : IRequestHandler<SaveSettingsCommand, Result<AppSettingsDto>>
@@ -97,6 +99,7 @@ public sealed class SaveSettingsHandler(IWorkspaceRepository workspaces, ISecret
 
         var settings = await workspaces.GetSettingsAsync(cancellationToken);
         settings.Theme = string.IsNullOrWhiteSpace(request.Theme) ? "Dark" : request.Theme;
+        settings.StartupView = request.StartupView == "Request" ? "Request" : "Scenario";
         settings.RequestTimeoutSeconds = request.RequestTimeoutSeconds;
         settings.ValidateSsl = request.ValidateSsl;
         settings.MaxResponseBodyBytes = request.MaxResponseBodyBytes;

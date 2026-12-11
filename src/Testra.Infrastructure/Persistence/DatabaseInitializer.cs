@@ -43,9 +43,19 @@ public sealed class DatabaseInitializer(TestraDbContext db, ILogger<DatabaseInit
         {
             case 0:
                 await UpgradeUnversionedSchemaAsync(transaction, cancellationToken);
-                await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 1;", cancellationToken);
-                break;
+                goto case 1;
             case 1:
+                var columns = await GetSettingsColumnsAsync(transaction, cancellationToken);
+                if (!columns.Contains("StartupView"))
+                {
+                    await db.Database.ExecuteSqlRawAsync(
+                        """ALTER TABLE "Settings" ADD COLUMN "StartupView" TEXT NOT NULL DEFAULT 'Scenario'""",
+                        cancellationToken);
+                }
+
+                await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 2;", cancellationToken);
+                break;
+            case 2:
                 break;
             default:
                 throw new InvalidOperationException($"Database schema version {current} is unsupported by this build.");
@@ -57,22 +67,7 @@ public sealed class DatabaseInitializer(TestraDbContext db, ILogger<DatabaseInit
     private async Task UpgradeUnversionedSchemaAsync(
         IDbContextTransaction transaction, CancellationToken cancellationToken)
     {
-        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        await using (var command = db.Database.GetDbConnection().CreateCommand())
-        {
-            command.Transaction = transaction.GetDbTransaction();
-            command.CommandText = "PRAGMA table_info('Settings');";
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                existing.Add(reader.GetString(1));
-            }
-        }
-
-        if (existing.Count == 0)
-        {
-            throw new InvalidOperationException("Cannot upgrade a Testra database without its Settings table.");
-        }
+        var existing = await GetSettingsColumnsAsync(transaction, cancellationToken);
 
         if (!existing.Contains("LlmBaseUrl"))
         {
@@ -96,5 +91,28 @@ public sealed class DatabaseInitializer(TestraDbContext db, ILogger<DatabaseInit
         }
 
         logger.LogInformation("Upgraded Testra storage to schema version 1");
+    }
+
+    private async Task<HashSet<string>> GetSettingsColumnsAsync(
+        IDbContextTransaction transaction, CancellationToken cancellationToken)
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var command = db.Database.GetDbConnection().CreateCommand())
+        {
+            command.Transaction = transaction.GetDbTransaction();
+            command.CommandText = "PRAGMA table_info('Settings');";
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                existing.Add(reader.GetString(1));
+            }
+        }
+
+        if (existing.Count == 0)
+        {
+            throw new InvalidOperationException("Cannot upgrade a Testra database without its Settings table.");
+        }
+
+        return existing;
     }
 }

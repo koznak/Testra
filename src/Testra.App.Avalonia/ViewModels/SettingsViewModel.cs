@@ -18,6 +18,9 @@ public partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<string> AvailableThemes => ThemeService.AvailableThemes;
 
+    public IReadOnlyList<string> StartupViews { get; } = ["Scenario", "Request"];
+
+    [ObservableProperty] private string _startupView = "Scenario";
     [ObservableProperty] private string _theme = "Dark";
     [ObservableProperty] private int _requestTimeoutSeconds = 30;
     [ObservableProperty] private bool _validateSsl = true;
@@ -46,6 +49,7 @@ public partial class SettingsViewModel : ObservableObject
         }
 
         Theme = NormalizeTheme(result.Value.Theme);
+        StartupView = result.Value.StartupView;
         RequestTimeoutSeconds = result.Value.RequestTimeoutSeconds;
         ValidateSsl = result.Value.ValidateSsl;
         MaxResponseBodyBytes = result.Value.MaxResponseBodyBytes;
@@ -68,7 +72,8 @@ public partial class SettingsViewModel : ObservableObject
             FollowRedirects,
             LlmBaseUrl,
             LlmModel,
-            LlmApiKey));
+            LlmApiKey,
+            StartupView));
 
         MessageIsError = !result.Succeeded;
         if (result.Succeeded)

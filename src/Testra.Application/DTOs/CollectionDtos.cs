@@ -81,4 +81,5 @@ public sealed record AppSettingsDto(
     bool FollowRedirects,
     string LlmBaseUrl,
     string LlmModel,
-    string LlmApiKey);
+    string LlmApiKey,
+    string StartupView = "Scenario");

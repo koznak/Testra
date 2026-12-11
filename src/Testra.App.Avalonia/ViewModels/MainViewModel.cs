@@ -84,13 +84,14 @@ public partial class MainViewModel : ObservableObject
             }
 
             WorkspaceId = workspace.Value;
+            var settings = await _mediator.SendAsync(new GetSettingsQuery());
+            WorkbenchMode = settings.Value?.StartupView == "Request" ? WorkbenchMode.Request : WorkbenchMode.Scenario;
             await RefreshCollectionsAsync();
             await RefreshEnvironmentsAsync();
             await RefreshHistoryAsync();
 
             if (OpenTabs.Count == 0)
             {
-                // Prepared for Request mode. The workbench stays on Scenario until the user switches.
                 OpenScratchTab();
             }
 

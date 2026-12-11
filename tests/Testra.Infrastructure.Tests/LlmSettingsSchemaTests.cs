@@ -48,7 +48,7 @@ public class LlmSettingsSchemaTests
 
             await using var version = connection.CreateCommand();
             version.CommandText = "PRAGMA user_version;";
-            (await version.ExecuteScalarAsync()).Should().Be(1L);
+            (await version.ExecuteScalarAsync()).Should().Be(2L);
 
             var columns = new List<string>();
             await using var command = connection.CreateCommand();
@@ -59,7 +59,7 @@ public class LlmSettingsSchemaTests
                 columns.Add(reader.GetString(1));
             }
 
-            columns.Should().Contain(["LlmBaseUrl", "LlmModel", "LlmApiKeyProtected"]);
+            columns.Should().Contain(["LlmBaseUrl", "LlmModel", "LlmApiKeyProtected", "StartupView"]);
         }
         finally
         {

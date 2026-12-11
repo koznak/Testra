@@ -48,6 +48,16 @@
                           VerticalAlignment="Center" Margin="12,0,0,0" />
               </Grid>
             </Border>
+            <Border Background="{DynamicResource TestraBgRailBrush}"
+                    BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="14,12">
+              <Grid ColumnDefinitions="*,160">
+                <TextBlock Text="Startup view" Classes="body" FontSize="12.5" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding StartupViews}"
+                          SelectedItem="{Binding StartupView}" HorizontalAlignment="Stretch"
+                          Margin="12,0,0,0" />
+              </Grid>
+            </Border>
           </StackPanel>
 
           <!-- Request behaviour -->
