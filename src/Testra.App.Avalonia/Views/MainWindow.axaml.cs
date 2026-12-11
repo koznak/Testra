@@ -28,6 +28,33 @@ public partial class MainWindow : Window
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
+    protected override async void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Key == Key.P && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta)
+        {
+            e.Handled = true;
+            await FindRequestAsync();
+        }
+    }
+
+    private async void FindRequest_Click(object? sender, RoutedEventArgs e) => await FindRequestAsync();
+
+    private async Task FindRequestAsync()
+    {
+        if (ViewModel is not { IsBusy: false } viewModel)
+        {
+            return;
+        }
+
+        var dialog = new RequestSearchWindow(viewModel.CollectionTree);
+        if (await dialog.ShowDialog<Guid?>(this) is Guid id)
+        {
+            await viewModel.OpenRequestCommand.ExecuteAsync(id);
+            viewModel.ShowRequestCommand.Execute(null);
+        }
+    }
+
     private async void Environment_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (ViewModel is null) return;
@@ -55,6 +82,10 @@ public partial class MainWindow : Window
         await vm.LoadAsync();
         var dialog = new SettingsWindow { DataContext = vm };
         await dialog.ShowDialog(this);
+        if (ViewModel is { } viewModel)
+        {
+            await viewModel.RefreshModelDraftDisclosureAsync();
+        }
     }
 
     private async void Import_Click(object? sender, RoutedEventArgs e)

@@ -54,6 +54,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ScenarioEnvironmentLabel))]
     private EnvironmentDto? _selectedEnvironment;
+    [ObservableProperty] private string _modelDraftDisclosure = "Configure an AI model in Settings to draft a scenario.";
     [ObservableProperty] private string _statusMessage = "Welcome to Testra";
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isHistoryOpen;
@@ -85,6 +86,7 @@ public partial class MainViewModel : ObservableObject
 
             WorkspaceId = workspace.Value;
             var settings = await _mediator.SendAsync(new GetSettingsQuery());
+            SetModelDraftDisclosure(settings.Value);
             WorkbenchMode = settings.Value?.StartupView == "Request" ? WorkbenchMode.Request : WorkbenchMode.Scenario;
             await RefreshCollectionsAsync();
             await RefreshEnvironmentsAsync();
@@ -101,6 +103,25 @@ public partial class MainViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    public async Task RefreshModelDraftDisclosureAsync()
+    {
+        var result = await _mediator.SendAsync(new GetSettingsQuery());
+        SetModelDraftDisclosure(result.Value);
+    }
+
+    private void SetModelDraftDisclosure(AppSettingsDto? settings)
+    {
+        if (settings is { LlmModel.Length: > 0 } &&
+            Uri.TryCreate(settings.LlmBaseUrl, UriKind.Absolute, out var endpoint))
+        {
+            var destination = endpoint.IsDefaultPort ? endpoint.IdnHost : $"{endpoint.IdnHost}:{endpoint.Port}";
+            ModelDraftDisclosure = $"Draft sends your description and environment variable names to {destination}.";
+            return;
+        }
+
+        ModelDraftDisclosure = "Configure an AI model in Settings to draft a scenario.";
     }
 
     [RelayCommand]

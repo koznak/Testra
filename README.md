@@ -137,6 +137,7 @@ For self-contained builds per OS, see [docs/packaging.md](docs/packaging.md).
 | `Ctrl+Enter` | Send request |
 | `Ctrl+S` | Save request |
 | `Ctrl+N` | New scratch tab |
+| `Ctrl+P` | Find a saved request |
 
 ---
 

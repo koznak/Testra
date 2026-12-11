@@ -71,8 +71,8 @@
       <!-- Type -->
       <Color x:Key="TestraTextPrimary">#EDF0F5</Color>
       <Color x:Key="TestraTextSecondary">#AFB7C4</Color>
-      <Color x:Key="TestraTextMuted">#7F8A99</Color>
-      <Color x:Key="TestraTextFaint">#5D6775</Color>
+      <Color x:Key="TestraTextMuted">#A2ADBC</Color>
+      <Color x:Key="TestraTextFaint">#8490A0</Color>
 
       <!-- Accent -->
       <Color x:Key="TestraAccent">#17BFA6</Color>
@@ -262,8 +262,8 @@
 
       <Color x:Key="TestraTextPrimary">#0D1420</Color>
       <Color x:Key="TestraTextSecondary">#4C5A70</Color>
-      <Color x:Key="TestraTextMuted">#6E7C92</Color>
-      <Color x:Key="TestraTextFaint">#8E9AAF</Color>
+      <Color x:Key="TestraTextMuted">#54637A</Color>
+      <Color x:Key="TestraTextFaint">#64748B</Color>
 
       <Color x:Key="TestraAccent">#0E9384</Color>
       <Color x:Key="TestraAccentHover">#0B8074</Color>

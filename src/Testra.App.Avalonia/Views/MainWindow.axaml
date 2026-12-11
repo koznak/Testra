@@ -121,6 +121,10 @@
           <Grid Margin="12,0,8,0">
             <TextBlock Text="COLLECTIONS" Classes="section" VerticalAlignment="Center" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="1" VerticalAlignment="Center">
+              <Button Classes="icon" ToolTip.Tip="Find request (Ctrl+P)"
+                      AutomationProperties.Name="Find request" Click="FindRequest_Click">
+                <ctl:Glyph Data="{DynamicResource IconSearch}" Size="14" />
+              </Button>
               <Button Classes="icon" ToolTip.Tip="New collection" Command="{Binding CreateCollectionCommand}">
                 <ctl:Glyph Data="{DynamicResource IconPlus}" Size="14" />
               </Button>
@@ -655,7 +659,7 @@
 
           <ScrollViewer IsVisible="{Binding IsScenarioMode}" Padding="16,8,16,16" AllowAutoHide="False">
                 <StackPanel Spacing="14">
-                  <TextBlock Text="Describe the endpoint, the parameters, and what you expect. Testra drafts a plan and sends nothing until you run it."
+                  <TextBlock Text="{Binding ModelDraftDisclosure}"
                              Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Scenario.Description}" AcceptsReturn="True" MinHeight="88"
                            IsReadOnly="{Binding Scenario.IsBusy}"
