@@ -24,7 +24,9 @@ public sealed record SendRequestCommand(
     IReadOnlyList<KeyValuePairItem> Headers,
     RequestBody Body,
     RequestAuth Auth,
-    ScenarioExecutionPolicy? ScenarioPolicy = null) : IRequest<Result<SendRequestResultDto>>;
+    ScenarioExecutionPolicy? ScenarioPolicy = null,
+    IReadOnlyList<Variable>? RuntimeVariables = null,
+    string? HistoryUrl = null) : IRequest<Result<SendRequestResultDto>>;
 
 public sealed class SendRequestHandler(
     IHttpRequestExecutor executor,
@@ -46,7 +48,10 @@ public sealed class SendRequestHandler(
         var collectionVars = await LoadCollectionVariablesAsync(request.CollectionId, cancellationToken);
         var globals = await workspaces.GetGlobalVariablesAsync(request.WorkspaceId, cancellationToken);
 
-        var context = variableResolver.BuildContext(envVars, collectionVars, globals);
+        var effectiveEnvironment = request.RuntimeVariables is { } runtime
+            ? envVars.Concat(runtime)
+            : envVars;
+        var context = variableResolver.BuildContext(effectiveEnvironment, collectionVars, globals);
 
         var resolvedUrl = variableResolver.Resolve(request.Url, context);
         var query = CloneAndResolve(request.QueryParams, context);
@@ -75,7 +80,7 @@ public sealed class SendRequestHandler(
         }, cancellationToken);
 
         // Keep the editable endpoint template, without URL credentials or query values.
-        var historyUrl = request.Url.Split('?', '#')[0];
+        var historyUrl = (request.HistoryUrl ?? request.Url).Split('?', '#')[0];
         var authorityStart = historyUrl.IndexOf("://", StringComparison.Ordinal) + 3;
         if (authorityStart >= 3)
         {

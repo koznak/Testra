@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using System.Xml.Linq;
 using Microsoft.Extensions.DependencyInjection;
@@ -5,6 +6,7 @@ using Testra.Application;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Abstractions.Persistence;
 using Testra.Application.Features.Scenarios;
+using Testra.Domain.Entities;
 using Testra.Infrastructure;
 using Testra.Infrastructure.Persistence;
 
@@ -92,8 +94,20 @@ try
         environmentId = matches[0].Id;
     }
 
+    const string variablePrefix = "TESTRA_VAR_";
+    var variables = System.Environment.GetEnvironmentVariables().Cast<DictionaryEntry>()
+        .Where(entry => entry.Key is string name && name.Length > variablePrefix.Length &&
+            name.StartsWith(variablePrefix, StringComparison.Ordinal))
+        .Select(entry => new Variable
+        {
+            Key = ((string)entry.Key)[variablePrefix.Length..],
+            Value = (string?)entry.Value ?? string.Empty,
+            IsEnabled = true,
+            IsSecret = true
+        }).ToArray();
+
     var result = await provider.GetRequiredService<IMediator>()
-        .SendAsync(new RunScenarioCommand(workspace.Id, environmentId, plan), token);
+        .SendAsync(new RunScenarioCommand(workspace.Id, environmentId, plan, RuntimeVariables: variables), token);
     if (!result.Succeeded || result.Value is not { } run)
     {
         Console.Error.WriteLine(result.Error);

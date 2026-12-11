@@ -68,7 +68,9 @@ dotnet run --project src/Testra.Cli -- run smoke.testra.json --junit testra-resu
 ```
 
 The CLI uses the local workspace by default. Pass `--environment <name>` to select a saved
-environment explicitly and `--database <file>` to use a separate SQLite workspace. Exit codes
+environment explicitly and `--database <file>` to use a separate SQLite workspace. CI can set
+`TESTRA_VAR_baseUrl` or `TESTRA_VAR_token` to supply request variables for the current process.
+These values take precedence over saved variables. Exit codes
 are 0 for a passing run, 1 for a failed step, 2 for usage, input, or runtime errors, and 130
 for cancellation. The JUnit report includes step numbers and failure counts and omits HTTP content.
 

@@ -1,3 +1,4 @@
+using Testra.Domain.Entities;
 using Testra.Application.Abstractions.Llm;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Abstractions.Persistence;
@@ -168,7 +169,8 @@ public sealed record RunScenarioCommand(
     Guid WorkspaceId,
     Guid? EnvironmentId,
     ScenarioPlan Plan,
-    IProgress<ScenarioStepUpdate>? Progress = null)
+    IProgress<ScenarioStepUpdate>? Progress = null,
+    IReadOnlyList<Variable>? RuntimeVariables = null)
     : IRequest<Result<ScenarioRunDto>>;
 
 public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPolicy? policy = null)
@@ -219,7 +221,9 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 ToItems(prepared.Headers),
                 ToBody(prepared),
                 new RequestAuth(),
-                _policy), cancellationToken);
+                _policy,
+                request.RuntimeVariables,
+                step.Url), cancellationToken);
 
             if (!send.Succeeded || send.Value is null || !send.Value.Succeeded)
             {
@@ -227,7 +231,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 Record(new ScenarioStepResultDto(
                     prepared.Name,
                     prepared.Method.ToString().ToUpperInvariant(),
-                    prepared.Url,
+                    step.Url,
                     send.Value?.StatusCode,
                     send.Value?.DurationMs ?? 0,
                     error,
@@ -266,7 +270,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
             Record(new ScenarioStepResultDto(
                 prepared.Name,
                 prepared.Method.ToString().ToUpperInvariant(),
-                prepared.Url,
+                step.Url,
                 response.StatusCode,
                 response.DurationMs,
                 Preview(response.Body),
