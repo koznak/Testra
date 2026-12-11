@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
@@ -34,7 +35,7 @@ public sealed class HttpRequestExecutor(IHttpClientFactory httpClientFactory, IL
             clientName += ".NoRedirects";
         }
 
-        var client = httpClientFactory.CreateClient(clientName);
+        using var client = httpClientFactory.CreateClient(clientName);
         client.Timeout = TimeSpan.FromSeconds(Math.Clamp(request.TimeoutSeconds, 1, 600));
 
         using var message = new HttpRequestMessage(MapMethod(request.Method), uri);
@@ -60,38 +61,41 @@ public sealed class HttpRequestExecutor(IHttpClientFactory httpClientFactory, IL
                 .ToList();
 
             await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using var memory = new MemoryStream();
-            var buffer = new byte[81920];
+            // The limit includes the truncation notice; read one extra byte to detect truncation.
+            var limit = Math.Max(0, request.MaxResponseBodyBytes - TruncationNotice.Length);
+            var advertisedLength = response.Content.Headers.ContentLength;
+            using var memory = advertisedLength is > 0 and <= (4 * 1024 * 1024) && advertisedLength <= limit
+                ? new MemoryStream((int)advertisedLength.Value)
+                : new MemoryStream();
+            const int blockSize = 16 * 1024;
+            var buffer = ArrayPool<byte>.Shared.Rent(blockSize);
             long total = 0;
             var truncated = false;
-
-            // Reserve room for the truncation notice so the returned body never
-            // exceeds the configured limit.
-            var limit = Math.Max(0, request.MaxResponseBodyBytes - TruncationNotice.Length);
-
-            while (true)
+            try
             {
-                var read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), cancellationToken);
-                if (read <= 0)
+                while (true)
                 {
-                    break;
-                }
-
-                if (total + read > limit)
-                {
-                    var allowed = (int)Math.Max(0, limit - total);
-                    if (allowed > 0)
+                    var remaining = limit - total;
+                    var readSize = remaining >= blockSize ? blockSize : (int)remaining + 1;
+                    var read = await stream.ReadAsync(buffer.AsMemory(0, readSize), cancellationToken);
+                    if (read == 0)
                     {
-                        await memory.WriteAsync(buffer.AsMemory(0, allowed), cancellationToken);
-                        total += allowed;
+                        break;
                     }
 
-                    truncated = true;
-                    break;
+                    var accepted = (int)Math.Min(read, remaining);
+                    memory.Write(buffer, 0, accepted);
+                    total += accepted;
+                    if (accepted < read)
+                    {
+                        truncated = true;
+                        break;
+                    }
                 }
-
-                await memory.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                total += read;
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
             }
 
             stopwatch.Stop();

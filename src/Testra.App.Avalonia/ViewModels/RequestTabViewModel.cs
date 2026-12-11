@@ -96,7 +96,7 @@ public partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private string _statusText = "Ready";
     [ObservableProperty] private string _responseBody = string.Empty;
     [ObservableProperty] private string _responseBodyFull = string.Empty;
-    [ObservableProperty] private string _responseBodyNote = string.Empty;
+    [ObservableProperty] private string? _responseBodyNote;
     [ObservableProperty] private bool _isResponseBodyPartial;
     [ObservableProperty] private string _responseHeadersText = string.Empty;
     [ObservableProperty] private string _responseMeta = string.Empty;
@@ -106,10 +106,18 @@ public partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private int _selectedResponseTab;
     [ObservableProperty] private bool _isActive;
 
+    private const int PrettyTab = 0;
+    private const int RawTab = 1;
+    private const int JsonTreeTab = 3;
     private IReadOnlyList<JsonResponseNode>? _responseJsonTree;
+    private string? _rawResponsePreview;
+    private string? _prettyPreviewSource;
+    private string? _responseContractNote;
 
     public IReadOnlyList<JsonResponseNode> ResponseJsonTree =>
-        _responseJsonTree ??= JsonResponseNode.Parse(ResponseBodyFull);
+        IsActive && SelectedResponseTab == JsonTreeTab
+            ? _responseJsonTree ??= JsonResponseNode.Parse(ResponseBodyFull)
+            : [];
 
     public bool HasResponseJsonTree => ResponseJsonTree.Count > 0;
 
@@ -117,9 +125,12 @@ public partial class RequestTabViewModel : ObservableObject
 
     public string MethodDisplay => Method.ToString().ToUpperInvariant();
 
-    public bool HasResponse => !string.IsNullOrWhiteSpace(ResponseBody) || StatusCode is not null || !string.IsNullOrWhiteSpace(ErrorMessage);
+    public bool HasResponse => ResponseBodyFull.Length > 0 || ResponseBody.Length > 0 ||
+        StatusCode is not null || !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    public string RawResponsePreview { get; private set; } = string.Empty;
+    public string RawResponsePreview => IsActive && SelectedResponseTab == RawTab
+        ? _rawResponsePreview ??= ResponseBodyFormatter.Bound(ResponseBodyFull)
+        : string.Empty;
 
     public bool HasBodyNote => !string.IsNullOrEmpty(ResponseBodyNote);
 
@@ -171,14 +182,59 @@ public partial class RequestTabViewModel : ObservableObject
 
     partial void OnResponseBodyFullChanged(string value)
     {
-        RawResponsePreview = ResponseBodyFormatter.Bound(value);
-        OnPropertyChanged(nameof(RawResponsePreview));
-        _responseJsonTree = null;
-        OnPropertyChanged(nameof(ResponseJsonTree));
-        OnPropertyChanged(nameof(HasResponseJsonTree));
+        OnPropertyChanged(nameof(HasResponse));
+        UpdateResponseView();
     }
 
-    partial void OnResponseBodyNoteChanged(string value) => OnPropertyChanged(nameof(HasBodyNote));
+    partial void OnSelectedResponseTabChanged(int value) => UpdateResponseView();
+
+    partial void OnIsActiveChanged(bool value) => UpdateResponseView();
+
+    private void UpdateResponseView()
+    {
+        _rawResponsePreview = null;
+        _responseJsonTree = null;
+        _prettyPreviewSource = null;
+        ResponseBody = string.Empty;
+        IsResponseBodyPartial = false;
+        ResponseBodyNote = _responseContractNote;
+        if (IsActive && SelectedResponseTab == RawTab &&
+            ResponseBodyFull.Length > ResponseBodyFormatter.DefaultPreviewLimit)
+        {
+            IsResponseBodyPartial = true;
+            ResponseBodyNote = CombineNote($"Preview limited to {ResponseBodyFormatter.DefaultPreviewLimit:N0} characters — use Copy for the full response.");
+        }
+
+        OnPropertyChanged(nameof(RawResponsePreview));
+        OnPropertyChanged(nameof(ResponseJsonTree));
+        OnPropertyChanged(nameof(HasResponseJsonTree));
+
+        if (IsActive && SelectedResponseTab == PrettyTab && ResponseBodyFull.Length > 0)
+        {
+            _ = FormatPrettyPreviewAsync();
+        }
+    }
+
+    private string? CombineNote(string? previewNote) =>
+        string.IsNullOrWhiteSpace(previewNote) ? _responseContractNote
+            : string.IsNullOrWhiteSpace(_responseContractNote) ? previewNote
+            : $"{_responseContractNote} · {previewNote}";
+
+    private async Task FormatPrettyPreviewAsync()
+    {
+        var source = ResponseBodyFull;
+        _prettyPreviewSource = source;
+        var formatted = await Task.Run(() => ResponseBodyFormatter.Format(source));
+        if (ReferenceEquals(source, _prettyPreviewSource) && ReferenceEquals(source, ResponseBodyFull) &&
+            IsActive && SelectedResponseTab == PrettyTab)
+        {
+            ResponseBody = formatted.Text;
+            ResponseBodyNote = CombineNote(formatted.Note);
+            IsResponseBodyPartial = formatted.IsPartial;
+        }
+    }
+
+    partial void OnResponseBodyNoteChanged(string? value) => OnPropertyChanged(nameof(HasBodyNote));
     partial void OnStatusCodeChanged(int? value) => OnPropertyChanged(nameof(HasResponse));
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasResponse));
     partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(TabTitle));
@@ -302,20 +358,21 @@ public partial class RequestTabViewModel : ObservableObject
 
             var response = result.Value;
 
-            // Formatting and pretty-printing can be expensive for large payloads, so
-            // keep it off the UI thread; only the final small assignment runs on it.
-            var formatted = await Task.Run(() => ResponseBodyFormatter.Format(response.Body));
-
             LatestResponse = response.StatusCode is int status
                 ? new(status, response.Body, response.BodyTruncated, response.Headers
                     .Select(h => new Testra.Application.Features.Responses.ResponseHeader(h.Key, h.Value)).ToArray())
                 : null;
             StatusCode = response.StatusCode;
-            ResponseBody = formatted.Text;
-            ResponseBodyFull = response.Body;
-            ResponseBodyNote = response.ContractOutcome is { } check
-                ? $"{check.Text} {check.Actual}".TrimEnd() : formatted.Note;
-            IsResponseBodyPartial = formatted.IsPartial;
+            _responseContractNote = response.ContractOutcome is { } check
+                ? $"{check.Text} {check.Actual}".TrimEnd() : null;
+            if (ReferenceEquals(ResponseBodyFull, response.Body))
+            {
+                UpdateResponseView();
+            }
+            else
+            {
+                ResponseBodyFull = response.Body;
+            }
             ResponseHeadersText = string.Join(Environment.NewLine,
                 response.Headers.Select(h => $"{h.Key}: {h.Value}"));
             ResponseMeta = response.Succeeded
@@ -496,6 +553,7 @@ public partial class RequestTabViewModel : ObservableObject
     {
         ResponseBody = string.Empty;
         LatestResponse = null;
+        _responseContractNote = null;
         ResponseBodyFull = string.Empty;
         ResponseBodyNote = string.Empty;
         ResponseHeadersText = string.Empty;

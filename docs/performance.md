@@ -64,3 +64,12 @@ To check this behavior against the seeded workspace:
 ```powershell
 dotnet run --project scripts/PerformanceFixture -c Release -- --verify-restore artifacts/workspace-fixture
 ```
+
+## Response memory
+
+The full retained response stays available to Copy, Compare and tools that need
+the original payload. The active tab builds the selected preview on demand.
+Switching views or leaving a tab releases its derived response preview and JSON
+tree. The HTTP reader rents a bounded transfer buffer, clears it on return, and
+uses a modest known content length to avoid growing the destination buffer in
+steps. The configured body ceiling is preserved.

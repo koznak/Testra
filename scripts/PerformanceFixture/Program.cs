@@ -40,7 +40,35 @@ if (args is ["--verify-restore", var fixture])
         throw new InvalidOperationException("Deferred tab did not restore its saved request.");
     }
 
+    var body = "[" + string.Join(",", Enumerable.Repeat("""{"id":1,"ok":true}""", 4000)) + "]";
+    next.SelectedResponseTab = 1;
+    next.ResponseBodyFull = body;
+    if (next.RawResponsePreview.Length != Testra.Application.Common.ResponseBodyFormatter.DefaultPreviewLimit ||
+        next.ResponseBody.Length != 0)
+    {
+        throw new InvalidOperationException("Raw view should use a bounded preview without formatting Pretty.");
+    }
+
+    vm.SelectedTab = vm.OpenTabs[0];
+    if (next.RawResponsePreview.Length != 0 || next.ResponseBodyFull != body)
+    {
+        throw new InvalidOperationException("Inactive tabs should release previews and keep their full response.");
+    }
+
+    vm.SelectedTab = next;
+    next.SelectedResponseTab = 0;
+    while (next.ResponseBody.Length == 0)
+    {
+        await Task.Delay(10, timeout.Token);
+    }
+
+    if (!next.ResponseBody.Contains("\"id\": 1", StringComparison.Ordinal) || !next.IsResponseBodyPartial)
+    {
+        throw new InvalidOperationException("Pretty should rebuild the indented preview on demand.");
+    }
+
     Console.WriteLine("Active tab restored, inactive tab loaded on selection, and history loaded on opening.");
+    Console.WriteLine("Response views build on demand and keep full bodies when inactive.");
     return 0;
 }
 
