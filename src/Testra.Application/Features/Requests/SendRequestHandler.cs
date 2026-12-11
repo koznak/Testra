@@ -23,7 +23,8 @@ public sealed record SendRequestCommand(
     IReadOnlyList<KeyValuePairItem> QueryParams,
     IReadOnlyList<KeyValuePairItem> Headers,
     RequestBody Body,
-    RequestAuth Auth) : IRequest<Result<SendRequestResultDto>>;
+    RequestAuth Auth,
+    ScenarioExecutionPolicy? ScenarioPolicy = null) : IRequest<Result<SendRequestResultDto>>;
 
 public sealed class SendRequestHandler(
     IHttpRequestExecutor executor,
@@ -56,6 +57,11 @@ public sealed class SendRequestHandler(
         authApplicator.Apply(auth, headers, query);
         resolvedUrl = AppendQueryString(resolvedUrl, query);
 
+        if (request.ScenarioPolicy is { } policy && !policy.Allows(resolvedUrl))
+        {
+            return Result.Failure<SendRequestResultDto>("Scenario destination is invalid or blocked by policy.");
+        }
+
         var execution = await executor.ExecuteAsync(new HttpExecutionRequest
         {
             Method = request.Method,
@@ -63,8 +69,8 @@ public sealed class SendRequestHandler(
             Headers = headers,
             Body = body,
             TimeoutSeconds = settings.RequestTimeoutSeconds,
-            ValidateSsl = settings.ValidateSsl,
-            FollowRedirects = settings.FollowRedirects,
+            ValidateSsl = request.ScenarioPolicy?.RestrictsHosts == true || settings.ValidateSsl,
+            FollowRedirects = request.ScenarioPolicy?.RestrictsHosts != true && settings.FollowRedirects,
             MaxResponseBodyBytes = settings.MaxResponseBodyBytes
         }, cancellationToken);
 

@@ -171,10 +171,11 @@ public sealed record RunScenarioCommand(
     IProgress<ScenarioStepUpdate>? Progress = null)
     : IRequest<Result<ScenarioRunDto>>;
 
-public sealed class RunScenarioHandler(IMediator mediator)
+public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPolicy? policy = null)
     : IRequestHandler<RunScenarioCommand, Result<ScenarioRunDto>>
 {
     private const int BodyPreviewLength = 4000;
+    private readonly ScenarioExecutionPolicy _policy = policy ?? new ScenarioExecutionPolicy(null);
 
     public async Task<Result<ScenarioRunDto>> HandleAsync(
         RunScenarioCommand request,
@@ -217,7 +218,8 @@ public sealed class RunScenarioHandler(IMediator mediator)
                 ToItems(prepared.Query),
                 ToItems(prepared.Headers),
                 ToBody(prepared),
-                new RequestAuth()), cancellationToken);
+                new RequestAuth(),
+                _policy), cancellationToken);
 
             if (!send.Succeeded || send.Value is null || !send.Value.Succeeded)
             {

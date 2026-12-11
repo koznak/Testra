@@ -20,6 +20,8 @@ public static class DependencyInjection
         services.AddSingleton<IMediator, Mediator>();
         services.AddSingleton<VariableResolver>();
         services.AddSingleton<AuthApplicator>();
+        services.AddSingleton(new ScenarioExecutionPolicy(
+            System.Environment.GetEnvironmentVariable("TESTRA_SCENARIO_ALLOWED_HOSTS")));
 
         services.AddTransient<IRequestHandler<GetCollectionsQuery, Result<IReadOnlyList<CollectionTreeDto>>>, GetCollectionsHandler>();
         services.AddTransient<IRequestHandler<CreateCollectionCommand, Result<CollectionTreeDto>>, CreateCollectionHandler>();

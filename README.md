@@ -72,6 +72,11 @@ environment explicitly and `--database <file>` to use a separate SQLite workspac
 are 0 for a passing run, 1 for a failed step, 2 for usage, input, or runtime errors, and 130
 for cancellation. The JUnit report includes step numbers and failure counts and omits HTTP content.
 
+Managed runs can set `TESTRA_SCENARIO_ALLOWED_HOSTS` to a comma-separated list of exact
+hostnames before starting the desktop app or CLI. Testra checks the resolved host before
+each scenario request. With the list configured, scenario requests validate TLS certificates
+and stop at redirects. The list applies to scenario execution.
+
 ### Deliberately not in v1
 
 Scripts, GraphQL, WebSockets, gRPC, mock servers, generated docs, and cloud sync stay out of this
