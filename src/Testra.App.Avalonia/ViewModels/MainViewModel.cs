@@ -805,12 +805,12 @@ public partial class MainViewModel : ObservableObject
         StatusMessage = string.IsNullOrWhiteSpace(Scenario.Message) ? StatusMessage : Scenario.Message;
     }
 
-    private bool CanRunScenario() => Scenario.HasPlan && !Scenario.IsBusy;
+    private bool CanRunScenario() => Scenario.CanRun;
 
     [RelayCommand(CanExecute = nameof(CanRunScenario))]
-    private async Task RunScenarioAsync()
+    private async Task RunScenarioAsync(Func<string, CancellationToken, Task<bool>>? confirmOrigin)
     {
-        await Scenario.RunAsync(WorkspaceId, SelectedEnvironment?.Id);
+        await Scenario.RunAsync(WorkspaceId, SelectedEnvironment?.Id, confirmOrigin);
         await RefreshHistoryAsync();
         StatusMessage = string.IsNullOrWhiteSpace(Scenario.Message) ? StatusMessage : Scenario.Message;
     }

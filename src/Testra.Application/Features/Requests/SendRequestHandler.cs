@@ -28,7 +28,8 @@ public sealed record SendRequestCommand(
     RequestAuth Auth,
     ScenarioExecutionPolicy? ScenarioPolicy = null,
     IReadOnlyList<Variable>? RuntimeVariables = null,
-    string? HistoryUrl = null) : IRequest<Result<SendRequestResultDto>>;
+    string? HistoryUrl = null,
+    Func<string, CancellationToken, Task<bool>>? ConfirmScenarioOrigin = null) : IRequest<Result<SendRequestResultDto>>;
 
 public sealed class SendRequestHandler(
     IHttpRequestExecutor executor,
@@ -80,10 +81,17 @@ public sealed class SendRequestHandler(
                 return Result.Failure<SendRequestResultDto>("Scenario destination is invalid or blocked by policy.");
             }
 
-            if (policy.RestrictsHosts && headers.Any(header => header.Enabled &&
+            if (policy.ControlsRedirects && headers.Any(header => header.Enabled &&
                 header.Key.Equals("Host", StringComparison.OrdinalIgnoreCase)))
             {
                 return Result.Failure<SendRequestResultDto>("Scenario destination policy prohibits overriding the Host header.");
+            }
+            var destination = new Uri(resolvedUrl);
+            if (policy.RequiresConfirmation(destination.IdnHost) &&
+                (request.ConfirmScenarioOrigin is null ||
+                 !await request.ConfirmScenarioOrigin(destination.GetLeftPart(UriPartial.Authority), cancellationToken)))
+            {
+                return Result.Failure<SendRequestResultDto>("Scenario destination requires confirmation.");
             }
         }
 
@@ -94,8 +102,8 @@ public sealed class SendRequestHandler(
             Headers = headers,
             Body = body,
             TimeoutSeconds = settings.RequestTimeoutSeconds,
-            ValidateSsl = request.ScenarioPolicy?.RestrictsHosts == true || settings.ValidateSsl,
-            FollowRedirects = request.ScenarioPolicy?.RestrictsHosts != true && settings.FollowRedirects,
+            ValidateSsl = request.ScenarioPolicy?.ControlsRedirects == true || settings.ValidateSsl,
+            FollowRedirects = request.ScenarioPolicy?.ControlsRedirects != true && settings.FollowRedirects,
             MaxResponseBodyBytes = settings.MaxResponseBodyBytes
         }, cancellationToken);
 

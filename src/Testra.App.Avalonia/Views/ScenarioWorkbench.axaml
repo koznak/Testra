@@ -20,7 +20,7 @@
             <Button Margin="0,0,8,4" Content="{Binding Scenario.DraftLabel}" Classes="primary" MinWidth="108"
                     Command="{Binding DraftScenarioCommand}" />
             <Button Margin="0,0,8,4" Content="{Binding Scenario.RunLabel}" Classes="ghost" MinWidth="108"
-                    Command="{Binding RunScenarioCommand}" />
+                    Click="RunScenario_Click" IsEnabled="{Binding Scenario.CanRun}" />
             <TextBlock Margin="0,0,8,4" Text="{Binding ScenarioEnvironmentLabel}" VerticalAlignment="Center"
                        Classes="caption" />
             <Button Margin="0,0,8,4" Content="Open" Classes="ghost" Click="OpenScenario_Click"

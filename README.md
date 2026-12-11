@@ -83,7 +83,10 @@ for cancellation. The JUnit report includes step numbers and failure counts and 
 Managed runs can set `TESTRA_SCENARIO_ALLOWED_HOSTS` to a comma-separated list of exact
 hostnames before starting the desktop app or CLI. Testra checks the resolved host before
 each scenario request. With the list configured, scenario requests validate TLS certificates
-and stop at redirects. The list applies to scenario execution.
+and stop at redirects. Set `TESTRA_SCENARIO_CONFIRM_HOSTS` to require confirmation
+before sending to addresses such as production. The desktop prompts with the resolved
+origin. In CI, pass `--confirm-host <name>` for each destination approved for that run.
+Both settings apply to scenario execution.
 
 ### Deliberately not in v1
 

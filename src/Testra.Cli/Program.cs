@@ -10,7 +10,7 @@ using Testra.Domain.Entities;
 using Testra.Infrastructure;
 using Testra.Infrastructure.Persistence;
 
-const string usage = "Usage: testra run <scenario.testra.json> [--environment <name>] [--database <file>] [--junit <report.xml>]";
+const string usage = "Usage: testra run <scenario.testra.json> [--environment <name>] [--database <file>] [--junit <report.xml>] [--confirm-host <name>]";
 if (args is ["--help"])
 {
     Console.WriteLine(usage);
@@ -26,12 +26,16 @@ if (args.Length < 2 || args[0] != "run" || args.Length % 2 != 0)
 string? environmentName = null;
 string? reportPath = null;
 string? databasePath = null;
+var confirmedHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 for (var i = 2; i < args.Length; i += 2)
 {
     switch (args[i])
     {
         case "--environment" when environmentName is null:
             environmentName = args[i + 1];
+            break;
+        case "--confirm-host":
+            confirmedHosts.Add(args[i + 1]);
             break;
         case "--database" when databasePath is null:
             databasePath = args[i + 1];
@@ -107,7 +111,9 @@ try
         }).ToArray();
 
     var result = await provider.GetRequiredService<IMediator>()
-        .SendAsync(new RunScenarioCommand(workspace.Id, environmentId, plan, RuntimeVariables: variables), token);
+        .SendAsync(new RunScenarioCommand(workspace.Id, environmentId, plan,
+            RuntimeVariables: variables,
+            ConfirmOrigin: (origin, _) => Task.FromResult(confirmedHosts.Contains(new Uri(origin).IdnHost))), token);
     if (!result.Succeeded || result.Value is not { } run)
     {
         Console.Error.WriteLine(result.Error);

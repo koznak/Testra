@@ -1,6 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Testra.App.Avalonia.ViewModels;
 using Testra.Application.Features.Scenarios;
 
@@ -12,6 +15,53 @@ public partial class ScenarioWorkbench : UserControl
     {
         InitializeComponent();
     }
+
+    private async void RunScenario_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel && viewModel.RunScenarioCommand.CanExecute(null))
+        {
+            await viewModel.RunScenarioCommand.ExecuteAsync(
+                (Func<string, CancellationToken, Task<bool>>)ConfirmOriginAsync);
+        }
+    }
+
+    private Task<bool> ConfirmOriginAsync(string origin, CancellationToken cancellationToken) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            if (cancellationToken.IsCancellationRequested || TopLevel.GetTopLevel(this) is not Window owner)
+            {
+                return false;
+            }
+
+            var approve = new Button { Content = "Send request" };
+            var cancel = new Button { Content = "Cancel", IsCancel = true };
+            var buttons = new StackPanel
+            {
+                Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8
+            };
+            buttons.Children.Add(cancel);
+            buttons.Children.Add(approve);
+            var panel = new StackPanel { Margin = new Thickness(20), Spacing = 16 };
+            panel.Children.Add(new TextBlock
+            {
+                Text = $"Allow the scenario to send this request to {origin}?",
+                TextWrapping = global::Avalonia.Media.TextWrapping.Wrap
+            });
+            panel.Children.Add(buttons);
+            var dialog = new Window
+            {
+                Title = "Confirm scenario destination",
+                Width = 460,
+                SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Content = panel
+            };
+            approve.Click += (_, _) => dialog.Close(true);
+            cancel.Click += (_, _) => dialog.Close(false);
+            using var registration = cancellationToken.Register(() =>
+                Dispatcher.UIThread.Post(() => { if (dialog.IsVisible) dialog.Close(false); }));
+            return await dialog.ShowDialog<bool>(owner);
+        });
 
     private async void OpenScenario_Click(object? sender, RoutedEventArgs e)
     {

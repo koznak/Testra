@@ -170,7 +170,8 @@ public sealed record RunScenarioCommand(
     Guid? EnvironmentId,
     ScenarioPlan Plan,
     IProgress<ScenarioStepUpdate>? Progress = null,
-    IReadOnlyList<Variable>? RuntimeVariables = null)
+    IReadOnlyList<Variable>? RuntimeVariables = null,
+    Func<string, CancellationToken, Task<bool>>? ConfirmOrigin = null)
     : IRequest<Result<ScenarioRunDto>>;
 
 public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPolicy? policy = null)
@@ -223,7 +224,8 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 new RequestAuth(),
                 _policy,
                 request.RuntimeVariables,
-                step.Url), cancellationToken);
+                step.Url,
+                request.ConfirmOrigin), cancellationToken);
 
             if (!send.Succeeded || send.Value is null || !send.Value.Succeeded)
             {

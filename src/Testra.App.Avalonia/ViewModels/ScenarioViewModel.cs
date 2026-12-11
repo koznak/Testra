@@ -30,10 +30,14 @@ public partial class ScenarioViewModel : ObservableObject
     [ObservableProperty] private string? _message;
     [ObservableProperty] private bool _isDrafting;
     [ObservableProperty] private bool _isRunning;
-    [ObservableProperty] private bool _hasPlan;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRun))]
+    private bool _hasPlan;
     [ObservableProperty] private string? _summary;
 
     public bool IsBusy => IsDrafting || IsRunning;
+
+    public bool CanRun => HasPlan && !IsBusy;
 
     public bool HasResults => Results.Count > 0;
 
@@ -66,7 +70,7 @@ public partial class ScenarioViewModel : ObservableObject
         }
     }
 
-    public async Task RunAsync(Guid workspaceId, Guid? environmentId)
+    public async Task RunAsync(Guid workspaceId, Guid? environmentId, Func<string, CancellationToken, Task<bool>>? confirmOrigin)
     {
         if (IsBusy || Steps.Count == 0)
         {
@@ -90,7 +94,7 @@ public partial class ScenarioViewModel : ObservableObject
         try
         {
             var result = await _mediator.SendAsync(
-                new RunScenarioCommand(workspaceId, environmentId, plan.Value, progress),
+                new RunScenarioCommand(workspaceId, environmentId, plan.Value, progress, ConfirmOrigin: confirmOrigin),
                 token);
             await _ui.RunAsync(() =>
             {
@@ -174,6 +178,7 @@ public partial class ScenarioViewModel : ObservableObject
     private void OnActivityChanged()
     {
         OnPropertyChanged(nameof(IsBusy));
+        OnPropertyChanged(nameof(CanRun));
         OnPropertyChanged(nameof(DraftLabel));
         OnPropertyChanged(nameof(RunLabel));
         ClearCommand.NotifyCanExecuteChanged();
