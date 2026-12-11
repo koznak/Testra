@@ -146,7 +146,8 @@ public static class ScenarioAssertionEvaluator
 
                 return statusCode == expected
                     ? new AssertionOutcome(label, true)
-                    : new AssertionOutcome($"{label} (was {statusCode?.ToString(CultureInfo.InvariantCulture) ?? "no response"})", false);
+                    : new AssertionOutcome("Status", false, assertion.Expected,
+                        statusCode?.ToString(CultureInfo.InvariantCulture) ?? "No response");
             }
             case ScenarioAssertionKind.StatusClass:
             {
@@ -161,7 +162,8 @@ public static class ScenarioAssertionEvaluator
                 var passed = statusCode is int code && code / 100 == hundreds;
                 return passed
                     ? new AssertionOutcome(label, true)
-                    : new AssertionOutcome($"{label} (was {statusCode?.ToString(CultureInfo.InvariantCulture) ?? "no response"})", false);
+                    : new AssertionOutcome("Status", false, assertion.Expected,
+                        statusCode?.ToString(CultureInfo.InvariantCulture) ?? "No response");
             }
             case ScenarioAssertionKind.BodyContains:
             {
@@ -173,18 +175,18 @@ public static class ScenarioAssertionEvaluator
 
                 return body.Contains(assertion.Expected, StringComparison.Ordinal)
                     ? new AssertionOutcome(label, true)
-                    : new AssertionOutcome($"{label} (it did not)", false);
+                    : new AssertionOutcome("Response body", false, $"Contains {assertion.Expected}", "Text was absent");
             }
             case ScenarioAssertionKind.HeaderEquals:
             {
                 var name = assertion.Name ?? string.Empty;
                 var label = $"header {name} is \"{assertion.Expected}\"";
-                var passed = headers.Any(h =>
-                    string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(h.Value, assertion.Expected, StringComparison.Ordinal));
-                return passed
+                var values = headers.Where(header => header.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                    .Select(header => header.Value).ToArray();
+                return values.Contains(assertion.Expected, StringComparer.Ordinal)
                     ? new AssertionOutcome(label, true)
-                    : new AssertionOutcome($"{label} (it did not match)", false);
+                    : new AssertionOutcome($"Header {name}", false, assertion.Expected,
+                        values.Length == 0 ? "Header was absent" : string.Join(", ", values));
             }
             case ScenarioAssertionKind.JsonEquals:
             {
@@ -192,12 +194,12 @@ public static class ScenarioAssertionEvaluator
                 var label = $"{path} is \"{assertion.Expected}\"";
                 if (!TryReadJsonPath(body, path, out var actual))
                 {
-                    return new AssertionOutcome($"{label} (path was not in the body)", false);
+                    return new AssertionOutcome(path, false, assertion.Expected, "Path was absent");
                 }
 
                 return string.Equals(actual, assertion.Expected, StringComparison.Ordinal)
                     ? new AssertionOutcome(label, true)
-                    : new AssertionOutcome($"{label} (was \"{actual}\")", false);
+                    : new AssertionOutcome(path, false, assertion.Expected, actual);
             }
             case ScenarioAssertionKind.DurationUnder:
             {
@@ -209,7 +211,7 @@ public static class ScenarioAssertionEvaluator
 
                 return durationMs < limit
                     ? new AssertionOutcome(label, true)
-                    : new AssertionOutcome($"{label} (took {durationMs} ms)", false);
+                    : new AssertionOutcome("Duration", false, $"Under {assertion.Expected} ms", $"{durationMs} ms");
             }
             default:
                 return new AssertionOutcome($"unknown assertion \"{assertion.Kind}\"", false);

@@ -57,7 +57,10 @@ public sealed record ScenarioPlan(IReadOnlyList<ScenarioStep> Steps);
 
 public sealed record ParsedScenario(ScenarioPlan Plan, bool Truncated);
 
-public sealed record AssertionOutcome(string Text, bool Passed);
+public sealed record AssertionOutcome(string Text, bool Passed, string? Expected = null, string? Actual = null)
+{
+    public bool HasComparison => Expected is not null && Actual is not null;
+}
 
 public sealed record ScenarioStepResultDto(
     string Name,

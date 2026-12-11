@@ -120,16 +120,25 @@
                     <ItemsControl ItemsSource="{Binding Assertions}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="scenarios:AssertionOutcome">
-                          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
-                            <TextBlock Text="Pass" FontSize="11"
-                                       Foreground="{DynamicResource TestraSuccessBrush}"
-                                       IsVisible="{Binding Passed}" />
-                            <TextBlock Text="Fail" FontSize="11"
-                                       Foreground="{DynamicResource TestraDangerBrush}"
-                                       IsVisible="{Binding Passed, Converter={StaticResource InverseBool}}" />
-                            <TextBlock Text="{Binding Text}" Classes="body" FontSize="11.5"
-                                       TextWrapping="Wrap" />
-                          </StackPanel>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="0,1">
+                            <Panel>
+                              <TextBlock Text="Pass" FontSize="11"
+                                         Foreground="{DynamicResource TestraSuccessBrush}"
+                                         IsVisible="{Binding Passed}" />
+                              <TextBlock Text="Fail" FontSize="11"
+                                         Foreground="{DynamicResource TestraDangerBrush}"
+                                         IsVisible="{Binding Passed, Converter={StaticResource InverseBool}}" />
+                            </Panel>
+                            <StackPanel Grid.Column="1" Spacing="2">
+                              <TextBlock Text="{Binding Text}" Classes="body" FontSize="11.5" TextWrapping="Wrap" />
+                              <StackPanel IsVisible="{Binding HasComparison}" Spacing="2">
+                                <SelectableTextBlock Text="{Binding Expected, StringFormat='Expected {0}'}"
+                                                     Classes="mono" TextWrapping="Wrap" />
+                                <SelectableTextBlock Text="{Binding Actual, StringFormat='Actual {0}'}"
+                                                     Classes="mono" TextWrapping="Wrap" />
+                              </StackPanel>
+                            </StackPanel>
+                          </Grid>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
