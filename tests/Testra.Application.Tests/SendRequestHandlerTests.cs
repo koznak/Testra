@@ -2,6 +2,7 @@ using FluentAssertions;
 using NSubstitute;
 using Testra.Application.Abstractions.Http;
 using Testra.Application.Abstractions.Persistence;
+using Testra.Application.Abstractions.Security;
 using Testra.Application.Abstractions.System;
 using Testra.Application.Features.Requests;
 using Testra.Domain.Entities;
@@ -22,6 +23,8 @@ public class SendRequestHandlerTests
         var collections = Substitute.For<ICollectionRepository>();
         var workspaces = Substitute.For<IWorkspaceRepository>();
         var clock = Substitute.For<IClock>();
+        var secrets = Substitute.For<ISecretProtector>();
+        secrets.Unprotect("encrypted").Returns("tok");
 
         clock.UtcNow.Returns(DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
         workspaces.GetSettingsAsync(Arg.Any<CancellationToken>())
@@ -29,7 +32,11 @@ public class SendRequestHandlerTests
         workspaces.GetGlobalVariablesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         environments.GetByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new Domain.Entities.Environment
         {
-            Variables = [new Variable { Key = "host", Value = "example.com", IsEnabled = true }]
+            Variables =
+            [
+                new Variable { Key = "host", Value = "example.com", IsEnabled = true },
+                new Variable { Key = "token", Value = "encrypted", IsEnabled = true, IsSecret = true }
+            ]
         });
 
         HttpExecutionRequest? captured = null;
@@ -51,7 +58,7 @@ public class SendRequestHandlerTests
 
         var handler = new SendRequestHandler(
             executor, history, environments, collections, workspaces, clock,
-            new VariableResolver(), new AuthApplicator());
+            new VariableResolver(), new AuthApplicator(), secrets);
 
         var envId = Guid.NewGuid();
         var result = await handler.HandleAsync(new SendRequestCommand(
@@ -65,7 +72,7 @@ public class SendRequestHandlerTests
             [],
             [new KeyValuePairItem { Key = "X-Private", Value = "private-header", Enabled = true }],
             new RequestBody { RawContent = "private-body" },
-            new RequestAuth { Type = AuthType.Bearer, BearerToken = "tok" }));
+            new RequestAuth { Type = AuthType.Bearer, BearerToken = "{{token}}" }));
 
         result.Succeeded.Should().BeTrue();
         result.Value!.StatusCode.Should().Be(200);

@@ -44,26 +44,26 @@ public static class DependencyInjection
         services.AddSingleton<IHttpRequestExecutor, HttpRequestExecutor>();
         services.AddSingleton<ILanguageModelClient, OpenAiCompatibleLanguageModelClient>();
 
-        services.AddHttpClient("Testra.Secure", client =>
-        {
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Testra/1.0");
-        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-        {
-            AllowAutoRedirect = true,
-            AutomaticDecompression = global::System.Net.DecompressionMethods.All
-        });
-
-        services.AddHttpClient("Testra.Insecure", client =>
-        {
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Testra/1.0");
-        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-        {
-            AllowAutoRedirect = true,
-            AutomaticDecompression = global::System.Net.DecompressionMethods.All,
-            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
-        });
+        AddRequestClient("Testra.Secure", validateSsl: true, followRedirects: true);
+        AddRequestClient("Testra.Insecure", validateSsl: false, followRedirects: true);
+        AddRequestClient("Testra.Secure.NoRedirects", validateSsl: true, followRedirects: false);
+        AddRequestClient("Testra.Insecure.NoRedirects", validateSsl: false, followRedirects: false);
 
         return services;
+
+        void AddRequestClient(string name, bool validateSsl, bool followRedirects)
+        {
+            services.AddHttpClient(name, client => client.DefaultRequestHeaders.UserAgent.ParseAdd("Testra/1.0"))
+                .RemoveAllLoggers()
+                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+                {
+                    AllowAutoRedirect = followRedirects,
+                    AutomaticDecompression = global::System.Net.DecompressionMethods.All,
+                    ServerCertificateCustomValidationCallback = validateSsl
+                        ? null
+                        : HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+                });
+        }
     }
 
     public static IServiceCollection AddTestraLogging(this IServiceCollection services, string? logsPath = null)

@@ -1,5 +1,6 @@
 using System.Net;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Testra.Application.Abstractions.Http;
 using Testra.Domain.Enums;
@@ -71,6 +72,51 @@ public class HttpRequestExecutorTests
 
         result.Succeeded.Should().BeFalse();
         result.ErrorMessage.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Theory]
+    [InlineData(false, 302)]
+    [InlineData(true, 204)]
+    public async Task ExecuteAsync_HonorsRedirectSetting(bool followRedirects, int expectedStatus)
+    {
+        using var listener = new HttpListener();
+        var prefix = $"http://127.0.0.1:{GetFreePort()}/";
+        listener.Prefixes.Add(prefix);
+        listener.Start();
+
+        var serverTask = Task.Run(async () =>
+        {
+            var first = await listener.GetContextAsync();
+            first.Response.Redirect(prefix + "target");
+            first.Response.Close();
+            if (followRedirects)
+            {
+                var target = await listener.GetContextAsync();
+                target.Response.StatusCode = 204;
+                target.Response.Close();
+            }
+        });
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddInfrastructure();
+        await using var provider = services.BuildServiceProvider();
+        var executor = provider.GetRequiredService<IHttpRequestExecutor>();
+
+        var result = await executor.ExecuteAsync(new HttpExecutionRequest
+        {
+            Method = HttpMethodType.Get,
+            Url = prefix,
+            Headers = [],
+            Body = new RequestBody(),
+            TimeoutSeconds = 10,
+            ValidateSsl = true,
+            FollowRedirects = followRedirects,
+            MaxResponseBodyBytes = 1024
+        });
+
+        result.StatusCode.Should().Be(expectedStatus);
+        await serverTask.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
     private static int GetFreePort()

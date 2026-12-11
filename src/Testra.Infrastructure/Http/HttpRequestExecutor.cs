@@ -29,6 +29,11 @@ public sealed class HttpRequestExecutor(IHttpClientFactory httpClientFactory, IL
         }
 
         var clientName = request.ValidateSsl ? "Testra.Secure" : "Testra.Insecure";
+        if (!request.FollowRedirects)
+        {
+            clientName += ".NoRedirects";
+        }
+
         var client = httpClientFactory.CreateClient(clientName);
         client.Timeout = TimeSpan.FromSeconds(Math.Clamp(request.TimeoutSeconds, 1, 600));
 
@@ -129,13 +134,13 @@ public sealed class HttpRequestExecutor(IHttpClientFactory httpClientFactory, IL
         catch (HttpRequestException ex)
         {
             stopwatch.Stop();
-            logger.LogWarning(ex, "HTTP request failed for {Url}", request.Url);
+            logger.LogWarning("HTTP request failed with {HttpRequestError}.", ex.HttpRequestError);
             return Fail(ex.Message, stopwatch.ElapsedMilliseconds);
         }
         catch (Exception ex)
         {
             stopwatch.Stop();
-            logger.LogError(ex, "Unexpected HTTP execution error for {Url}", request.Url);
+            logger.LogError("Unexpected HTTP execution error of type {ExceptionType}.", ex.GetType().Name);
             return Fail(ex.Message, stopwatch.ElapsedMilliseconds);
         }
     }

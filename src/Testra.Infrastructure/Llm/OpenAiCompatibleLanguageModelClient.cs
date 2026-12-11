@@ -59,7 +59,7 @@ public sealed class OpenAiCompatibleLanguageModelClient(
         }
         catch (HttpRequestException ex)
         {
-            logger.LogWarning("Model request to {Endpoint} failed.", endpoint);
+            logger.LogWarning("Model request failed with {HttpRequestError}.", ex.HttpRequestError);
             throw new InvalidOperationException($"Could not reach the model endpoint. {ex.Message}");
         }
 

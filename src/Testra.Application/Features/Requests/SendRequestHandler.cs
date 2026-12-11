@@ -1,7 +1,9 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Testra.Application.Abstractions.Http;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Abstractions.Persistence;
+using Testra.Application.Abstractions.Security;
 using Testra.Application.Abstractions.System;
 using Testra.Application.Common;
 using Testra.Application.DTOs;
@@ -36,7 +38,8 @@ public sealed class SendRequestHandler(
     IWorkspaceRepository workspaces,
     IClock clock,
     VariableResolver variableResolver,
-    AuthApplicator authApplicator)
+    AuthApplicator authApplicator,
+    ISecretProtector secrets)
     : IRequestHandler<SendRequestCommand, Result<SendRequestResultDto>>
 {
     public async Task<Result<SendRequestResultDto>> HandleAsync(
@@ -44,7 +47,15 @@ public sealed class SendRequestHandler(
         CancellationToken cancellationToken = default)
     {
         var settings = await workspaces.GetSettingsAsync(cancellationToken);
-        var envVars = await LoadEnvironmentVariablesAsync(request.EnvironmentId, cancellationToken);
+        IReadOnlyList<Variable> envVars;
+        try
+        {
+            envVars = await LoadEnvironmentVariablesAsync(request.EnvironmentId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException)
+        {
+            return Result.Failure<SendRequestResultDto>("An environment secret could not be unlocked. Re-enter it in the environment editor.");
+        }
         var collectionVars = await LoadCollectionVariablesAsync(request.CollectionId, cancellationToken);
         var globals = await workspaces.GetGlobalVariablesAsync(request.WorkspaceId, cancellationToken);
 
@@ -62,9 +73,18 @@ public sealed class SendRequestHandler(
         authApplicator.Apply(auth, headers, query);
         resolvedUrl = AppendQueryString(resolvedUrl, query);
 
-        if (request.ScenarioPolicy is { } policy && !policy.Allows(resolvedUrl))
+        if (request.ScenarioPolicy is { } policy)
         {
-            return Result.Failure<SendRequestResultDto>("Scenario destination is invalid or blocked by policy.");
+            if (!policy.Allows(resolvedUrl))
+            {
+                return Result.Failure<SendRequestResultDto>("Scenario destination is invalid or blocked by policy.");
+            }
+
+            if (policy.RestrictsHosts && headers.Any(header => header.Enabled &&
+                header.Key.Equals("Host", StringComparison.OrdinalIgnoreCase)))
+            {
+                return Result.Failure<SendRequestResultDto>("Scenario destination policy prohibits overriding the Host header.");
+            }
         }
 
         var execution = await executor.ExecuteAsync(new HttpExecutionRequest
@@ -135,7 +155,15 @@ public sealed class SendRequestHandler(
         }
 
         var env = await environments.GetByIdAsync(environmentId.Value, cancellationToken);
-        return env?.Variables ?? [];
+        return env?.Variables.Select(variable => variable is { IsEnabled: true, IsSecret: true }
+            ? new Variable
+            {
+                Key = variable.Key,
+                Value = secrets.Unprotect(variable.Value),
+                IsEnabled = true,
+                IsSecret = true
+            }
+            : variable).ToList() ?? [];
     }
 
     private async Task<IReadOnlyList<Variable>> LoadCollectionVariablesAsync(
