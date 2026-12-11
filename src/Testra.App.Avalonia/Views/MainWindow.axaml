@@ -310,6 +310,10 @@
                   </Border>
 
                   <Button Classes="ghost" MinHeight="28" Padding="10,0"
+                          Content="Add to scenario"
+                          Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AddRequestToScenarioCommand}" />
+
+                  <Button Classes="ghost" MinHeight="28" Padding="10,0"
                           Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).SaveSelectedTabCommand}"
                           ToolTip.Tip="Save request (Ctrl+S)">
                     <StackPanel Orientation="Horizontal" Spacing="5">

@@ -10,6 +10,7 @@ using Testra.Application.Features.Environments;
 using Testra.Application.Features.History;
 using Testra.Application.Features.ImportExport;
 using Testra.Application.Features.Settings;
+using Testra.Application.Features.Scenarios;
 using Testra.Domain.Enums;
 using Testra.Domain.ValueObjects;
 
@@ -605,6 +606,58 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsScenarioMode));
         OnPropertyChanged(nameof(IsRequestMode));
     }
+
+    [RelayCommand]
+    private void AddRequestToScenario()
+    {
+        if (SelectedTab is not { } tab || Scenario.IsBusy)
+        {
+            return;
+        }
+
+        if (Scenario.Steps.Count >= ScenarioPlanParser.MaxSteps)
+        {
+            StatusMessage = $"A scenario can contain up to {ScenarioPlanParser.MaxSteps} steps.";
+            return;
+        }
+
+        if (tab.AuthType != AuthType.None || tab.BodyMode == BodyMode.FormUrlEncoded)
+        {
+            StatusMessage = "Use explicit headers and a text body to add this request to a scenario.";
+            return;
+        }
+
+        var headers = ToScenarioPairs(tab.Headers);
+        if (tab.BodyMode is BodyMode.Json or BodyMode.Xml &&
+            !headers.Any(header => header.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)))
+        {
+            headers.Add(new ScenarioPair("Content-Type", tab.BodyMode == BodyMode.Json
+                ? "application/json"
+                : "application/xml"));
+        }
+
+        var step = new ScenarioStep(
+            tab.Name, tab.Method, tab.Url, ToScenarioPairs(tab.QueryParams), headers,
+            tab.BodyMode == BodyMode.None ? string.Empty : tab.BodyContent, [], []);
+        var editor = ScenarioStepViewModel.From(step);
+        var validated = editor.Build();
+        if (!validated.Succeeded)
+        {
+            StatusMessage = validated.Error ?? "Check the request before adding it to the scenario.";
+            return;
+        }
+
+        Scenario.Steps.Add(editor);
+        Scenario.Results.Clear();
+        Scenario.Summary = null;
+        Scenario.Message = "Request added. Add assertions and review the step before running.";
+        ShowScenario();
+    }
+
+    private static List<ScenarioPair> ToScenarioPairs(IEnumerable<KeyValueRowViewModel> rows) =>
+        rows.Where(row => row.Enabled && !string.IsNullOrWhiteSpace(row.Key))
+            .Select(row => new ScenarioPair(row.Key, row.Value))
+            .ToList();
 
     private bool CanDraftScenario() => !Scenario.IsBusy;
 
