@@ -47,6 +47,19 @@ public partial class RequestTabViewModel : ObservableObject
     public IReadOnlyList<BodyMode> BodyModes { get; }
     public IReadOnlyList<ApiKeyLocation> ApiKeyLocations { get; }
 
+    [ObservableProperty] private bool _isDeferred;
+
+    public void DeferSessionTab(TreeNodeViewModel node, int editorTab)
+    {
+        LoadScratch(node.CollectionId, node.ParentId);
+        RequestId = node.Id;
+        Name = node.Name;
+        Method = node.Method ?? HttpMethodType.Get;
+        SelectedEditorTab = editorTab;
+        IsDirty = false;
+        IsDeferred = true;
+    }
+
     [ObservableProperty] private Guid? _requestId;
 
     /// <summary>
@@ -198,6 +211,7 @@ public partial class RequestTabViewModel : ObservableObject
         EnsureBlankRows();
         _savedFingerprint = ComputeFingerprint();
         IsDirty = false;
+        IsDeferred = false;
     }
 
     internal RequestSessionTab CaptureSessionTab()

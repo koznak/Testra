@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly IMediator _mediator;
     private readonly WorkbenchSessionStore _session;
+    private readonly HashSet<RequestTabViewModel> _loadingSessionTabs = [];
 
     public MainViewModel(IMediator mediator, IUiDispatcher ui, WorkbenchSessionStore session)
     {
@@ -104,8 +105,6 @@ public partial class MainViewModel : ObservableObject
             StartupTrace.Mark("collections-ready");
             await RefreshEnvironmentsAsync();
             StartupTrace.Mark("environments-ready");
-            await RefreshHistoryAsync();
-            StartupTrace.Mark("history-ready");
             await RestoreSessionAsync();
             StartupTrace.Mark("session-ready");
 
@@ -114,11 +113,20 @@ public partial class MainViewModel : ObservableObject
                 OpenScratchTab();
             }
 
+            if (IsHistoryOpen)
+            {
+                await RefreshHistoryAsync();
+            }
+
             StatusMessage = "Ready";
         }
         finally
         {
             IsBusy = false;
+            if (IsRequestMode && SelectedTab is { IsDeferred: true } pending)
+            {
+                _ = LoadSessionTabAsync(pending);
+            }
         }
     }
 
@@ -149,32 +157,20 @@ public partial class MainViewModel : ObservableObject
         for (var index = 0; index < session.Tabs.Count; index++)
         {
             var saved = session.Tabs[index];
-            RequestDetailDto? current = null;
-            if (saved.RequestId is Guid id)
-            {
-                current = (await _mediator.SendAsync(new GetRequestQuery(id))).Value;
-            }
-
-            var detail = saved.Draft ?? current;
-            if (detail is null)
+            var node = saved.RequestId is Guid id ? FindNode(CollectionTree, id) : null;
+            if (saved.Draft is null && node is null)
             {
                 continue;
             }
 
             var tab = CreateTab();
-            if (saved.Draft is not null)
+            if (saved.Draft is { } draft)
             {
-                if (current is null && saved.RequestId is not null)
-                {
-                    saved = saved with { RequestId = null };
-                }
-
-                tab.RestoreSessionDraft(saved, detail);
+                tab.RestoreSessionDraft(node is null ? saved with { RequestId = null } : saved, draft);
             }
             else
             {
-                tab.LoadFromDetail(detail);
-                tab.SelectedEditorTab = saved.EditorTab;
+                tab.DeferSessionTab(node!, saved.EditorTab);
             }
 
             OpenTabs.Add(tab);
@@ -185,6 +181,10 @@ public partial class MainViewModel : ObservableObject
         }
 
         SelectedTab ??= OpenTabs.FirstOrDefault();
+        if (IsRequestMode && SelectedTab is { } selected)
+        {
+            await LoadSessionTabAsync(selected);
+        }
         Scenario.Description = session.ScenarioDescription;
         foreach (var step in session.ScenarioSteps)
         {
@@ -317,6 +317,11 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshHistoryAsync()
     {
+        if (!IsHistoryOpen || WorkspaceId == Guid.Empty)
+        {
+            return;
+        }
+
         var result = await _mediator.SendAsync(new GetHistoryQuery(WorkspaceId));
         if (!result.Succeeded || result.Value is null)
         {
@@ -660,7 +665,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveSelectedTabAsync()
     {
-        if (SelectedTab is null)
+        if (SelectedTab is null || SelectedTab.IsDeferred)
         {
             return;
         }
@@ -692,13 +697,12 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task SendSelectedTabAsync()
     {
-        if (!IsRequestMode || SelectedTab is null)
+        if (!IsRequestMode || SelectedTab is null || SelectedTab.IsDeferred)
         {
             return;
         }
 
         await SelectedTab.SendCommand.ExecuteAsync(null);
-        await RefreshHistoryAsync();
         // Sending from a collection request also updates the request's history link, so the
         // tree can change. A single query keeps both panels truthful.
         await RefreshCollectionsAsync();
@@ -720,6 +724,10 @@ public partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsScenarioMode));
         OnPropertyChanged(nameof(IsRequestMode));
+        if (IsRequestMode && !IsBusy && SelectedTab is { } selected)
+        {
+            _ = LoadSessionTabAsync(selected);
+        }
     }
 
     [RelayCommand]
@@ -727,7 +735,7 @@ public partial class MainViewModel : ObservableObject
 
     public void AddRequestToScenario(ScenarioAssertion? additionalAssertion)
     {
-        if (SelectedTab is not { } tab || Scenario.IsBusy)
+        if (SelectedTab is not { IsDeferred: false } tab || Scenario.IsBusy)
         {
             return;
         }
@@ -840,11 +848,63 @@ public partial class MainViewModel : ObservableObject
         StatusMessage = string.IsNullOrWhiteSpace(Scenario.Message) ? StatusMessage : Scenario.Message;
     }
 
-    partial void OnSelectedTabChanged(RequestTabViewModel? value)
+    partial void OnIsHistoryOpenChanged(bool value)
     {
-        foreach (var tab in OpenTabs)
+        if (value)
         {
-            tab.IsActive = ReferenceEquals(tab, value);
+            RefreshHistoryCommand.Execute(null);
+        }
+    }
+
+    partial void OnSelectedTabChanged(RequestTabViewModel? oldValue, RequestTabViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.IsActive = false;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.IsActive = true;
+            if (IsRequestMode && !IsBusy)
+            {
+                _ = LoadSessionTabAsync(newValue);
+            }
+        }
+    }
+
+    private async Task LoadSessionTabAsync(RequestTabViewModel tab)
+    {
+        if (!tab.IsDeferred || tab.RequestId is not Guid id || !_loadingSessionTabs.Add(tab))
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await _mediator.SendAsync(new GetRequestQuery(id));
+            if (!OpenTabs.Contains(tab))
+            {
+                return;
+            }
+
+            if (result.Succeeded && result.Value is { } detail)
+            {
+                tab.LoadFromDetail(detail);
+            }
+            else
+            {
+                StatusMessage = result.Error ?? "Could not restore the request tab.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Could not restore a request tab");
+            StatusMessage = "Could not restore the request tab.";
+        }
+        finally
+        {
+            _loadingSessionTabs.Remove(tab);
         }
     }
 

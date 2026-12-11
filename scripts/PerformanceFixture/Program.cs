@@ -6,6 +6,44 @@ using Testra.Domain.Enums;
 using Testra.Infrastructure;
 using Testra.Infrastructure.Persistence;
 
+if (args is ["--verify-restore", var fixture])
+{
+    System.Environment.SetEnvironmentVariable("TESTRA_DATA_HOME", Path.GetFullPath(fixture));
+    var validationServices = new ServiceCollection();
+    validationServices.AddLogging();
+    Testra.Application.DependencyInjection.AddApplication(validationServices);
+    validationServices.AddInfrastructure();
+    validationServices.AddSingleton<Testra.App.Avalonia.Services.WorkbenchSessionStore>();
+    await using var validationProvider = validationServices.BuildServiceProvider();
+    var vm = new Testra.App.Avalonia.ViewModels.MainViewModel(
+        validationProvider.GetRequiredService<Testra.Application.Abstractions.Messaging.IMediator>(),
+        new ImmediateDispatcher(),
+        validationProvider.GetRequiredService<Testra.App.Avalonia.Services.WorkbenchSessionStore>());
+    await vm.InitializeAsync();
+    if (vm.OpenTabs.Count != 20 || vm.SelectedTab is not { IsDeferred: false } ||
+        vm.OpenTabs.Count(tab => tab.IsDeferred) != 19 || vm.HistoryItems.Count != 0)
+    {
+        throw new InvalidOperationException("Expected one active tab, nineteen deferred tabs and an unloaded history pane.");
+    }
+
+    var next = vm.OpenTabs[1];
+    vm.SelectedTab = next;
+    vm.IsHistoryOpen = true;
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+    while (next.IsDeferred || vm.HistoryItems.Count == 0)
+    {
+        await Task.Delay(10, timeout.Token);
+    }
+
+    if (next.Url != "https://example.test/2" || next.IsDirty || vm.OpenTabs.Count != 20)
+    {
+        throw new InvalidOperationException("Deferred tab did not restore its saved request.");
+    }
+
+    Console.WriteLine("Active tab restored, inactive tab loaded on selection, and history loaded on opening.");
+    return 0;
+}
+
 if (args.Length != 1 || Directory.Exists(args[0]) || File.Exists(args[0]))
 {
     Console.Error.WriteLine("Pass a new directory for the synthetic performance fixture.");
@@ -55,3 +93,13 @@ var protector = scope.ServiceProvider.GetRequiredService<ISecretProtector>();
 await File.WriteAllTextAsync(Path.Combine(directory, "workbench-v1.session"), protector.Protect(session));
 Console.WriteLine(directory);
 return 0;
+
+
+file sealed class ImmediateDispatcher : Testra.App.Avalonia.Services.IUiDispatcher
+{
+    public Task RunAsync(Action action)
+    {
+        action();
+        return Task.CompletedTask;
+    }
+}

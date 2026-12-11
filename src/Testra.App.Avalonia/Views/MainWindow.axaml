@@ -284,7 +284,8 @@
           </Border>
 
           <!-- ═══ Request / response split ═══ -->
-          <Grid x:Name="RequestResponseGrid" Grid.Row="1">
+          <Grid x:Name="RequestResponseGrid" Grid.Row="1"
+                IsEnabled="{Binding SelectedTab.IsDeferred, Converter={StaticResource InverseBool}}">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
               <RowDefinition Height="0.65*" MinHeight="96" />

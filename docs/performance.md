@@ -52,3 +52,15 @@ samples make collection rendering a priority for the long-session milestone.
 
 Raw measurements are available for the [fresh](performance/baseline-fresh.json)
 and [seeded](performance/baseline-seeded.json) workspaces.
+
+## Startup optimization
+
+History loads when the drawer opens. Saved tabs restore in place, with the active
+request loaded at startup and the other saved requests materialized on selection.
+Unsaved drafts remain available from the protected workbench session.
+
+To check this behavior against the seeded workspace:
+
+```powershell
+dotnet run --project scripts/PerformanceFixture -c Release -- --verify-restore artifacts/workspace-fixture
+```
