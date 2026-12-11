@@ -73,17 +73,11 @@ public partial class ScenarioViewModel : ObservableObject
             return;
         }
 
-        var steps = new List<ScenarioStep>();
-        for (var i = 0; i < Steps.Count; i++)
+        var plan = BuildPlan();
+        if (!plan.Succeeded || plan.Value is null)
         {
-            var built = Steps[i].Build();
-            if (!built.Succeeded || built.Value is null)
-            {
-                Message = $"Step {i + 1}: {built.Error}";
-                return;
-            }
-
-            steps.Add(built.Value);
+            Message = plan.Error;
+            return;
         }
 
         var token = BeginOperation();
@@ -96,7 +90,7 @@ public partial class ScenarioViewModel : ObservableObject
         try
         {
             var result = await _mediator.SendAsync(
-                new RunScenarioCommand(workspaceId, environmentId, new ScenarioPlan(steps), progress),
+                new RunScenarioCommand(workspaceId, environmentId, plan.Value, progress),
                 token);
             await _ui.RunAsync(() =>
             {
@@ -118,6 +112,39 @@ public partial class ScenarioViewModel : ObservableObject
         {
             await _ui.RunAsync(EndOperation);
         }
+    }
+
+    public Result<ScenarioPlan> BuildPlan()
+    {
+        if (Steps.Count == 0)
+        {
+            return Result.Failure<ScenarioPlan>("Add a step before saving or running the scenario.");
+        }
+
+        var steps = new List<ScenarioStep>();
+        for (var i = 0; i < Steps.Count; i++)
+        {
+            var built = Steps[i].Build();
+            if (!built.Succeeded || built.Value is null)
+            {
+                return Result.Failure<ScenarioPlan>($"Step {i + 1}: {built.Error}");
+            }
+
+            steps.Add(built.Value);
+        }
+
+        return Result.Success(new ScenarioPlan(steps));
+    }
+
+    public void LoadPlan(ScenarioPlan plan)
+    {
+        Clear();
+        foreach (var step in plan.Steps)
+        {
+            Steps.Add(ScenarioStepViewModel.From(step));
+        }
+
+        Message = "Scenario opened. Review the steps before running.";
     }
 
     [RelayCommand]

@@ -667,6 +667,10 @@
                             Command="{Binding RunScenarioCommand}" />
                     <TextBlock Text="{Binding ScenarioEnvironmentLabel}" VerticalAlignment="Center"
                                Classes="caption" />
+                    <Button Content="Open" Classes="ghost" Click="OpenScenario_Click"
+                            IsEnabled="{Binding Scenario.IsBusy, Converter={StaticResource InverseBool}}" />
+                    <Button Content="Save" Classes="ghost" Click="SaveScenario_Click"
+                            IsEnabled="{Binding Scenario.HasPlan}" />
                     <Button Content="Clear" Classes="ghost" MinWidth="88"
                             Command="{Binding Scenario.ClearCommand}" />
                     <Button Classes="icon" Width="32" Height="32"

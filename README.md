@@ -57,6 +57,10 @@ The endpoint is any OpenAI-compatible URL, including a local one such as Ollama.
 on this machine. The draft is told the names of the active environment's variables, and secret
 values stay behind `{{placeholders}}` until the request is sent.
 
+Use **Open** and **Save** in Scenario to work with versioned `.testra.json` files.
+Use `{{variable}}` placeholders for secrets before saving a scenario you plan to share.
+Scenario files contain the step text, including any literal values you entered.
+
 ### Deliberately not in v1
 
 Scripts, GraphQL, WebSockets, gRPC, mock servers, generated docs, and cloud sync stay out of this
