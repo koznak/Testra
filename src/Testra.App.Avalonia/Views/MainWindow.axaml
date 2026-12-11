@@ -7,7 +7,7 @@
         xmlns:views="using:Testra.App.Avalonia.Views"
         x:Class="Testra.App.Avalonia.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="Testra — API Client"
+        Title="Testra — AI-Assisted API Client"
         Width="1440"
         Height="900"
         MinWidth="1040"
@@ -60,7 +60,7 @@
           </Panel>
           <TextBlock Text="TESTRA" Classes="brand" VerticalAlignment="Center" />
           <Border Width="1" Height="13" Background="{DynamicResource TestraBorderStrongBrush}" Margin="3,0" />
-          <TextBlock Text="API CLIENT" Classes="section" VerticalAlignment="Center" Opacity="0.8" />
+          <TextBlock Text="AI-ASSISTED API CLIENT" Classes="section" VerticalAlignment="Center" Opacity="0.8" />
         </StackPanel>
 
         <!-- Environment switcher sits centre-right, clearly a global scope control. -->
