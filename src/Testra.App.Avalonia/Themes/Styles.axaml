@@ -852,6 +852,11 @@
     <Setter Property="Padding" Value="0" />
   </Style>
 
+  <Style Selector="ListBox.collectionRows ListBoxItem">
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="0" />
+  </Style>
+
   <Style Selector="ListBoxItem">
     <Setter Property="CornerRadius" Value="7" />
     <Setter Property="Padding" Value="0" />

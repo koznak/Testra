@@ -137,15 +137,19 @@
           </Grid>
 
           <Panel Grid.Row="1">
-            <TreeView ItemsSource="{Binding CollectionTree}"
+            <ListBox x:Name="CollectionRows" Classes="collectionRows" ItemsSource="{Binding VisibleCollectionNodes}"
+                     KeyDown="CollectionRows_KeyDown"
                       SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
                       IsVisible="{Binding HasCollections}"
                       Padding="6,2,6,6">
-              <TreeView.ItemTemplate>
-                <TreeDataTemplate ItemsSource="{Binding Children}" x:DataType="vm:TreeNodeViewModel">
+              <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+              </ListBox.ItemsPanel>
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TreeNodeViewModel">
                   <!-- The row reacts to taps itself. Relying on the selection binding alone
                        makes re-clicking the node that is already selected do nothing. -->
-                  <Border Padding="5,2" CornerRadius="5" Background="Transparent"
+                  <Border Margin="{Binding RowIndent}" Padding="3,2" CornerRadius="5" Background="Transparent"
                           Transitions="{x:Null}"
                           Tag="{Binding}" PointerPressed="TreeRow_PointerPressed">
                     <Border.ContextMenu>
@@ -158,9 +162,19 @@
                       </ContextMenu>
                     </Border.ContextMenu>
 
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="7">
+                    <Grid ColumnDefinitions="24,Auto,*" ColumnSpacing="6">
+                      <Button Classes="icon" Width="24" Height="24" Focusable="False"
+                              IsVisible="{Binding HasChildren}" Tag="{Binding}" Click="CollectionExpand_Click"
+                              AutomationProperties.Name="Toggle collection branch">
+                        <Panel>
+                          <ctl:Glyph Data="{DynamicResource IconChevronRight}" Size="14"
+                                     IsVisible="{Binding IsExpanded, Converter={StaticResource InverseBool}}" />
+                          <ctl:Glyph Data="{DynamicResource IconChevronRight}" Size="14" RenderTransform="rotate(90deg)"
+                                     IsVisible="{Binding IsExpanded}" />
+                        </Panel>
+                      </Button>
                       <!-- Glyph column: method pill for requests, folder/collection icon otherwise -->
-                      <Panel VerticalAlignment="Center">
+                      <Panel Grid.Column="1" VerticalAlignment="Center">
                         <Border Width="40" Height="16" CornerRadius="4"
                                 IsVisible="{Binding IsRequest}"
                                 Background="{Binding Method, Converter={StaticResource MethodSoftBrush}}">
@@ -179,13 +193,13 @@
                                    HorizontalAlignment="Center" />
                       </Panel>
 
-                      <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="body" FontSize="12.5"
+                      <TextBlock Grid.Column="2" Text="{Binding Name}" Classes="body" FontSize="12.5"
                                  VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </Grid>
                   </Border>
-                </TreeDataTemplate>
-              </TreeView.ItemTemplate>
-            </TreeView>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
 
             <StackPanel VerticalAlignment="Center" Spacing="12" Margin="24,0"
                         IsVisible="{Binding HasCollections, Converter={StaticResource InverseBool}}">
@@ -783,8 +797,16 @@
 
           <Border Grid.Row="2" Padding="10,8"
                   BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,1,0,0">
-            <Button Content="Clear history" Classes="ghost" HorizontalAlignment="Stretch"
-                    FontSize="11.5" Command="{Binding ClearHistoryCommand}" />
+            <StackPanel Spacing="4">
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                <Button Content="Newer" Classes="ghost" HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding HasNewerHistory}" Command="{Binding NewerHistoryCommand}" />
+                <Button Grid.Column="1" Content="Older" Classes="ghost" HorizontalAlignment="Stretch"
+                        IsEnabled="{Binding HasOlderHistory}" Command="{Binding OlderHistoryCommand}" />
+              </Grid>
+              <Button Content="Clear history" Classes="ghost" HorizontalAlignment="Stretch"
+                      FontSize="11.5" Command="{Binding ClearHistoryCommand}" />
+            </StackPanel>
           </Border>
         </Grid>
       </Border>

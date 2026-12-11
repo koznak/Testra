@@ -271,6 +271,52 @@ public partial class MainWindow : Window
         await ViewModel.OpenRequestCommand.ExecuteAsync(node.Id);
     }
 
+    private void CollectionExpand_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: TreeNodeViewModel node })
+        {
+            ViewModel?.SetCollectionExpanded(node, !node.IsExpanded);
+        }
+
+        e.Handled = true;
+    }
+
+    private async void CollectionRows_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (ViewModel is not { SelectedNode: { } node } vm)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Enter when node.IsRequest:
+                await vm.OpenRequestCommand.ExecuteAsync(node.Id);
+                break;
+            case Key.Enter when node.HasChildren:
+                vm.SetCollectionExpanded(node, !node.IsExpanded);
+                break;
+            case Key.Right when node.HasChildren && !node.IsExpanded:
+                vm.SetCollectionExpanded(node, true);
+                break;
+            case Key.Right when node.HasChildren:
+                vm.SelectedNode = node.Children[0];
+                CollectionRows.ScrollIntoView(vm.SelectedNode);
+                break;
+            case Key.Left when node.HasChildren && node.IsExpanded:
+                vm.SetCollectionExpanded(node, false);
+                break;
+            case Key.Left when node.VisibleParent is not null:
+                vm.SelectedNode = node.VisibleParent;
+                CollectionRows.ScrollIntoView(vm.SelectedNode);
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+    }
+
     private async void TreeNewFolder_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { Tag: TreeNodeViewModel node })

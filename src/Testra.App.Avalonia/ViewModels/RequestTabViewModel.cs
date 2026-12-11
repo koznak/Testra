@@ -329,7 +329,8 @@ public partial class RequestTabViewModel : ObservableObject
         }
 
         _sendCts?.Cancel();
-        _sendCts = new CancellationTokenSource();
+        using var sendCancellation = new CancellationTokenSource();
+        _sendCts = sendCancellation;
         IsSending = true;
         StatusText = "Sending…";
         ErrorMessage = null;
@@ -347,7 +348,7 @@ public partial class RequestTabViewModel : ObservableObject
                 QueryParams.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList(),
                 Headers.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList(),
                 BuildBody(),
-                BuildAuth(), InteractiveOAuth: true), _sendCts.Token);
+                BuildAuth(), InteractiveOAuth: true), sendCancellation.Token);
 
             if (!result.Succeeded || result.Value is null)
             {
@@ -389,6 +390,7 @@ public partial class RequestTabViewModel : ObservableObject
         }
         finally
         {
+            _sendCts = null;
             IsSending = false;
             // Every attempt is recorded in history, so let any listener refresh its list. This
             // keeps the drawer correct no matter which control started the send.

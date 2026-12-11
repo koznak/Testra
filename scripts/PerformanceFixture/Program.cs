@@ -67,7 +67,33 @@ if (args is ["--verify-restore", var fixture])
         throw new InvalidOperationException("Pretty should rebuild the indented preview on demand.");
     }
 
+    var folder = vm.CollectionTree.Single().Children[0];
+    var visibleCount = vm.VisibleCollectionNodes.Count;
+    vm.SetCollectionExpanded(folder, false);
+    if (vm.VisibleCollectionNodes.Count != visibleCount - folder.Children.Count || vm.SelectedNode != folder)
+    {
+        throw new InvalidOperationException("Collapsing a folder did not remove its visible descendants.");
+    }
+    vm.SetCollectionExpanded(folder, true);
+    if (vm.VisibleCollectionNodes.Count != visibleCount)
+    {
+        throw new InvalidOperationException("Expanding a folder did not restore its descendants.");
+    }
+
+    var firstId = vm.HistoryItems[0].Id;
+    await vm.OlderHistoryCommand.ExecuteAsync(null);
+    if (!vm.HasNewerHistory || vm.HistoryItems.Count != 100 || vm.HistoryItems.Any(item => item.Id == firstId))
+    {
+        throw new InvalidOperationException("History did not advance by one bounded page.");
+    }
+    await vm.ReopenHistoryCommand.ExecuteAsync(vm.HistoryItems[0]);
+    if (vm.SelectedTab?.HistoryId != vm.HistoryItems[0].Id)
+    {
+        throw new InvalidOperationException("A paged history row did not reopen from its full detail.");
+    }
+
     Console.WriteLine("Active tab restored, inactive tab loaded on selection, and history loaded on opening.");
+    Console.WriteLine("Collection expansion and paged history replay passed.");
     Console.WriteLine("Response views build on demand and keep full bodies when inactive.");
     return 0;
 }

@@ -4,7 +4,7 @@ namespace Testra.Application.Abstractions.Persistence;
 
 public interface IHistoryRepository
 {
-    Task<IReadOnlyList<HistoryEntry>> GetRecentAsync(Guid workspaceId, int take = 100, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<HistoryEntry>> GetRecentAsync(Guid workspaceId, int take = 100, CancellationToken cancellationToken = default, int skip = 0);
 
     Task AddAsync(HistoryEntry entry, CancellationToken cancellationToken = default);
 

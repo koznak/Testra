@@ -34,6 +34,10 @@ public partial class TreeNodeViewModel : ObservableObject
     [ObservableProperty]
     private bool _isExpanded = true;
 
+    public TreeNodeViewModel? VisibleParent { get; set; }
+    public global::Avalonia.Thickness RowIndent { get; set; }
+    public bool HasChildren => Children.Count > 0;
+
     public ObservableCollection<TreeNodeViewModel> Children { get; } = [];
 
     public string MethodLabel => Method?.ToString().ToUpperInvariant() ?? string.Empty;

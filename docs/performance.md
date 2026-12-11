@@ -73,3 +73,29 @@ Switching views or leaving a tab releases its derived response preview and JSON
 tree. The HTTP reader rents a bounded transfer buffer, clears it on return, and
 uses a modest known content length to avoid growing the destination buffer in
 steps. The configured body ceiling is preserved.
+
+## Large workspace results
+
+After deferring tab/history work, releasing inactive response previews, and
+virtualizing collection rows, the same three-run workload produced these
+medians on the baseline machine:
+
+| Workspace | Launch | Wall ready before → after | Idle working set before → after |
+| --- | --- | ---: | ---: |
+| Fresh | First | 2.40 → 2.20 s | 213 → 213 MiB |
+| Fresh | Repeat | 2.53 → 2.33 s | 216 → 212 MiB |
+| Seeded | First | 8.70 → 2.58 s | 779 → 232 MiB |
+| Seeded | Repeat | 8.35 → 2.47 s | 778 → 231 MiB |
+
+The seeded first-launch working set fell about 70%. Fresh startup results
+are close enough that the three-run sample does not establish a smaller idle
+memory footprint for empty workspaces. These numbers cover startup and the
+post-ready sampling window, rather than sustained response or suite workloads.
+
+The collection list keeps the full hierarchy for search and navigation, and
+realizes rows in the viewport. History pages project metadata in SQLite, with
+full request snapshots loaded only for replay. Closed request tabs cancel any
+in-flight send and release the history refresh handler.
+
+Raw after measurements are available for the [fresh](performance/optimized-fresh.json)
+and [seeded](performance/optimized-seeded.json) workspaces.

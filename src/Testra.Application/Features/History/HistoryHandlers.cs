@@ -5,7 +5,7 @@ using Testra.Application.DTOs;
 
 namespace Testra.Application.Features.History;
 
-public sealed record GetHistoryQuery(Guid WorkspaceId, int Take = 100)
+public sealed record GetHistoryQuery(Guid WorkspaceId, int Take = 100, int Skip = 0)
     : IRequest<Result<IReadOnlyList<HistoryItemDto>>>;
 
 public sealed class GetHistoryHandler(IHistoryRepository history)
@@ -15,7 +15,7 @@ public sealed class GetHistoryHandler(IHistoryRepository history)
         GetHistoryQuery request,
         CancellationToken cancellationToken = default)
     {
-        var items = await history.GetRecentAsync(request.WorkspaceId, request.Take, cancellationToken);
+        var items = await history.GetRecentAsync(request.WorkspaceId, request.Take, cancellationToken, request.Skip);
         var dtos = items.Select(h => new HistoryItemDto(
             h.Id,
             h.RequestName,

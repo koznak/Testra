@@ -21,6 +21,12 @@ public partial class MainViewModel : ObservableObject
     private readonly IMediator _mediator;
     private readonly WorkbenchSessionStore _session;
     private readonly HashSet<RequestTabViewModel> _loadingSessionTabs = [];
+    private bool _rebuildingCollectionTree;
+    private const int HistoryPageSize = 100;
+    private int _historyOffset;
+    private int _historyLoadGeneration;
+    [ObservableProperty] private bool _hasOlderHistory;
+    [ObservableProperty] private bool _hasNewerHistory;
 
     public MainViewModel(IMediator mediator, IUiDispatcher ui, WorkbenchSessionStore session)
     {
@@ -31,7 +37,13 @@ public partial class MainViewModel : ObservableObject
         // computed property over a collection. Without these hooks the flag only refreshes when
         // a command happens to raise it by hand, so a caller that mutates the collection directly
         // leaves the tree hidden behind an empty state that says there is nothing to show.
-        CollectionTree.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasCollections));
+        CollectionTree.CollectionChanged += (_, _) =>
+        {
+            if (!_rebuildingCollectionTree)
+            {
+                UpdateVisibleCollectionNodes();
+            }
+        };
         HistoryItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasHistory));
         Scenario = new ScenarioViewModel(mediator, ui);
         Scenario.PropertyChanged += (_, args) =>
@@ -47,6 +59,8 @@ public partial class MainViewModel : ObservableObject
     public ScenarioViewModel Scenario { get; }
 
     public ObservableCollection<TreeNodeViewModel> CollectionTree { get; } = [];
+    [ObservableProperty] private IReadOnlyList<TreeNodeViewModel> _visibleCollectionNodes = [];
+
     public ObservableCollection<RequestTabViewModel> OpenTabs { get; } = [];
     public ObservableCollection<EnvironmentDto> Environments { get; } = [];
     public ObservableCollection<HistoryItemDto> HistoryItems { get; } = [];
@@ -235,19 +249,59 @@ public partial class MainViewModel : ObservableObject
         CollectExpanded(CollectionTree, expanded);
         var selectedId = SelectedNode?.Id;
 
-        CollectionTree.Clear();
-        foreach (var collection in result.Value)
+        _rebuildingCollectionTree = true;
+        try
         {
-            CollectionTree.Add(MapCollection(collection));
+            CollectionTree.Clear();
+            foreach (var collection in result.Value)
+            {
+                CollectionTree.Add(MapCollection(collection));
+            }
+
+            RestoreExpanded(CollectionTree, existing, expanded);
+        }
+        finally
+        {
+            _rebuildingCollectionTree = false;
         }
 
-        // Only nodes that existed before are forced back to their previous state. Anything the
-        // refresh just introduced keeps its default, so a newly created collection is visible.
-        RestoreExpanded(CollectionTree, existing, expanded);
+        UpdateVisibleCollectionNodes(selectedId);
+    }
 
-        SelectedNode = selectedId is null ? null : FindNode(CollectionTree, selectedId.Value);
+    public void SetCollectionExpanded(TreeNodeViewModel node, bool expanded)
+    {
+        if (!node.HasChildren || node.IsExpanded == expanded)
+        {
+            return;
+        }
 
+        node.IsExpanded = expanded;
+        UpdateVisibleCollectionNodes(node.Id);
+    }
+
+    private void UpdateVisibleCollectionNodes(Guid? selectedId = null)
+    {
+        selectedId ??= SelectedNode?.Id;
+        var rows = new List<TreeNodeViewModel>();
+        AddVisibleRows(CollectionTree, rows, depth: 0, parent: null);
+        VisibleCollectionNodes = rows;
+        SelectedNode = selectedId is Guid id ? rows.FirstOrDefault(row => row.Id == id) : null;
         OnPropertyChanged(nameof(HasCollections));
+    }
+
+    private static void AddVisibleRows(IEnumerable<TreeNodeViewModel> nodes, List<TreeNodeViewModel> rows,
+        int depth, TreeNodeViewModel? parent)
+    {
+        foreach (var node in nodes)
+        {
+            node.VisibleParent = parent;
+            node.RowIndent = new global::Avalonia.Thickness(depth * 16, 0, 0, 0);
+            rows.Add(node);
+            if (node.IsExpanded)
+            {
+                AddVisibleRows(node.Children, rows, depth + 1, node);
+            }
+        }
     }
 
     private static void CollectNodeIds(IEnumerable<TreeNodeViewModel> nodes, HashSet<Guid> target)
@@ -315,26 +369,36 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task RefreshHistoryAsync()
+    private Task RefreshHistoryAsync() => LoadHistoryPageAsync(0);
+
+    [RelayCommand]
+    private Task OlderHistoryAsync() => LoadHistoryPageAsync(_historyOffset + HistoryPageSize);
+
+    [RelayCommand]
+    private Task NewerHistoryAsync() => LoadHistoryPageAsync(Math.Max(0, _historyOffset - HistoryPageSize));
+
+    private async Task LoadHistoryPageAsync(int offset)
     {
         if (!IsHistoryOpen || WorkspaceId == Guid.Empty)
         {
             return;
         }
 
-        var result = await _mediator.SendAsync(new GetHistoryQuery(WorkspaceId));
-        if (!result.Succeeded || result.Value is null)
+        var generation = ++_historyLoadGeneration;
+        var result = await _mediator.SendAsync(new GetHistoryQuery(WorkspaceId, HistoryPageSize + 1, offset));
+        if (generation != _historyLoadGeneration || !IsHistoryOpen || !result.Succeeded || result.Value is null)
         {
             return;
         }
 
+        _historyOffset = offset;
+        HasOlderHistory = result.Value.Count > HistoryPageSize;
+        HasNewerHistory = offset > 0;
         HistoryItems.Clear();
-        foreach (var item in result.Value)
+        foreach (var item in result.Value.Take(HistoryPageSize))
         {
             HistoryItems.Add(item);
         }
-
-        OnPropertyChanged(nameof(HasHistory));
     }
 
     [RelayCommand]
@@ -518,6 +582,8 @@ public partial class MainViewModel : ObservableObject
 
         var index = OpenTabs.IndexOf(tab);
         OpenTabs.Remove(tab);
+        tab.Sent -= OnTabSent;
+        tab.CancelSendCommand.Execute(null);
         if (SelectedTab == tab)
         {
             SelectedTab = OpenTabs.ElementAtOrDefault(Math.Max(0, index - 1))
@@ -575,6 +641,25 @@ public partial class MainViewModel : ObservableObject
 
         try
         {
+            if (string.IsNullOrEmpty(item.RequestSnapshotJson))
+            {
+                var detail = await _mediator.SendAsync(new GetHistoryItemQuery(item.Id));
+                if (!detail.Succeeded || detail.Value is not { } fetched)
+                {
+                    StatusMessage = detail.Error ?? "History item not found.";
+                    return;
+                }
+
+                item = fetched;
+                // Selection and pointer handlers can request the same detail concurrently.
+                var alreadyOpened = OpenTabs.FirstOrDefault(tab => tab.HistoryId == item.Id);
+                if (alreadyOpened is not null)
+                {
+                    SelectedTab = alreadyOpened;
+                    return;
+                }
+            }
+
             using var doc = JsonDocument.Parse(item.RequestSnapshotJson);
             var root = doc.RootElement;
             var tab = CreateTab();
@@ -911,9 +996,11 @@ public partial class MainViewModel : ObservableObject
     private RequestTabViewModel CreateTab()
     {
         var tab = new RequestTabViewModel(_mediator, () => SelectedEnvironment?.Id, () => WorkspaceId);
-        tab.Sent += async (_, _) => await RefreshHistoryAsync();
+        tab.Sent += OnTabSent;
         return tab;
     }
+
+    private async void OnTabSent(object? sender, EventArgs args) => await RefreshHistoryAsync();
 
     private static Guid? ResolveCollectionId(TreeNodeViewModel? node) => node?.Kind switch
     {
