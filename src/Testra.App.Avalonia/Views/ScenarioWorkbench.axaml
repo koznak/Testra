@@ -1,0 +1,146 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Testra.App.Avalonia.ViewModels"
+             xmlns:conv="using:Testra.App.Avalonia.Converters"
+             xmlns:ctl="using:Testra.App.Avalonia.Controls"
+             xmlns:scenarios="using:Testra.Application.Features.Scenarios"
+             x:Class="Testra.App.Avalonia.Views.ScenarioWorkbench"
+             x:DataType="vm:MainViewModel">
+  <UserControl.Resources>
+    <conv:InverseBoolConverter x:Key="InverseBool" />
+  </UserControl.Resources>
+  <ScrollViewer Padding="16,8,16,16" AllowAutoHide="False">
+        <StackPanel Spacing="14">
+          <TextBlock Text="{Binding ModelDraftDisclosure}"
+                     Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
+          <TextBox Text="{Binding Scenario.Description}" AcceptsReturn="True" MinHeight="88"
+                   IsReadOnly="{Binding Scenario.IsBusy}"
+                   TextWrapping="Wrap" PlaceholderText="POST /users with a name, expect 201, then GET that user and expect the same name." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{Binding Scenario.DraftLabel}" Classes="primary" MinWidth="108"
+                    Command="{Binding DraftScenarioCommand}" />
+            <Button Content="{Binding Scenario.RunLabel}" Classes="ghost" MinWidth="108"
+                    Command="{Binding RunScenarioCommand}" />
+            <TextBlock Text="{Binding ScenarioEnvironmentLabel}" VerticalAlignment="Center"
+                       Classes="caption" />
+            <Button Content="Open" Classes="ghost" Click="OpenScenario_Click"
+                    IsEnabled="{Binding Scenario.IsBusy, Converter={StaticResource InverseBool}}" />
+            <Button Content="Save" Classes="ghost" Click="SaveScenario_Click"
+                    IsEnabled="{Binding Scenario.HasPlan}" />
+            <Button Content="Clear" Classes="ghost" MinWidth="88"
+                    Command="{Binding Scenario.ClearCommand}" />
+            <Button Classes="icon" Width="32" Height="32"
+                    Command="{Binding Scenario.CancelCommand}"
+                    IsVisible="{Binding Scenario.IsBusy}"
+                    ToolTip.Tip="Stop"
+                    Foreground="{DynamicResource TestraDangerBrush}">
+              <ctl:Glyph Data="{DynamicResource IconStop}" Size="14" Weight="2" />
+            </Button>
+          </StackPanel>
+          <TextBlock Text="{Binding Scenario.Message}" Classes="caption" FontSize="11.5"
+                     TextWrapping="Wrap" />
+
+          <ItemsControl ItemsSource="{Binding Scenario.Steps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ScenarioStepViewModel">
+                <Expander Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch" IsExpanded="{Binding IsExpanded}">
+                  <Expander.Header>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                      <TextBlock Text="{Binding Method}" Classes="method" VerticalAlignment="Center" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding Name}" Classes="body" />
+                        <TextBlock Text="{Binding Url}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="Running" Classes="caption"
+                                 VerticalAlignment="Center" IsVisible="{Binding IsCurrent}" />
+                    </Grid>
+                  </Expander.Header>
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,120">
+                      <TextBox Text="{Binding Name}" PlaceholderText="Step name"
+                               IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
+                      <ComboBox Grid.Column="1" Margin="8,0,0,0" ItemsSource="{Binding Methods}"
+                                SelectedItem="{Binding Method}" HorizontalAlignment="Stretch"
+                                IsEnabled="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy, Converter={StaticResource InverseBool}}" />
+                    </Grid>
+                    <TextBox Text="{Binding Url}" PlaceholderText="https://example.com/users"
+                             IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
+                    <TextBox Text="{Binding QueryText}" AcceptsReturn="True" MinHeight="36"
+                             TextWrapping="Wrap" PlaceholderText="Query, one per line: page: 1"
+                             IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
+                    <TextBox Text="{Binding HeaderText}" AcceptsReturn="True" MinHeight="36"
+                             TextWrapping="Wrap" PlaceholderText="Headers, one per line: Accept: application/json"
+                             IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
+                    <TextBox Text="{Binding Body}" AcceptsReturn="True" MinHeight="56"
+                             TextWrapping="Wrap" FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
+                             PlaceholderText="Body"
+                             IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
+                    <TextBox Text="{Binding AssertionText}" AcceptsReturn="True" MinHeight="56"
+                             TextWrapping="Wrap" FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
+                             PlaceholderText="status 201&#x0a;jsonEquals $.id: 15"
+                             IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
+                    <TextBox Text="{Binding CaptureText}" AcceptsReturn="True" MinHeight="36"
+                             TextWrapping="Wrap" FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
+                             PlaceholderText="Captures: $.id -> userId"
+                             IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
+                  </StackPanel>
+                </Expander>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Text="{Binding Scenario.Summary}" Classes="body" FontSize="13"
+                     IsVisible="{Binding Scenario.HasResults}" />
+          <ItemsControl ItemsSource="{Binding Scenario.Results}"
+                        IsVisible="{Binding Scenario.HasResults}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ScenarioStepResultViewModel">
+                <Border Margin="0,0,0,10" Padding="12" CornerRadius="8"
+                        Background="{DynamicResource TestraBgElevatedBrush}"
+                        BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1">
+                  <StackPanel Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="Pass" Classes="method"
+                                 Foreground="{DynamicResource TestraSuccessBrush}"
+                                 IsVisible="{Binding Passed}" />
+                      <TextBlock Text="Fail" Classes="method"
+                                 Foreground="{DynamicResource TestraDangerBrush}"
+                                 IsVisible="{Binding Passed, Converter={StaticResource InverseBool}}" />
+                      <TextBlock Text="{Binding Method}" Classes="method"
+                                 Foreground="{DynamicResource TestraTextMutedBrush}" />
+                      <TextBlock Text="{Binding Name}" Classes="body" FontSize="12.5" />
+                      <TextBlock Text="{Binding StatusText}" Classes="muted" FontSize="11"
+                                 VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Url}" Classes="muted" FontSize="11"
+                               TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding Assertions}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="scenarios:AssertionOutcome">
+                          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,1">
+                            <TextBlock Text="Pass" FontSize="11"
+                                       Foreground="{DynamicResource TestraSuccessBrush}"
+                                       IsVisible="{Binding Passed}" />
+                            <TextBlock Text="Fail" FontSize="11"
+                                       Foreground="{DynamicResource TestraDangerBrush}"
+                                       IsVisible="{Binding Passed, Converter={StaticResource InverseBool}}" />
+                            <TextBlock Text="{Binding Text}" Classes="body" FontSize="11.5"
+                                       TextWrapping="Wrap" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Expander Header="Response preview" IsExpanded="{Binding ExpandResponse, Mode=OneWay}"
+                              HorizontalContentAlignment="Stretch">
+                      <SelectableTextBlock Text="{Binding Body}" Classes="mono" FontSize="11.5"
+                                           TextWrapping="Wrap" />
+                    </Expander>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+  </ScrollViewer>
+</UserControl>
