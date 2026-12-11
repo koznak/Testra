@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddSingleton<IAppDataPathProvider, AppDataPathProvider>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<ISecretProtector, LocalSecretProtector>();
+        services.AddSingleton<IOAuthTokens, OAuthTokens>();
 
         services.AddDbContext<TestraDbContext>((sp, builder) =>
         {

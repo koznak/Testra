@@ -67,6 +67,8 @@ public partial class RequestTabViewModel : ObservableObject
     [ObservableProperty] private string _bodyContent = string.Empty;
     [ObservableProperty] private string _bodyContentType = "application/json";
     [ObservableProperty] private AuthType _authType = AuthType.None;
+    [ObservableProperty] private string? _oauthProfile;
+    partial void OnOauthProfileChanged(string? value) => MarkDirtyIfNeeded();
     [ObservableProperty] private string _bearerToken = string.Empty;
     [ObservableProperty] private string _basicUsername = string.Empty;
     [ObservableProperty] private string _basicPassword = string.Empty;
@@ -187,6 +189,7 @@ public partial class RequestTabViewModel : ObservableObject
         BodyContentType = detail.Body.ContentType;
         AuthType = detail.Auth.Type;
         BearerToken = detail.Auth.BearerToken;
+        OauthProfile = detail.Auth.OAuthProfile;
         BasicUsername = detail.Auth.BasicUsername;
         BasicPassword = detail.Auth.BasicPassword;
         ApiKeyName = detail.Auth.ApiKeyName;
@@ -278,7 +281,7 @@ public partial class RequestTabViewModel : ObservableObject
                 QueryParams.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList(),
                 Headers.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList(),
                 BuildBody(),
-                BuildAuth()), _sendCts.Token);
+                BuildAuth(), InteractiveOAuth: true), _sendCts.Token);
 
             if (!result.Succeeded || result.Value is null)
             {
@@ -449,6 +452,7 @@ public partial class RequestTabViewModel : ObservableObject
     {
         Type = AuthType,
         BearerToken = BearerToken,
+        OAuthProfile = OauthProfile,
         BasicUsername = BasicUsername,
         BasicPassword = BasicPassword,
         ApiKeyName = ApiKeyName,
@@ -509,7 +513,7 @@ public partial class RequestTabViewModel : ObservableObject
     private const int FingerprintBodyLimit = 64 * 1024;
 
     private string ComputeFingerprint() =>
-        $"{Name}|{Method}|{Url}|{BodyMode}|{BodyFingerprint()}|{AuthType}|{BearerToken}|{BasicUsername}|{BasicPassword}|{ApiKeyName}|{ApiKeyValue}|{ApiKeyLocation}|{string.Join(';', QueryParams.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}|{string.Join(';', Headers.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}";
+        $"{Name}|{Method}|{Url}|{BodyMode}|{BodyFingerprint()}|{AuthType}|{OauthProfile}|{BearerToken}|{BasicUsername}|{BasicPassword}|{ApiKeyName}|{ApiKeyValue}|{ApiKeyLocation}|{string.Join(';', QueryParams.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}|{string.Join(';', Headers.Select(r => $"{r.Enabled}:{r.Key}={r.Value}"))}";
 
     /// <summary>
     /// Describes the body cheaply. For large bodies, only the length and the head

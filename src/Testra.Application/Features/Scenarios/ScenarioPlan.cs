@@ -27,7 +27,8 @@ public sealed record ScenarioStep(
     IReadOnlyList<ScenarioPair> Headers,
     string Body,
     IReadOnlyList<ScenarioAssertion> Assertions,
-    IReadOnlyList<ScenarioCapture> Captures)
+    IReadOnlyList<ScenarioCapture> Captures,
+    string? OAuthProfile = null)
 {
     public RequestBody CreateRequestBody()
     {

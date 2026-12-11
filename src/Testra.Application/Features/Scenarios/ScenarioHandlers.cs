@@ -171,7 +171,7 @@ public sealed record RunScenarioCommand(
     ScenarioPlan Plan,
     IProgress<ScenarioStepUpdate>? Progress = null,
     IReadOnlyList<Variable>? RuntimeVariables = null,
-    Func<string, CancellationToken, Task<bool>>? ConfirmOrigin = null)
+    Func<string, CancellationToken, Task<bool>>? ConfirmOrigin = null, bool InteractiveOAuth = false)
     : IRequest<Result<ScenarioRunDto>>;
 
 public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPolicy? policy = null)
@@ -221,11 +221,11 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 ToItems(prepared.Query),
                 ToItems(prepared.Headers),
                 prepared.CreateRequestBody(),
-                new RequestAuth(),
+                new RequestAuth { OAuthProfile = prepared.OAuthProfile },
                 _policy,
                 request.RuntimeVariables,
                 step.Url,
-                request.ConfirmOrigin), cancellationToken);
+                request.ConfirmOrigin, request.InteractiveOAuth), cancellationToken);
 
             if (!send.Succeeded || send.Value is null || !send.Value.Succeeded)
             {
@@ -309,7 +309,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 Apply(a.Expected),
                 a.Name is null ? null : Apply(a.Name),
                 a.Path is null ? null : Apply(a.Path))).ToList(),
-            step.Captures);
+            step.Captures, step.OAuthProfile);
     }
 
     private static List<KeyValuePairItem> ToItems(IReadOnlyList<ScenarioPair> pairs) =>

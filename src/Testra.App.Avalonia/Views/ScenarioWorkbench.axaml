@@ -78,7 +78,8 @@
                              TextWrapping="Wrap" FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
                              PlaceholderText="Body"
                              IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
-                    <TextBox Text="{Binding AssertionText}" AcceptsReturn="True" MinHeight="56"
+                    <TextBox Text="{Binding OauthProfile}" PlaceholderText="OAuth profile (optional)" />
+                          <TextBox Text="{Binding AssertionText}" AcceptsReturn="True" MinHeight="56"
                              TextWrapping="Wrap" FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
                              PlaceholderText="status 201&#x0a;jsonEquals $.id: 15"
                              IsReadOnly="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />

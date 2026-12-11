@@ -75,4 +75,4 @@ internal sealed record RequestSessionTab(
 
 internal sealed record ScenarioSessionStep(
     string Name, string Method, string Url, string Query, string Headers, string Body,
-    string Assertions, string Captures, bool IsExpanded);
+    string Assertions, string Captures, bool IsExpanded, string? OAuthProfile = null);

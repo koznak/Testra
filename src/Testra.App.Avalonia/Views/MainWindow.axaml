@@ -507,6 +507,8 @@
                     <ScrollViewer AllowAutoHide="False" VerticalScrollBarVisibility="Auto">
                       <StackPanel Spacing="12" MaxWidth="520" HorizontalAlignment="Left" Margin="0,8,0,0">
                         <StackPanel Spacing="5">
+                          <TextBox Text="{Binding OauthProfile}" PlaceholderText="OAuth profile (Auth type None)" />
+                          <Button Content="Forget OAuth sign-in" Click="ForgetOAuth_Click" />
                           <TextBlock Text="AUTH TYPE" Classes="fieldLabel" />
                           <ComboBox ItemsSource="{Binding AuthTypes}" SelectedItem="{Binding AuthType}"
                                     Width="220" HorizontalAlignment="Left" />

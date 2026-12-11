@@ -278,6 +278,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void ForgetOAuth_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { SelectedTab.OauthProfile: { Length: > 0 } profile } vm)
+        {
+            await App.Services.GetRequiredService<Testra.Application.Abstractions.Security.IOAuthTokens>().ForgetAsync(profile);
+            vm.StatusMessage = "Local OAuth session cleared.";
+        }
+    }
+
     private void FindResponse_Click(object? sender, RoutedEventArgs e) => ShowResponseFind();
 
     private void ShowResponseFind()

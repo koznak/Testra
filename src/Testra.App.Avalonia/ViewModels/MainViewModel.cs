@@ -122,7 +122,7 @@ public partial class MainViewModel : ObservableObject
             Scenario.Description,
             Scenario.Steps.Select(step => new ScenarioSessionStep(
                 step.Name, step.Method, step.Url, step.QueryText, step.HeaderText, step.Body,
-                step.AssertionText, step.CaptureText, step.IsExpanded)).ToArray()));
+                step.AssertionText, step.CaptureText, step.IsExpanded, step.OauthProfile)).ToArray()));
     }
 
     private async Task RestoreSessionAsync()
@@ -178,7 +178,7 @@ public partial class MainViewModel : ObservableObject
             {
                 Name = step.Name, Method = step.Method, Url = step.Url, QueryText = step.Query,
                 HeaderText = step.Headers, Body = step.Body, AssertionText = step.Assertions,
-                CaptureText = step.Captures, IsExpanded = step.IsExpanded
+                CaptureText = step.Captures, IsExpanded = step.IsExpanded, OauthProfile = step.OAuthProfile
             });
         }
     }
@@ -738,7 +738,7 @@ public partial class MainViewModel : ObservableObject
 
         var step = new ScenarioStep(
             tab.Name, tab.Method, tab.Url, ToScenarioPairs(tab.QueryParams), headers,
-            tab.BodyMode == BodyMode.None ? string.Empty : tab.BodyContent, [], []);
+            tab.BodyMode == BodyMode.None ? string.Empty : tab.BodyContent, [], [], tab.OauthProfile);
         var editor = ScenarioStepViewModel.From(step);
         var validated = editor.Build();
         if (!validated.Succeeded)
@@ -769,6 +769,7 @@ public partial class MainViewModel : ObservableObject
         tab.Name = step.Name;
         tab.Method = step.Method;
         tab.Url = step.Url;
+        tab.OauthProfile = step.OAuthProfile;
         tab.QueryParams.Clear();
         foreach (var pair in step.Query)
         {

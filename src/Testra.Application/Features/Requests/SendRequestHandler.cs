@@ -29,7 +29,8 @@ public sealed record SendRequestCommand(
     ScenarioExecutionPolicy? ScenarioPolicy = null,
     IReadOnlyList<Variable>? RuntimeVariables = null,
     string? HistoryUrl = null,
-    Func<string, CancellationToken, Task<bool>>? ConfirmScenarioOrigin = null) : IRequest<Result<SendRequestResultDto>>;
+    Func<string, CancellationToken, Task<bool>>? ConfirmScenarioOrigin = null,
+    bool InteractiveOAuth = false) : IRequest<Result<SendRequestResultDto>>;
 
 public sealed class SendRequestHandler(
     IHttpRequestExecutor executor,
@@ -40,7 +41,8 @@ public sealed class SendRequestHandler(
     IClock clock,
     VariableResolver variableResolver,
     AuthApplicator authApplicator,
-    ISecretProtector secrets)
+    ISecretProtector secrets,
+    IOAuthTokens? oauth = null)
     : IRequestHandler<SendRequestCommand, Result<SendRequestResultDto>>
 {
     public async Task<Result<SendRequestResultDto>> HandleAsync(
@@ -95,6 +97,32 @@ public sealed class SendRequestHandler(
             }
         }
 
+        var oauthApplied = false;
+        try
+        {
+            if (oauth is not null && request.Auth.Type == AuthType.None &&
+                Uri.TryCreate(resolvedUrl, UriKind.Absolute, out var target))
+            {
+                var profile = request.Auth.OAuthProfile;
+                var token = await oauth.GetAsync(profile, request.CollectionId, target,
+                    request.InteractiveOAuth, cancellationToken);
+                if (token is not null)
+                {
+                    if (headers.Any(header => header.Enabled && header.Key.Equals("Host", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return Result.Failure<SendRequestResultDto>("OAuth-capable requests cannot override the Host header.");
+                    }
+                    headers.RemoveAll(header => header.Key.Equals("Authorization", StringComparison.OrdinalIgnoreCase));
+                    headers.Add(new KeyValuePairItem { Key = "Authorization", Value = $"Bearer {token}", Enabled = true });
+                    oauthApplied = true;
+                }
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Result.Failure<SendRequestResultDto>(ex.Message);
+        }
+
         var execution = await executor.ExecuteAsync(new HttpExecutionRequest
         {
             Method = request.Method,
@@ -102,8 +130,8 @@ public sealed class SendRequestHandler(
             Headers = headers,
             Body = body,
             TimeoutSeconds = settings.RequestTimeoutSeconds,
-            ValidateSsl = request.ScenarioPolicy?.ControlsRedirects == true || settings.ValidateSsl,
-            FollowRedirects = request.ScenarioPolicy?.ControlsRedirects != true && settings.FollowRedirects,
+            ValidateSsl = oauthApplied || request.ScenarioPolicy?.ControlsRedirects == true || settings.ValidateSsl,
+            FollowRedirects = !oauthApplied && request.ScenarioPolicy?.ControlsRedirects != true && settings.FollowRedirects,
             MaxResponseBodyBytes = settings.MaxResponseBodyBytes
         }, cancellationToken);
 

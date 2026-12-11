@@ -94,7 +94,7 @@ public partial class ScenarioViewModel : ObservableObject
         try
         {
             var result = await _mediator.SendAsync(
-                new RunScenarioCommand(workspaceId, environmentId, plan.Value, progress, ConfirmOrigin: confirmOrigin),
+                new RunScenarioCommand(workspaceId, environmentId, plan.Value, progress, ConfirmOrigin: confirmOrigin, InteractiveOAuth: true),
                 token);
             await _ui.RunAsync(() =>
             {
@@ -258,6 +258,8 @@ public partial class ScenarioStepViewModel : ObservableObject
     [ObservableProperty] private bool _isCurrent;
     [ObservableProperty] private bool _isExpanded;
 
+    [ObservableProperty] private string? _oauthProfile;
+
     public string AssertionCountLabel
     {
         get
@@ -275,12 +277,18 @@ public partial class ScenarioStepViewModel : ObservableObject
         QueryText = ScenarioPlanParser.FormatPairs(step.Query),
         HeaderText = ScenarioPlanParser.FormatPairs(step.Headers),
         Body = step.Body,
+        OauthProfile = step.OAuthProfile,
         AssertionText = ScenarioPlanParser.FormatAssertions(step.Assertions),
         CaptureText = ScenarioPlanParser.FormatCaptures(step.Captures)
     };
 
-    public Result<ScenarioStep> Build() =>
-        ScenarioPlanParser.FromEditor(Name, Method, Url, QueryText, HeaderText, Body, AssertionText, CaptureText);
+    public Result<ScenarioStep> Build()
+    {
+        var result = ScenarioPlanParser.FromEditor(Name, Method, Url, QueryText, HeaderText, Body, AssertionText, CaptureText);
+        return result.Value is { } step
+            ? Result.Success(step with { OAuthProfile = OauthProfile })
+            : result;
+    }
 }
 
 public partial class ScenarioStepResultViewModel : ObservableObject

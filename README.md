@@ -133,3 +133,27 @@ changes. For larger features, open an issue to discuss the approach.
 
 Testra is open source under the [MIT License](LICENSE). Testra is an independent project.
 Postman is referenced for collection-format compatibility and benchmark context.
+
+### OAuth profiles
+
+Set `TESTRA_OAUTH_PROFILES` to the path of a local JSON file, or place `oauth-profiles.json` beside the default workspace database.
+
+```json
+{
+  "profiles": {
+    "staging": {
+      "grant": "authorization_code",
+      "clientId": "testra-desktop",
+      "authorizationEndpoint": "https://login.example.test/authorize",
+      "tokenEndpoint": "https://login.example.test/token",
+      "origins": ["https://api.example.test"],
+      "scope": "read write"
+    }
+  },
+  "collectionDefaults": {}
+}
+```
+
+Enter the profile name in the request Auth tab (Auth type **None**) or in a scenario step. Use `-` to opt out of a collection default. Collection defaults map collection IDs to profile names. Desktop sends open the system browser when sign-in is needed. Register a loopback redirect for `http://127.0.0.1:<port>/callback/` with your provider. Tokens remain in memory for the app session.
+
+For CI, configure the same profile name in a separate file with `"grant": "client_credentials"` and `"secretEnvironmentVariable": "TESTRA_OAUTH_CLIENT_SECRET"`. Supply the secret through the CI environment. OAuth requests validate TLS and stop at redirects.

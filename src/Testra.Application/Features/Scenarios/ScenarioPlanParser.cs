@@ -195,7 +195,7 @@ public static class ScenarioPlanParser
             headers.Value,
             ReadString(element, "body") ?? string.Empty,
             assertions.Value,
-            captures.Value));
+            captures.Value, ReadString(element, "oauthProfile")));
     }
 
     private static Result<IReadOnlyList<ScenarioPair>> ParsePairs(string? text, string label)
