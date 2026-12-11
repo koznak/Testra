@@ -1,111 +1,103 @@
 # Testra
 
-**A lightweight, Postman-like API client for Windows, macOS, and Linux.**
+**Open-source, local-first API client with AI-assisted testing.**
 
-Testra covers the everyday HTTP workflow — build a request, organise it in collections, switch
-environments, inspect the response — without the weight of a full collaboration suite. It is a
-single desktop app with no account, no telemetry, and no cloud dependency: your work lives in a
-local SQLite database on your own machine.
+Build and debug HTTP requests on Windows, macOS, and Linux. Turn a request or a plain-language
+description into a reviewable test scenario, then run the same saved plan from the desktop or
+in CI. Testra is [MIT licensed](LICENSE), stores your workspace locally, and requires no account.
+AI drafting is optional.
 
-![Testra main window, dark theme](docs/images/main-window-dark.png)
+![Testra scenario workbench with a passing and a failing check](docs/images/scenario-workbench.png)
 
-<p align="center">
-  <em>Request builder · collections · environments · response viewer · history</em>
-</p>
+## Quick start
 
-| | |
-|---|---|
-| **Platforms** | Windows · macOS · Linux |
-| **UI** | Avalonia 12 (single XAML UI shared by all three) |
-| **Stack** | .NET 10 · EF Core · SQLite · CommunityToolkit.Mvvm |
-| **Architecture** | Clean Architecture — shared Domain / Application / Infrastructure |
-| **License** | [MIT](LICENSE) |
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), then run:
 
----
+```sh
+git clone https://github.com/koznak/Testra.git
+cd Testra
+dotnet run --project src/Testra.App.Avalonia
+```
 
-## Why another API client?
+See [packaging](docs/packaging.md) for self-contained builds.
 
-Most API clients have grown into collaboration platforms. Testra goes the other way: one window,
-local data, and the HTTP features you reach for a hundred times a day. No sign-in, no workspace
-invites, no sync server between you and your request.
+## Build and debug HTTP requests
 
-## Features
+Organize requests in collections and folders, switch environments, and reuse values with
+`{{variables}}`. The editor supports common HTTP methods, query parameters, headers, raw and
+form bodies, and bearer, basic, and API-key authentication. Inspect status, timing, and headers,
+search the response preview, or expand nested objects in the JSON tree.
 
-- **Request builder** — GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS with query params, headers,
-  body, and auth
-- **Collections** — folders and saved requests, with explicit dirty/save state so nothing is
-  written behind your back
-- **Environments** — named environments and `{{variable}}` substitution
-- **Auth** — none, bearer token, basic, and API key (header or query)
-- **Response viewer** — pretty-printed JSON, raw body, and response headers
-- **History** — recent requests, ready to revisit
-- **Postman interop** — Collection v2.1 import and export
-- **Privacy by default** — everything is local; secrets are protected with DPAPI on Windows and a
-  local AES key elsewhere
-- **Scenario runner** — the home of the window. Describe a case, review the requests it will send, then see pass or fail. Request is the manual editor, and switching keeps both.
+Use **Add to scenario** to turn the current request into an editable test step. Postman Collection
+v2.1 import and export help you move collections between tools. Exports keep Auth variable references
+and omit literal values from the Auth editor.
 
-Testra protects literal values in the Auth editor when you save or import a request. Existing
-requests are upgraded when saved. Postman exports keep Auth variable references and omit
-literal Auth credentials. Review URLs, custom headers, and bodies for secrets before sharing.
+![Testra request editor and response viewer in dark theme](docs/images/main-window-dark.png)
 
-### Scenario runner
+<details>
+<summary>Light theme and request history</summary>
 
-The app opens on Scenario. Request is the manual editor. Switching between them keeps the draft, the results, and the open request tabs. When you close
-the app, Testra stores open tabs and drafts in an encrypted local session and restores them
-when you reopen the same workspace.
+![Testra request editor with an expandable JSON response in light theme](docs/images/main-window-light.png)
 
-Write the endpoint, the parameters, and what you expect. Testra asks the model you configure in
-Settings for a plan of at most eight HTTP calls, shows that plan, and sends nothing until you press
-Run. Status, body text, a header, a JSON path, and a time limit are checked in the app. The response
-is not sent back to the model.
+![Testra request editor with history open](docs/images/history-panel.png)
 
-The endpoint is any OpenAI-compatible URL, including a local one such as Ollama. The API key stays
-on this machine. The draft is told the names of the active environment's variables, and secret
-values stay behind `{{placeholders}}` until the request is sent.
+</details>
 
-Use **Open** and **Save** in Scenario to work with versioned `.testra.json` files.
-Use `{{variable}}` placeholders for secrets before saving a scenario you plan to share.
-Scenario files contain the step text, including any literal values you entered.
+Screenshots show the current Testra UI with sample data.
 
-Run a saved plan from the same machine or a CI worker without configuring a model:
+## Draft, review, and run scenarios
+
+1. Open **Scenario**. Add a request manually or configure an OpenAI-compatible endpoint in **Settings**, including a local provider such as Ollama, and draft a plan from a description.
+2. Review and edit the plan before selecting **Run**. A plan supports up to eight HTTP steps, assertions for status, body text, headers, JSON paths, and duration, and captures that pass values to later steps.
+3. Inspect expected and actual values for failed assertions. Use **Open in Request** to debug a step in the manual editor.
+4. Save the plan as a versioned `.testra.json` file. Use variable references for credentials before sharing the file or checking it into Git.
+
+Testra opens in Scenario by default. Choose **Settings → Startup view** to start in Request instead.
+The app restores open tabs, drafts, and the request/response split across restarts.
+
+### Run a saved scenario in CI
 
 ```sh
 dotnet run --project src/Testra.Cli -- run smoke.testra.json --junit testra-results.xml
 ```
 
-The CLI uses the local workspace by default. Pass `--environment <name>` to select a saved
-environment explicitly and `--database <file>` to use a separate SQLite workspace. CI can set
-`TESTRA_VAR_baseUrl` or `TESTRA_VAR_token` to supply request variables for the current process.
-These values take precedence over saved variables. Exit codes
-are 0 for a passing run, 1 for a failed step, 2 for usage, input, or runtime errors, and 130
-for cancellation. The JUnit report includes step numbers and failure counts and omits HTTP content.
+| Option | Purpose |
+| --- | --- |
+| `--environment <name>` | Use a saved environment from the workspace |
+| `--database <file>` | Use a separate SQLite workspace |
+| `--junit <file>` | Write a report with step numbers and failure counts |
+| `--confirm-host <name>` | Approve a destination that requires confirmation for this run |
+| `TESTRA_VAR_<name>` | Override a request variable for the current process |
 
-Managed runs can set `TESTRA_SCENARIO_ALLOWED_HOSTS` to a comma-separated list of exact
-hostnames before starting the desktop app or CLI. Testra checks the resolved host before
-each scenario request. With the list configured, scenario requests validate TLS certificates
-and stop at redirects. Set `TESTRA_SCENARIO_CONFIRM_HOSTS` to require confirmation
-before sending to addresses such as production. The desktop prompts with the resolved
-origin. In CI, pass `--confirm-host <name>` for each destination approved for that run.
-Both settings apply to scenario execution.
+The CLI runs saved plans without an AI provider. Exit codes are `0` for pass, `1` for a failed
+step, `2` for a usage, input, or runtime error, and `130` for cancellation.
 
-### Deliberately not in v1
+## Privacy and managed runs
 
-Scripts, GraphQL, WebSockets, gRPC, mock servers, generated docs, and cloud sync stay out of this
-version. The scenario runner is a reviewed list of HTTP calls, and it is separate from a script host.
+Testra stores workspace data in local SQLite and protects saved Auth credentials and desktop
+session drafts. New history entries omit query strings, headers, bodies, and Auth values.
+Older history entries can still contain request data. Postman and scenario files can contain
+literal values entered in URLs, custom headers, or bodies, so review them before sharing.
 
-### Themes
+API calls go to the selected destinations. AI drafting sends the description and active
+environment variable names to the configured model endpoint. HTTP responses and saved
+environment variable values stay out of the draft prompt.
 
-Both a dark and a light theme ship with the app, and switching is instant. The window above is the
-dark theme; the same layout in light:
+Set `TESTRA_SCENARIO_ALLOWED_HOSTS` to a comma-separated list of exact scenario destinations.
+Set `TESTRA_SCENARIO_CONFIRM_HOSTS` to require approval before sending to selected hosts.
+Managed scenario requests stop at redirects and validate TLS certificates for HTTPS.
+The desktop prompts with the resolved origin. For CI, use `--confirm-host`.
 
-![Testra main window, light theme](docs/images/main-window-light.png)
+## Keyboard shortcuts
 
-The history drawer, reachable from the toolbar or `Ctrl+H`:
-
-![History panel](docs/images/history-panel.png)
-
-> These screenshots are rendered from the UI harness with sample data, so the request names and
-> responses are illustrative.
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+Enter` | Send request |
+| `Ctrl+S` | Save request |
+| `Ctrl+N` | Open scratch tab |
+| `Ctrl+P` | Find a saved request |
+| `Ctrl+F` | Find text in the response preview |
+| `Ctrl+H` | Toggle request history |
 
 ## Measured against Postman
 
@@ -119,111 +111,22 @@ The clock starts at process launch and stops when the main window is visible and
 
 Testra loaded its local database (`testra.db`, 120 KB). Postman loaded the existing local profile: the workspace store is about 380 KB, inside a 111 MB roaming profile that also holds Chromium cache. The numbers are from this PC on this date, and they cover start time and memory only.
 
----
+## Development
 
-## Quick start
+Testra uses Avalonia, .NET, EF Core, and SQLite. The desktop app and CLI share the application,
+domain, and infrastructure layers. See [architecture](docs/architecture.md) for details.
 
-**Requirements:** [.NET 10 SDK](https://dotnet.microsoft.com/download)
-
-```bash
-git clone https://github.com/koznak/Testra.git
-cd Testra
-dotnet restore
-dotnet build Testra.sln -c Debug
-dotnet run --project src/Testra.App.Avalonia/Testra.App.Avalonia.csproj -c Debug
-```
-
-Or open `Testra.sln` in your IDE and run the `Testra.App.Avalonia` project.
-
-For self-contained builds per OS, see [docs/packaging.md](docs/packaging.md).
-
----
-
-## Keyboard shortcuts
-
-| Shortcut | Action |
-|----------|--------|
-| `Ctrl+Enter` | Send request |
-| `Ctrl+S` | Save request |
-| `Ctrl+N` | New scratch tab |
-| `Ctrl+P` | Find a saved request |
-
----
-
-## Where your data lives
-
-A local SQLite database under the OS application-data folder:
-
-| OS | Path |
-|----|------|
-| Windows | `%LocalAppData%\Testra\testra.db` |
-| macOS / Linux | `~/.local/share/Testra/testra.db` |
-
-Workspace data is stored locally. API requests go to their configured destinations, and AI drafting sends the description and active environment variable names to your configured model endpoint. History records request metadata and omits query strings, headers, bodies, and authentication fields from new entries. Deleting the database resets the app.
-
----
-
-## Solution layout
-
-```
-src/
-  Testra.Domain/          # Entities, value objects, variable & auth logic
-  Testra.Application/     # Use cases, ports, DTOs
-  Testra.Infrastructure/  # SQLite, HttpClient, Postman, secret protection
-  Testra.App.Avalonia/    # Cross-platform Avalonia UI
-tests/
-  Testra.Domain.Tests/
-  Testra.Application.Tests/
-  Testra.Infrastructure.Tests/
-docs/
-  architecture.md
-  packaging.md
-```
-
-Dependencies point inward: the UI and Infrastructure depend on Application, which depends on
-Domain. Domain depends on nothing. Infrastructure and UI are replaceable without touching the
-core rules. Details: [docs/architecture.md](docs/architecture.md).
-
----
-
-## Building and testing
-
-```bash
+```sh
 dotnet build Testra.sln -c Release
 dotnet test Testra.sln
 ```
 
-The test suite covers Domain, Application, and Infrastructure, and includes NetArchTest rules that
-fail the build if a layer starts referencing something it should not.
-
----
-
-## Roadmap
-
-1. Polish macOS and Linux packaging and signing
-2. Optional team sync behind an `IWorkspaceSync` port
-3. Scripts, GraphQL, and broader protocol support once the HTTP core is solid
-
----
-
 ## Contributing
 
-Issues and pull requests are welcome.
-
-- Keep Domain free of UI and infrastructure dependencies — the architecture tests enforce this.
-- Prefer small, focused changes, and add tests where behaviour changes.
-- Match the existing style; `.editorconfig` encodes the formatting rules.
-
-If you are planning something larger than a bug fix, open an issue first so we can agree on the
-approach before you write it.
-
----
+Issues and pull requests are welcome. Keep changes focused and include tests for behavior
+changes. For larger features, open an issue to discuss the approach.
 
 ## License
 
-Released under the [MIT License](LICENSE). You are free to use, modify, and distribute this
-software, including commercially, provided the copyright notice and permission notice are
-retained.
-
-Testra is not affiliated with Postman. "Postman" is referenced only to describe the import/export
-format it supports.
+Testra is open source under the [MIT License](LICENSE). Testra is an independent project.
+Postman is referenced for collection-format compatibility and benchmark context.
