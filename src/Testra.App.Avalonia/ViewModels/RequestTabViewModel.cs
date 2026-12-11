@@ -106,15 +106,7 @@ public partial class RequestTabViewModel : ObservableObject
 
     public bool HasResponse => !string.IsNullOrWhiteSpace(ResponseBody) || StatusCode is not null || !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    /// <summary>
-    /// True when the body is small enough to render as wrapped, pretty-printed text.
-    /// </summary>
-    public bool UseInlineBody => ResponseBody.Length <= InlineBodyLimit;
-
-    /// <summary>
-    /// True for large bodies, rendered unwrapped and without reformatting.
-    /// </summary>
-    public bool UseEditorBody => ResponseBody.Length > InlineBodyLimit;
+    public string RawResponsePreview { get; private set; } = string.Empty;
 
     public bool HasBodyNote => !string.IsNullOrEmpty(ResponseBodyNote);
 
@@ -162,12 +154,12 @@ public partial class RequestTabViewModel : ObservableObject
     partial void OnResponseBodyChanged(string value)
     {
         OnPropertyChanged(nameof(HasResponse));
-        OnPropertyChanged(nameof(UseInlineBody));
-        OnPropertyChanged(nameof(UseEditorBody));
     }
 
     partial void OnResponseBodyFullChanged(string value)
     {
+        RawResponsePreview = ResponseBodyFormatter.Bound(value);
+        OnPropertyChanged(nameof(RawResponsePreview));
         _responseJsonTree = null;
         OnPropertyChanged(nameof(ResponseJsonTree));
         OnPropertyChanged(nameof(HasResponseJsonTree));
@@ -548,7 +540,6 @@ public partial class RequestTabViewModel : ObservableObject
     /// rendered with wrapping. Long wrapped text runs are expensive to lay out,
     /// so anything larger is shown unwrapped and preview-capped instead.
     /// </summary>
-    internal const int InlineBodyLimit = ResponseBodyFormatter.DefaultInlineLimit;
 
     private static string FormatSize(long bytes) => bytes switch
     {

@@ -1,79 +1,92 @@
+using System.Buffers;
+using System.Text;
 using System.Text.Json;
 
 namespace Testra.Application.Common;
 
-/// <summary>
-/// Turns a raw response body into text safe to hand to a UI text control.
-/// </summary>
-/// <remarks>
-/// Text controls lay out every character they are given, on the UI thread.
-/// Binding a multi-megabyte body (even unwrapped) blocks the UI for seconds or
-/// minutes and can allocate gigabytes of layout runs. This formatter keeps the
-/// displayed text bounded and reports how much of the body is actually shown,
-/// while the caller retains the full body for copying.
-/// </remarks>
+/// <summary>Builds a bounded response preview for desktop text layout.</summary>
 public static class ResponseBodyFormatter
 {
-    /// <summary>
-    /// Below this length the body is pretty-printed and rendered with wrapping.
-    /// Larger bodies are rendered unwrapped, because wrapping a long run forces
-    /// expensive line-break work during layout.
-    /// </summary>
-    public const int DefaultInlineLimit = 10_000;
-
-    /// <summary>
-    /// Maximum number of characters ever bound to a text control. This bounds the
-    /// one-off cost of the first render as well as steady-state layout.
-    /// </summary>
     public const int DefaultPreviewLimit = 25_000;
 
-    private static readonly JsonSerializerOptions IndentedOptions = new() { WriteIndented = true };
-
-    public static ResponseBodyPreview Format(
-        string? body,
-        int inlineLimit = DefaultInlineLimit,
-        int previewLimit = DefaultPreviewLimit)
+    public static ResponseBodyPreview Format(string? body, int previewLimit = DefaultPreviewLimit)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(previewLimit);
         if (string.IsNullOrEmpty(body))
         {
-            return new ResponseBodyPreview(string.Empty, string.Empty, false);
+            return new(string.Empty, string.Empty, false);
         }
 
-        var length = body.Length;
-
-        // Bounded preview: the caller keeps the full body for copying.
-        if (length > previewLimit)
+        var raw = Bound(body, previewLimit);
+        var partial = raw.Length < body.Length;
+        var start = raw.AsSpan().TrimStart();
+        if (start.IsEmpty || start[0] is not ('{' or '['))
         {
-            return new ResponseBodyPreview(
-                body[..previewLimit],
-                $"Preview limited to the first {previewLimit:N0} of {length:N0} characters — use Copy for the full response.",
-                true);
-        }
-
-        // Large but displayable: show as-is, unwrapped. Re-indenting would inflate
-        // the text handed to layout, and wrapping causes extra line-break passes.
-        if (length > inlineLimit)
-        {
-            return new ResponseBodyPreview(
-                body,
-                $"Large response ({length:N0} characters) shown unwrapped — use Copy for the full body.",
-                true);
+            return Preview(raw, partial, previewLimit);
         }
 
         try
         {
-            using var doc = JsonDocument.Parse(body);
-            return new ResponseBodyPreview(JsonSerializer.Serialize(doc, IndentedOptions), string.Empty, false);
+            // Parse only the displayable prefix and stop writing once indentation reaches the budget.
+            var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(raw), isFinalBlock: !partial, state: default);
+            var output = new ArrayBufferWriter<byte>();
+            using var writer = new Utf8JsonWriter(output, new JsonWriterOptions { Indented = true });
+
+            while (reader.Read())
+            {
+                CopyToken(ref reader, writer);
+                if (writer.BytesPending + writer.BytesCommitted > previewLimit)
+                {
+                    writer.Flush();
+                    return Preview(Bound(Encoding.UTF8.GetString(output.WrittenSpan), previewLimit),
+                        partial: true, previewLimit);
+                }
+            }
+
+            writer.Flush();
+            return Preview(Encoding.UTF8.GetString(output.WrittenSpan), partial, previewLimit);
         }
         catch (JsonException)
         {
-            // Not valid JSON: show it verbatim.
-            return new ResponseBodyPreview(body, string.Empty, false);
+            return Preview(raw, partial, previewLimit);
+        }
+    }
+
+    public static string Bound(string text, int limit = DefaultPreviewLimit)
+    {
+        if (text.Length <= limit)
+        {
+            return text;
+        }
+
+        // Avoid cutting a UTF-16 surrogate pair at the preview edge.
+        return text[..(limit > 0 && char.IsHighSurrogate(text[limit - 1]) ? limit - 1 : limit)];
+    }
+
+    private static ResponseBodyPreview Preview(string text, bool partial, int limit) =>
+        new(text, partial ? $"Preview limited to {limit:N0} characters — use Copy for the full response." : string.Empty, partial);
+
+    private static void CopyToken(ref Utf8JsonReader reader, Utf8JsonWriter writer)
+    {
+        switch (reader.TokenType)
+        {
+            case JsonTokenType.StartObject: writer.WriteStartObject(); break;
+            case JsonTokenType.EndObject: writer.WriteEndObject(); break;
+            case JsonTokenType.StartArray: writer.WriteStartArray(); break;
+            case JsonTokenType.EndArray: writer.WriteEndArray(); break;
+            case JsonTokenType.PropertyName: writer.WritePropertyName(reader.GetString()!); break;
+            case JsonTokenType.String: writer.WriteStringValue(reader.GetString()); break;
+            case JsonTokenType.True: writer.WriteBooleanValue(true); break;
+            case JsonTokenType.False: writer.WriteBooleanValue(false); break;
+            case JsonTokenType.Null: writer.WriteNullValue(); break;
+            case JsonTokenType.Number:
+                using (var number = JsonDocument.ParseValue(ref reader))
+                {
+                    number.RootElement.WriteTo(writer);
+                }
+                break;
         }
     }
 }
 
-/// <param name="Text">Bounded text that is safe to bind to a text control.</param>
-/// <param name="Note">Non-empty when the preview does not cover the whole body.</param>
-/// <param name="IsPartial">True when the displayed text omits part of the body.</param>
 public sealed record ResponseBodyPreview(string Text, string Note, bool IsPartial);

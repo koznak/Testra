@@ -410,7 +410,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var body = tab.ResponseBody;
+        var body = tab.RawResponsePreview;
         var start = Math.Clamp(RawResponseText.SelectionEnd, 0, body.Length);
         var next = body.IndexOf(needle, start, StringComparison.OrdinalIgnoreCase);
         if (next < 0 && start > 0)

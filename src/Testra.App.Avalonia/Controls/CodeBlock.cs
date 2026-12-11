@@ -48,6 +48,11 @@ public class CodeBlock : SelectableTextBlock
     {
         CodeProperty.Changed.AddClassHandler<CodeBlock>((b, _) => b.Rebuild());
         HighlightProperty.Changed.AddClassHandler<CodeBlock>((b, _) => b.Rebuild());
+        KeyBrushProperty.Changed.AddClassHandler<CodeBlock>((b, _) => b.Rebuild());
+        StringBrushProperty.Changed.AddClassHandler<CodeBlock>((b, _) => b.Rebuild());
+        NumberBrushProperty.Changed.AddClassHandler<CodeBlock>((b, _) => b.Rebuild());
+        LiteralBrushProperty.Changed.AddClassHandler<CodeBlock>((b, _) => b.Rebuild());
+        PunctuationBrushProperty.Changed.AddClassHandler<CodeBlock>((b, _) => b.Rebuild());
     }
 
     public string? Code
@@ -178,7 +183,7 @@ public class CodeBlock : SelectableTextBlock
                 }
 
                 // A bare token must actually start with a number or sign followed by a digit.
-                if (end > i + 1 && (char.IsDigit(text[i + 1]) || c == '-'))
+                if (char.IsAsciiDigit(c) || (i + 1 < text.Length && char.IsAsciiDigit(text[i + 1])))
                 {
                     FlushPlain(i);
                     Inlines!.Add(new Run(text[i..end]) { Foreground = NumberBrush ?? Foreground });

@@ -54,22 +54,30 @@ public class ResponseBodyFormatterTests
         result.Note.Should().Contain("Preview limited");
     }
 
-    [Fact]
-    public void Format_MediumBody_IsNotReformatted_ButFlagged()
+    [Theory]
+    [InlineData(7_500)]
+    [InlineData(20_000)]
+    public void Format_LargeCompactJson_IsIndentedWithinPreviewBudget(int items)
     {
-        // Between the inline limit and the preview cap: valid JSON, yet re-indenting
-        // it would inflate the text handed to layout.
-        var body = "[" + string.Join(',', Enumerable.Repeat("1", 7_500)) + "]"; // ~15,001 chars
-
-        body.Length.Should().BeInRange(
-            ResponseBodyFormatter.DefaultInlineLimit + 1,
-            ResponseBodyFormatter.DefaultPreviewLimit);
+        var body = "[" + string.Join(',', Enumerable.Repeat("1", items)) + "]";
 
         var result = ResponseBodyFormatter.Format(body);
 
-        result.Text.Should().Be(body, "medium bodies are shown as-is, not re-serialized");
+        result.Text.Should().StartWith($"[{Environment.NewLine}  1,");
+        result.Text.Length.Should().BeLessThanOrEqualTo(ResponseBodyFormatter.DefaultPreviewLimit);
         result.IsPartial.Should().BeTrue();
-        result.Note.Should().Contain("Large response");
+        result.Note.Should().Contain("Preview limited");
+    }
+
+    [Fact]
+    public void Format_CompleteMediumJson_RemainsComplete()
+    {
+        var body = "{\"value\":\"" + new string('x', 12_000) + "\"}";
+
+        var result = ResponseBodyFormatter.Format(body);
+
+        result.Text.Should().StartWith($"{{{Environment.NewLine}  \"value\": \"");
+        result.IsPartial.Should().BeFalse();
     }
 
     [Fact]
@@ -86,7 +94,7 @@ public class ResponseBodyFormatterTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    [InlineData(ResponseBodyFormatter.DefaultInlineLimit)]
+    [InlineData(ResponseBodyFormatter.DefaultPreviewLimit)]
     public void Format_AtOrBelowInlineLimit_IsNotPartial(int length)
     {
         var result = ResponseBodyFormatter.Format(new string('a', length));

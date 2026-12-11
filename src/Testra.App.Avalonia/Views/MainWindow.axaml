@@ -621,22 +621,14 @@
                       <ScrollViewer AllowAutoHide="False"
                                     VerticalScrollBarVisibility="Auto"
                                     HorizontalScrollBarVisibility="Auto">
-                        <Panel>
-                          <ctl:CodeBlock Code="{Binding ResponseBody}" Classes="mono"
-                                         TextWrapping="Wrap"
-                                         IsVisible="{Binding UseInlineBody}"
-                                         KeyBrush="{DynamicResource TestraJsonKeyBrush}"
-                                         StringBrush="{DynamicResource TestraJsonStringBrush}"
-                                         NumberBrush="{DynamicResource TestraJsonNumberBrush}"
-                                         LiteralBrush="{DynamicResource TestraJsonLiteralBrush}"
-                                         PunctuationBrush="{DynamicResource TestraJsonPunctBrush}" />
-                          <!-- Large responses render unwrapped: wrapping a huge text run
-                               forces a full layout pass on the UI thread. -->
-                          <ctl:CodeBlock Code="{Binding ResponseBody}" Classes="mono"
-                                         Highlight="False"
-                                         TextWrapping="NoWrap"
-                                         IsVisible="{Binding UseEditorBody}" />
-                        </Panel>
+                        <ctl:CodeBlock Code="{Binding ResponseBody}"
+                                       FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
+                                       TextWrapping="NoWrap"
+                                       KeyBrush="{DynamicResource TestraJsonKeyBrush}"
+                                       StringBrush="{DynamicResource TestraJsonStringBrush}"
+                                       NumberBrush="{DynamicResource TestraJsonNumberBrush}"
+                                       LiteralBrush="{DynamicResource TestraJsonLiteralBrush}"
+                                       PunctuationBrush="{DynamicResource TestraJsonPunctBrush}" />
                       </ScrollViewer>
                     </TabItem>
                     <TabItem Header="Raw">
@@ -649,7 +641,7 @@
                           <Button Grid.Column="1" Classes="ghost" Content="Find next" Click="ResponseFindNext_Click" />
                           <Button Grid.Column="2" Classes="ghost" Content="Close" Click="ResponseFindClose_Click" />
                         </Grid>
-                        <TextBox x:Name="RawResponseText" Grid.Row="1" Text="{Binding ResponseBody, Mode=OneWay}"
+                        <TextBox x:Name="RawResponseText" Grid.Row="1" Text="{Binding RawResponsePreview, Mode=OneWay}"
                                  FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
                                  IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
                                  AutomationProperties.Name="Response body preview"
