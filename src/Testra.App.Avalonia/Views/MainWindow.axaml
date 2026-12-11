@@ -596,6 +596,12 @@
 
                   <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
                     <Button Classes="icon" IsVisible="{Binding HasResponse}"
+                            ToolTip.Tip="Find in response preview (Ctrl+F)"
+                            AutomationProperties.Name="Find in response preview"
+                            Click="FindResponse_Click">
+                      <ctl:Glyph Data="{DynamicResource IconSearch}" Size="13" />
+                    </Button>
+                    <Button Classes="icon" IsVisible="{Binding HasResponse}"
                             ToolTip.Tip="Copy response body" Click="CopyResponse_Click">
                       <ctl:Glyph Data="{DynamicResource IconCopy}" Size="13" />
                     </Button>
@@ -628,12 +634,22 @@
                       </ScrollViewer>
                     </TabItem>
                     <TabItem Header="Raw">
-                      <ScrollViewer AllowAutoHide="False"
-                                    VerticalScrollBarVisibility="Auto"
-                                    HorizontalScrollBarVisibility="Auto">
-                        <ctl:CodeBlock Code="{Binding ResponseBody}" Classes="mono"
-                                       Highlight="False" TextWrapping="NoWrap" />
-                      </ScrollViewer>
+                      <Grid RowDefinitions="Auto,*">
+                        <Grid x:Name="ResponseFindBar" ColumnDefinitions="*,Auto,Auto"
+                              ColumnSpacing="6" Margin="0,6,0,6" IsVisible="False">
+                          <TextBox x:Name="ResponseFindText" PlaceholderText="Find in response preview"
+                                   AutomationProperties.Name="Find in response preview"
+                                   KeyDown="ResponseFind_KeyDown" TextChanged="ResponseFind_TextChanged" />
+                          <Button Grid.Column="1" Classes="ghost" Content="Find next" Click="ResponseFindNext_Click" />
+                          <Button Grid.Column="2" Classes="ghost" Content="Close" Click="ResponseFindClose_Click" />
+                        </Grid>
+                        <TextBox x:Name="RawResponseText" Grid.Row="1" Text="{Binding ResponseBody, Mode=OneWay}"
+                                 FontFamily="{DynamicResource TestraMonoFont}" FontSize="12"
+                                 IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
+                                 AutomationProperties.Name="Response body preview"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                      </Grid>
                     </TabItem>
                     <TabItem Header="Headers">
                       <ScrollViewer AllowAutoHide="False"

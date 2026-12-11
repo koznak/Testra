@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Testra.App.Avalonia.ViewModels;
 using Testra.Application.Abstractions.System;
@@ -35,6 +36,14 @@ public partial class MainWindow : Window
     protected override async void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (e.Key == Key.F && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta &&
+            ViewModel is { IsRequestMode: true, SelectedTab.HasResponse: true })
+        {
+            e.Handled = true;
+            ShowResponseFind();
+            return;
+        }
+
         if (e.Key == Key.P && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta)
         {
             e.Handled = true;
@@ -266,6 +275,80 @@ public partial class MainWindow : Window
         {
             await ViewModel!.ReopenHistoryCommand.ExecuteAsync(item);
         }
+    }
+
+    private void FindResponse_Click(object? sender, RoutedEventArgs e) => ShowResponseFind();
+
+    private void ShowResponseFind()
+    {
+        if (ViewModel?.SelectedTab is not { } tab)
+        {
+            return;
+        }
+
+        tab.SelectedResponseTab = 1;
+        ResponseFindBar.IsVisible = true;
+        Dispatcher.UIThread.Post(() => ResponseFindText.Focus(), DispatcherPriority.Input);
+    }
+
+    private void ResponseFind_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            FindNextResponseMatch();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            ResponseFindBar.IsVisible = false;
+            RawResponseText.Focus();
+            e.Handled = true;
+        }
+    }
+
+    private void ResponseFind_TextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (RawResponseText is { } preview)
+        {
+            preview.SelectionStart = 0;
+            preview.SelectionEnd = 0;
+        }
+    }
+
+    private void ResponseFindNext_Click(object? sender, RoutedEventArgs e) => FindNextResponseMatch();
+
+    private void ResponseFindClose_Click(object? sender, RoutedEventArgs e)
+    {
+        ResponseFindBar.IsVisible = false;
+        RawResponseText.Focus();
+    }
+
+    private void FindNextResponseMatch()
+    {
+        if (ViewModel is not { SelectedTab: { } tab } vm ||
+            ResponseFindText.Text is not { Length: > 0 } needle)
+        {
+            return;
+        }
+
+        var body = tab.ResponseBody;
+        var start = Math.Clamp(RawResponseText.SelectionEnd, 0, body.Length);
+        var next = body.IndexOf(needle, start, StringComparison.OrdinalIgnoreCase);
+        if (next < 0 && start > 0)
+        {
+            next = body.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (next < 0)
+        {
+            vm.StatusMessage = "No matches in the response preview.";
+            return;
+        }
+
+        RawResponseText.CaretIndex = next;
+        RawResponseText.SelectionStart = next;
+        RawResponseText.SelectionEnd = next + needle.Length;
+        vm.StatusMessage = $"Response match at character {next + 1}.";
     }
 
     private async void CopyResponse_Click(object? sender, RoutedEventArgs e)
