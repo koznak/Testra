@@ -157,3 +157,9 @@ Set `TESTRA_OAUTH_PROFILES` to the path of a local JSON file, or place `oauth-pr
 Enter the profile name in the request Auth tab (Auth type **None**) or in a scenario step. Use `-` to opt out of a collection default. Collection defaults map collection IDs to profile names. Desktop sends open the system browser when sign-in is needed. Register a loopback redirect for `http://127.0.0.1:<port>/callback/` with your provider. Tokens remain in memory for the app session.
 
 For CI, configure the same profile name in a separate file with `"grant": "client_credentials"` and `"secretEnvironmentVariable": "TESTRA_OAUTH_CLIENT_SECRET"`. Supply the secret through the CI environment. OAuth requests validate TLS and stop at redirects.
+
+### OpenAPI contract checks
+
+Select **OpenAPI** to review and import selected operations from a local OpenAPI 3.0 or 3.1 JSON or YAML file. The importer groups requests by tag, sets a collection `baseUrl` when the document declares an absolute server, and supports local, non-recursive references. You can assign an existing OAuth profile during import.
+
+Send an imported request to validate its JSON response against the documented status, media type and schema. **Add to scenario** carries the contract and a documented success check into the saved plan. Supply path variables and `baseUrl` from the active environment or `TESTRA_VAR_` values when running a standalone scenario.

@@ -260,6 +260,8 @@ public partial class ScenarioStepViewModel : ObservableObject
 
     [ObservableProperty] private string? _oauthProfile;
 
+    public IReadOnlyList<Testra.Domain.ValueObjects.ResponseContract>? ResponseContracts { get; set; }
+
     public string AssertionCountLabel
     {
         get
@@ -278,6 +280,7 @@ public partial class ScenarioStepViewModel : ObservableObject
         HeaderText = ScenarioPlanParser.FormatPairs(step.Headers),
         Body = step.Body,
         OauthProfile = step.OAuthProfile,
+        ResponseContracts = step.ResponseContracts,
         AssertionText = ScenarioPlanParser.FormatAssertions(step.Assertions),
         CaptureText = ScenarioPlanParser.FormatCaptures(step.Captures)
     };
@@ -286,7 +289,7 @@ public partial class ScenarioStepViewModel : ObservableObject
     {
         var result = ScenarioPlanParser.FromEditor(Name, Method, Url, QueryText, HeaderText, Body, AssertionText, CaptureText);
         return result.Value is { } step
-            ? Result.Success(step with { OAuthProfile = OauthProfile })
+            ? Result.Success(step with { OAuthProfile = OauthProfile, ResponseContracts = ResponseContracts })
             : result;
     }
 }

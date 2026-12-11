@@ -74,6 +74,15 @@ public partial class MainViewModel : ObservableObject
 
     public bool IsRequestMode => WorkbenchMode == WorkbenchMode.Request;
 
+    public async Task ImportOpenApiAsync(Testra.Application.Abstractions.ImportExport.OpenApiImport document,
+        IReadOnlySet<Guid> selected, string? oauthProfile)
+    {
+        var result = await _mediator.SendAsync(new Testra.Application.Features.ImportExport.ImportOpenApiCommand(
+            WorkspaceId, document, selected, oauthProfile));
+        StatusMessage = result.Succeeded ? $"Imported {document.Title}." : result.Error ?? "OpenAPI import failed.";
+        if (result.Succeeded) await RefreshCollectionsAsync();
+    }
+
     public async Task InitializeAsync()
     {
         IsBusy = true;
@@ -122,7 +131,7 @@ public partial class MainViewModel : ObservableObject
             Scenario.Description,
             Scenario.Steps.Select(step => new ScenarioSessionStep(
                 step.Name, step.Method, step.Url, step.QueryText, step.HeaderText, step.Body,
-                step.AssertionText, step.CaptureText, step.IsExpanded, step.OauthProfile)).ToArray()));
+                step.AssertionText, step.CaptureText, step.IsExpanded, step.OauthProfile, step.ResponseContracts)).ToArray()));
     }
 
     private async Task RestoreSessionAsync()
@@ -178,7 +187,8 @@ public partial class MainViewModel : ObservableObject
             {
                 Name = step.Name, Method = step.Method, Url = step.Url, QueryText = step.Query,
                 HeaderText = step.Headers, Body = step.Body, AssertionText = step.Assertions,
-                CaptureText = step.Captures, IsExpanded = step.IsExpanded, OauthProfile = step.OAuthProfile
+                CaptureText = step.Captures, IsExpanded = step.IsExpanded, OauthProfile = step.OAuthProfile,
+                ResponseContracts = step.ResponseContracts
             });
         }
     }
@@ -736,9 +746,13 @@ public partial class MainViewModel : ObservableObject
                 : "application/xml"));
         }
 
+        var expected = tab.ResponseContracts.Select(contract => contract.Status)
+            .FirstOrDefault(status => status.Length == 3 && status[0] == '2' && status.All(char.IsDigit));
+        IReadOnlyList<ScenarioAssertion> assertions = expected is not null
+            ? [new(ScenarioAssertionKind.Status, expected, null, null)] : [];
         var step = new ScenarioStep(
             tab.Name, tab.Method, tab.Url, ToScenarioPairs(tab.QueryParams), headers,
-            tab.BodyMode == BodyMode.None ? string.Empty : tab.BodyContent, [], [], tab.OauthProfile);
+            tab.BodyMode == BodyMode.None ? string.Empty : tab.BodyContent, assertions, [], tab.OauthProfile, tab.ResponseContracts);
         var editor = ScenarioStepViewModel.From(step);
         var validated = editor.Build();
         if (!validated.Succeeded)
@@ -786,6 +800,7 @@ public partial class MainViewModel : ObservableObject
         tab.BodyMode = body.Mode;
         tab.BodyContent = body.RawContent;
         tab.BodyContentType = body.ContentType;
+        tab.ResponseContracts = body.ResponseContracts;
 
         OpenTabs.Add(tab);
         SelectedTab = tab;

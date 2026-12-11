@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Testra.Application.Abstractions.ImportExport;
 using Testra.Application.Abstractions.Http;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Abstractions.Persistence;
@@ -42,7 +43,7 @@ public sealed class SendRequestHandler(
     VariableResolver variableResolver,
     AuthApplicator authApplicator,
     ISecretProtector secrets,
-    IOAuthTokens? oauth = null)
+    IOAuthTokens? oauth = null, IResponseContractValidator? contractValidator = null)
     : IRequestHandler<SendRequestCommand, Result<SendRequestResultDto>>
 {
     public async Task<Result<SendRequestResultDto>> HandleAsync(
@@ -178,7 +179,10 @@ public sealed class SendRequestHandler(
             execution.SizeBytes,
             execution.ErrorMessage,
             execution.BodyTruncated,
-            historyEntry.Id));
+            historyEntry.Id,
+            execution.Succeeded && request.Body.ResponseContracts.Count > 0
+                ? contractValidator?.Validate(request.Body.ResponseContracts, execution.StatusCode, execution.ContentType,
+                    execution.Body, execution.BodyTruncated) : null));
     }
 
     private async Task<IReadOnlyList<Variable>> LoadEnvironmentVariablesAsync(

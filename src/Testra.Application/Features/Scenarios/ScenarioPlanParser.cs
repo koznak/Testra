@@ -195,7 +195,10 @@ public static class ScenarioPlanParser
             headers.Value,
             ReadString(element, "body") ?? string.Empty,
             assertions.Value,
-            captures.Value, ReadString(element, "oauthProfile")));
+            captures.Value, ReadString(element, "oauthProfile"),
+            element.TryGetProperty("responseContracts", out var contracts) && contracts.ValueKind == JsonValueKind.Array
+                ? JsonSerializer.Deserialize<List<Testra.Domain.ValueObjects.ResponseContract>>(contracts,
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web)) : null));
     }
 
     private static Result<IReadOnlyList<ScenarioPair>> ParsePairs(string? text, string label)

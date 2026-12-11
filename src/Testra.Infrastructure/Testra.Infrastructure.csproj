@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <PackageReference Include="JsonSchema.Net" Version="7.3.0" />
     <ProjectReference Include="..\Testra.Application\Testra.Application.csproj" />
     <ProjectReference Include="..\Testra.Domain\Testra.Domain.csproj" />
   </ItemGroup>

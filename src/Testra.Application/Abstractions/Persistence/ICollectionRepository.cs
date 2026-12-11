@@ -12,6 +12,8 @@ public interface ICollectionRepository
 
     Task AddAsync(Collection collection, CancellationToken cancellationToken = default);
 
+    Task AddWithTreeAsync(Collection collection, CancellationToken cancellationToken = default);
+
     Task UpdateAsync(Collection collection, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);

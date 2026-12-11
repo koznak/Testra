@@ -18,6 +18,7 @@ public partial class RequestTabViewModel : ObservableObject
     private readonly IMediator _mediator;
     private readonly Func<Guid?> _getActiveEnvironmentId;
     private readonly Func<Guid> _getWorkspaceId;
+    public IReadOnlyList<ResponseContract> ResponseContracts { get; set; } = [];
     private string _savedFingerprint = string.Empty;
     private CancellationTokenSource? _sendCts;
 
@@ -185,6 +186,7 @@ public partial class RequestTabViewModel : ObservableObject
         Method = detail.Method;
         Url = detail.Url;
         BodyMode = detail.Body.Mode;
+        ResponseContracts = detail.Body.ResponseContracts;
         BodyContent = detail.Body.RawContent;
         BodyContentType = detail.Body.ContentType;
         AuthType = detail.Auth.Type;
@@ -299,7 +301,8 @@ public partial class RequestTabViewModel : ObservableObject
             StatusCode = response.StatusCode;
             ResponseBody = formatted.Text;
             ResponseBodyFull = response.Body;
-            ResponseBodyNote = formatted.Note;
+            ResponseBodyNote = response.ContractOutcome is { } check
+                ? $"{check.Text} {check.Actual}".TrimEnd() : formatted.Note;
             IsResponseBodyPartial = formatted.IsPartial;
             ResponseHeadersText = string.Join(Environment.NewLine,
                 response.Headers.Select(h => $"{h.Key}: {h.Value}"));
@@ -443,6 +446,7 @@ public partial class RequestTabViewModel : ObservableObject
     private RequestBody BuildBody() => new()
     {
         Mode = BodyMode,
+        ResponseContracts = [..ResponseContracts],
         RawContent = BodyContent,
         ContentType = BodyContentType,
         FormUrlEncoded = FormFields.Where(r => !string.IsNullOrWhiteSpace(r.Key)).Select(r => r.ToModel()).ToList()

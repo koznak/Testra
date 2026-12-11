@@ -28,13 +28,13 @@ public sealed record ScenarioStep(
     string Body,
     IReadOnlyList<ScenarioAssertion> Assertions,
     IReadOnlyList<ScenarioCapture> Captures,
-    string? OAuthProfile = null)
+    string? OAuthProfile = null, IReadOnlyList<ResponseContract>? ResponseContracts = null)
 {
     public RequestBody CreateRequestBody()
     {
         if (string.IsNullOrWhiteSpace(Body))
         {
-            return new RequestBody();
+            return new RequestBody { ResponseContracts = ResponseContracts?.ToList() ?? [] };
         }
 
         var contentType = Headers
@@ -47,6 +47,7 @@ public sealed record ScenarioStep(
         {
             Mode = looksJson ? BodyMode.Json : BodyMode.Raw,
             RawContent = Body,
+            ResponseContracts = ResponseContracts?.ToList() ?? [],
             ContentType = string.IsNullOrWhiteSpace(contentType)
                 ? (looksJson ? "application/json" : "text/plain")
                 : contentType

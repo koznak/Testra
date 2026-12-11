@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddTransient<IRequestHandler<ClearHistoryCommand, Result>, ClearHistoryHandler>();
         services.AddTransient<IRequestHandler<GetHistoryItemQuery, Result<HistoryItemDto>>, GetHistoryItemHandler>();
 
+        services.AddTransient<IRequestHandler<ImportOpenApiCommand, Result<CollectionTreeDto>>, ImportOpenApiHandler>();
         services.AddTransient<IRequestHandler<ImportPostmanCollectionCommand, Result<CollectionTreeDto>>, ImportPostmanCollectionHandler>();
         services.AddTransient<IRequestHandler<ExportPostmanCollectionCommand, Result<string>>, ExportPostmanCollectionHandler>();
 

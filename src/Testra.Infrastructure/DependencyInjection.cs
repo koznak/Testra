@@ -40,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
         services.AddScoped<DatabaseInitializer>();
 
+        services.AddSingleton<IOpenApiImporter, OpenApiImporter>();
+        services.AddSingleton<IResponseContractValidator, ResponseContractValidator>();
         services.AddSingleton<ICollectionImporter, PostmanCollectionImporter>();
         services.AddSingleton<ICollectionExporter, PostmanCollectionExporter>();
         services.AddSingleton<IHttpRequestExecutor, HttpRequestExecutor>();

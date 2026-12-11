@@ -99,6 +99,8 @@
               <TextBlock Text="History" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
+          <Button Classes="ghost" Content="OpenAPI" Click="ImportOpenApi_Click"
+                  ToolTip.Tip="Import an OpenAPI document" />
           <Button Classes="toolbar" Click="Import_Click" ToolTip.Tip="Import a Postman collection">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ctl:Glyph Data="{DynamicResource IconImport}" Size="14" VerticalAlignment="Center" />

@@ -1,6 +1,8 @@
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
+using Testra.Application.Abstractions.ImportExport;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -148,6 +150,59 @@ public partial class MainWindow : Window
         if (ViewModel is { } viewModel)
         {
             await viewModel.RefreshModelDraftDisclosureAsync();
+        }
+    }
+
+    private async void ImportOpenApi_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+        var selected = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "OpenAPI document",
+            FileTypeFilter = [new FilePickerFileType("OpenAPI") { Patterns = ["*.json", "*.yaml", "*.yml"] }]
+        });
+        if (selected.Count == 0) return;
+
+        try
+        {
+            await using var stream = await selected[0].OpenReadAsync();
+            using var reader = new StreamReader(stream);
+            var buffer = new char[5_000_001];
+            var count = await reader.ReadBlockAsync(buffer);
+            var document = App.Services.GetRequiredService<IOpenApiImporter>().Read(new string(buffer, 0, count));
+            var operations = new StackPanel { Spacing = 5 };
+            var checks = document.Operations.Select(operation => new CheckBox
+            {
+                Content = $"{operation.Tag} · {operation.Request.Method.ToString().ToUpperInvariant()} · {operation.Request.Name}",
+                Tag = operation.Request.Id,
+                IsChecked = true
+            }).ToArray();
+            foreach (var check in checks) operations.Children.Add(check);
+            var profile = new TextBox { PlaceholderText = "Existing OAuth profile (optional)" };
+            var import = new Button { Content = "Import selected operations", IsEnabled = checks.Length > 0 };
+            var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto,Auto"), RowSpacing = 8,
+                Margin = new global::Avalonia.Thickness(16) };
+            layout.Children.Add(new TextBlock { Text = document.Title });
+            var scroll = new ScrollViewer { Content = operations };
+            Grid.SetRow(scroll, 1);
+            Grid.SetRow(profile, 2);
+            Grid.SetRow(import, 3);
+            layout.Children.Add(scroll);
+            layout.Children.Add(profile);
+            layout.Children.Add(import);
+            var dialog = new Window { Title = "Review OpenAPI import", Width = 660, Height = 520,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = layout };
+            import.Click += (_, _) => dialog.Close(true);
+            if (await dialog.ShowDialog<bool>(this))
+            {
+                await vm.ImportOpenApiAsync(document,
+                    checks.Where(check => check.IsChecked == true).Select(check => (Guid)check.Tag!).ToHashSet(),
+                    string.IsNullOrWhiteSpace(profile.Text) ? null : profile.Text.Trim());
+            }
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or InvalidOperationException or ArgumentException)
+        {
+            vm.StatusMessage = $"OpenAPI import failed: {ex.Message}";
         }
     }
 

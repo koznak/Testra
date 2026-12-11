@@ -256,6 +256,11 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 response.Body,
                 headerPairs).ToList();
 
+            if (response.ContractOutcome is { } contract)
+            {
+                outcomes.Add(contract);
+            }
+
             foreach (var capture in prepared.Captures)
             {
                 if (ScenarioAssertionEvaluator.TryCapture(response.Body, capture.Path, out var captured))
@@ -309,7 +314,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 Apply(a.Expected),
                 a.Name is null ? null : Apply(a.Name),
                 a.Path is null ? null : Apply(a.Path))).ToList(),
-            step.Captures, step.OAuthProfile);
+            step.Captures, step.OAuthProfile, step.ResponseContracts);
     }
 
     private static List<KeyValuePairItem> ToItems(IReadOnlyList<ScenarioPair> pairs) =>

@@ -2,6 +2,8 @@ using Testra.Domain.Enums;
 
 namespace Testra.Domain.ValueObjects;
 
+public sealed record ResponseContract(string Status, string MediaType, string Schema);
+
 public sealed class RequestBody
 {
     public BodyMode Mode { get; set; } = BodyMode.None;
@@ -12,9 +14,12 @@ public sealed class RequestBody
 
     public List<KeyValuePairItem> FormUrlEncoded { get; set; } = [];
 
+    public List<ResponseContract> ResponseContracts { get; set; } = [];
+
     public RequestBody Clone() => new()
     {
         Mode = Mode,
+        ResponseContracts = [..ResponseContracts],
         RawContent = RawContent,
         ContentType = ContentType,
         FormUrlEncoded = FormUrlEncoded.Select(x => x.Clone()).ToList()

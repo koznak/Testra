@@ -48,6 +48,15 @@ public sealed class CollectionRepository(TestraDbContext db) : ICollectionReposi
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task AddWithTreeAsync(Collection collection, CancellationToken cancellationToken = default)
+    {
+        db.Collections.Add(collection);
+        db.Folders.AddRange(collection.Folders);
+        db.Requests.AddRange(collection.Requests);
+        db.Variables.AddRange(collection.Variables);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task UpdateAsync(Collection collection, CancellationToken cancellationToken = default)
     {
         db.Collections.Update(collection);

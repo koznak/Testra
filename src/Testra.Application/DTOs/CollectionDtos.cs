@@ -71,7 +71,7 @@ public sealed record SendRequestResultDto(
     long SizeBytes,
     string? ErrorMessage,
     bool BodyTruncated,
-    Guid? HistoryId);
+    Guid? HistoryId, Testra.Application.Features.Scenarios.AssertionOutcome? ContractOutcome = null);
 
 public sealed record AppSettingsDto(
     string Theme,
