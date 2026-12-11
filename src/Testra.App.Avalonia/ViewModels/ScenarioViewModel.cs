@@ -231,7 +231,8 @@ public partial class ScenarioViewModel : ObservableObject
             return;
         }
 
-        Results.Add(ScenarioStepResultViewModel.From(update.Result));
+        var firstFailure = !update.Result.Passed && Results.All(step => step.Passed);
+        Results.Add(ScenarioStepResultViewModel.From(update.Result, firstFailure));
     }
 }
 
@@ -248,6 +249,7 @@ public partial class ScenarioStepViewModel : ObservableObject
     [ObservableProperty] private string _assertionText = string.Empty;
     [ObservableProperty] private string _captureText = string.Empty;
     [ObservableProperty] private bool _isCurrent;
+    [ObservableProperty] private bool _isExpanded;
 
     public static ScenarioStepViewModel From(ScenarioStep step) => new()
     {
@@ -272,15 +274,17 @@ public partial class ScenarioStepResultViewModel : ObservableObject
     public string Url { get; init; } = string.Empty;
     public string StatusText { get; init; } = string.Empty;
     public bool Passed { get; init; }
+    public bool ExpandResponse { get; init; }
     public string Body { get; init; } = string.Empty;
     public IReadOnlyList<AssertionOutcome> Assertions { get; init; } = [];
 
-    public static ScenarioStepResultViewModel From(ScenarioStepResultDto step) => new()
+    public static ScenarioStepResultViewModel From(ScenarioStepResultDto step, bool expandResponse) => new()
     {
         Name = step.Name,
         Method = step.Method,
         Url = step.Url,
         Passed = step.Passed,
+        ExpandResponse = expandResponse,
         Body = string.IsNullOrEmpty(step.BodyPreview) ? "No body." : step.BodyPreview,
         StatusText = step.TransportFailed
             ? "Did not complete"

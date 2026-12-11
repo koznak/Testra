@@ -687,16 +687,24 @@
                   <ItemsControl ItemsSource="{Binding Scenario.Steps}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:ScenarioStepViewModel">
-                        <Border Classes="scenarioStep" Classes.current="{Binding IsCurrent}">
+                        <Expander Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                                  HorizontalContentAlignment="Stretch" IsExpanded="{Binding IsExpanded}">
+                          <Expander.Header>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                              <TextBlock Text="{Binding Method}" Classes="method" VerticalAlignment="Center" />
+                              <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Name}" Classes="body" />
+                                <TextBlock Text="{Binding Url}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="Running" Classes="caption"
+                                         VerticalAlignment="Center" IsVisible="{Binding IsCurrent}" />
+                            </Grid>
+                          </Expander.Header>
                           <StackPanel Spacing="8">
-                            <Grid ColumnDefinitions="*,Auto,120">
+                            <Grid ColumnDefinitions="*,120">
                               <TextBox Text="{Binding Name}" PlaceholderText="Step name"
                                        IsReadOnly="{Binding $parent[Window].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
-                              <TextBlock Grid.Column="1" Text="Running" Margin="8,0,0,0"
-                                         VerticalAlignment="Center" FontSize="11"
-                                         Foreground="{DynamicResource TestraAccentBrush}"
-                                         IsVisible="{Binding IsCurrent}" />
-                              <ComboBox Grid.Column="2" Margin="8,0,0,0" ItemsSource="{Binding Methods}"
+                              <ComboBox Grid.Column="1" Margin="8,0,0,0" ItemsSource="{Binding Methods}"
                                         SelectedItem="{Binding Method}" HorizontalAlignment="Stretch"
                                         IsEnabled="{Binding $parent[Window].((vm:MainViewModel)DataContext).Scenario.IsBusy, Converter={StaticResource InverseBool}}" />
                             </Grid>
@@ -721,7 +729,7 @@
                                      PlaceholderText="Captures: $.id -> userId"
                                      IsReadOnly="{Binding $parent[Window].((vm:MainViewModel)DataContext).Scenario.IsBusy}" />
                           </StackPanel>
-                        </Border>
+                        </Expander>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -767,8 +775,11 @@
                                 </DataTemplate>
                               </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <SelectableTextBlock Text="{Binding Body}" Classes="mono" FontSize="11.5"
-                                                 TextWrapping="Wrap" />
+                            <Expander Header="Response preview" IsExpanded="{Binding ExpandResponse, Mode=OneWay}"
+                                      HorizontalContentAlignment="Stretch">
+                              <SelectableTextBlock Text="{Binding Body}" Classes="mono" FontSize="11.5"
+                                                   TextWrapping="Wrap" />
+                            </Expander>
                           </StackPanel>
                         </Border>
                       </DataTemplate>

@@ -647,6 +647,7 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        editor.IsExpanded = true;
         Scenario.Steps.Add(editor);
         Scenario.Results.Clear();
         Scenario.Summary = null;
