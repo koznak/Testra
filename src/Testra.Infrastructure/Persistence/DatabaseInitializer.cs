@@ -1,4 +1,4 @@
-using System.Data;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Testra.Domain.Entities;
@@ -10,7 +10,7 @@ public sealed class DatabaseInitializer(TestraDbContext db, ILogger<DatabaseInit
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         await db.Database.EnsureCreatedAsync(cancellationToken);
-        await EnsureLlmColumnsAsync(cancellationToken);
+        await UpgradeSchemaAsync(cancellationToken);
 
         if (!await db.Workspaces.AnyAsync(cancellationToken))
         {
@@ -27,31 +27,40 @@ public sealed class DatabaseInitializer(TestraDbContext db, ILogger<DatabaseInit
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// EnsureCreated does not add columns to a database that already exists.
-    /// These three columns arrived with the scenario runner.
-    /// </summary>
-    internal async Task EnsureLlmColumnsAsync(CancellationToken cancellationToken = default)
+    internal async Task UpgradeSchemaAsync(CancellationToken cancellationToken = default)
     {
+        // Version 0 covers the unversioned desktop databases and a fresh EF-created schema.
+        // SQLite takes the write lock before checking the version, so simultaneous starts
+        // cannot attempt the same upgrade twice.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var connection = db.Database.GetDbConnection();
-        if (connection.State != ConnectionState.Open)
+        await using var version = connection.CreateCommand();
+        version.Transaction = transaction.GetDbTransaction();
+        version.CommandText = "PRAGMA user_version;";
+        var current = Convert.ToInt64(await version.ExecuteScalarAsync(cancellationToken));
+
+        switch (current)
         {
-            await connection.OpenAsync(cancellationToken);
+            case 0:
+                await UpgradeUnversionedSchemaAsync(transaction, cancellationToken);
+                await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 1;", cancellationToken);
+                break;
+            case 1:
+                break;
+            default:
+                throw new InvalidOperationException($"Database schema version {current} is unsupported by this build.");
         }
 
-        await using (var exists = connection.CreateCommand())
-        {
-            exists.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'Settings' LIMIT 1;";
-            var found = await exists.ExecuteScalarAsync(cancellationToken);
-            if (found is null or DBNull)
-            {
-                return;
-            }
-        }
+        await transaction.CommitAsync(cancellationToken);
+    }
 
+    private async Task UpgradeUnversionedSchemaAsync(
+        IDbContextTransaction transaction, CancellationToken cancellationToken)
+    {
         var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        await using (var command = connection.CreateCommand())
+        await using (var command = db.Database.GetDbConnection().CreateCommand())
         {
+            command.Transaction = transaction.GetDbTransaction();
             command.CommandText = "PRAGMA table_info('Settings');";
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
@@ -60,28 +69,32 @@ public sealed class DatabaseInitializer(TestraDbContext db, ILogger<DatabaseInit
             }
         }
 
+        if (existing.Count == 0)
+        {
+            throw new InvalidOperationException("Cannot upgrade a Testra database without its Settings table.");
+        }
+
         if (!existing.Contains("LlmBaseUrl"))
         {
-            logger.LogInformation("Adding Settings.LlmBaseUrl");
             await db.Database.ExecuteSqlRawAsync(
-                "ALTER TABLE \"Settings\" ADD COLUMN \"LlmBaseUrl\" TEXT NOT NULL DEFAULT ''",
+                """ALTER TABLE "Settings" ADD COLUMN "LlmBaseUrl" TEXT NOT NULL DEFAULT ''""",
                 cancellationToken);
         }
 
         if (!existing.Contains("LlmModel"))
         {
-            logger.LogInformation("Adding Settings.LlmModel");
             await db.Database.ExecuteSqlRawAsync(
-                "ALTER TABLE \"Settings\" ADD COLUMN \"LlmModel\" TEXT NOT NULL DEFAULT ''",
+                """ALTER TABLE "Settings" ADD COLUMN "LlmModel" TEXT NOT NULL DEFAULT ''""",
                 cancellationToken);
         }
 
         if (!existing.Contains("LlmApiKeyProtected"))
         {
-            logger.LogInformation("Adding Settings.LlmApiKeyProtected");
             await db.Database.ExecuteSqlRawAsync(
-                "ALTER TABLE \"Settings\" ADD COLUMN \"LlmApiKeyProtected\" TEXT NOT NULL DEFAULT ''",
+                """ALTER TABLE "Settings" ADD COLUMN "LlmApiKeyProtected" TEXT NOT NULL DEFAULT ''""",
                 cancellationToken);
         }
+
+        logger.LogInformation("Upgraded Testra storage to schema version 1");
     }
 }

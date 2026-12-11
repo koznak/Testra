@@ -9,7 +9,7 @@ namespace Testra.Infrastructure.Tests;
 public class LlmSettingsSchemaTests
 {
     [Fact]
-    public async Task InitializeAsync_AddsLlmColumnsToAnExistingSettingsTable()
+    public async Task UpgradeSchemaAsync_BaselinesExistingSettingsAndCanRunTwice()
     {
         var path = Path.Combine(Path.GetTempPath(), $"testra-schema-{Guid.NewGuid():N}.db");
         try
@@ -37,13 +37,18 @@ public class LlmSettingsSchemaTests
             await using var db = new TestraDbContext(options);
             var initializer = new DatabaseInitializer(db, NullLogger<DatabaseInitializer>.Instance);
 
-            await initializer.EnsureLlmColumnsAsync();
+            await initializer.UpgradeSchemaAsync();
+            await initializer.UpgradeSchemaAsync();
 
             var connection = db.Database.GetDbConnection();
             if (connection.State != System.Data.ConnectionState.Open)
             {
                 await connection.OpenAsync();
             }
+
+            await using var version = connection.CreateCommand();
+            version.CommandText = "PRAGMA user_version;";
+            (await version.ExecuteScalarAsync()).Should().Be(1L);
 
             var columns = new List<string>();
             await using var command = connection.CreateCommand();
