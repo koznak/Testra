@@ -335,6 +335,59 @@
     <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
   </Style>
 
+  <Style Selector="Button.toolbar.selected">
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.toolbar.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.toolbar.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <!-- Workbench mode: Scenario and Request. The selected segment stays filled, including on hover. -->
+  <Style Selector="Button.mode">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="MinWidth" Value="88" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.mode:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgHoverBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.mode:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+  </Style>
+
+  <Style Selector="Button.mode.selected">
+    <Setter Property="Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.mode.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
+  <Style Selector="Button.mode.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource TestraBgActiveBrush}" />
+    <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
+  </Style>
+
   <!-- Square icon-only button. 26px hit area keeps tight rows usable without crowding. -->
   <Style Selector="Button.icon">
     <Setter Property="Background" Value="Transparent" />

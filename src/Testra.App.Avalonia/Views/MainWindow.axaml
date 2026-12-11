@@ -93,7 +93,8 @@
             </StackPanel>
           </Border>
 
-          <Button Classes="toolbar" Command="{Binding ToggleScenarioCommand}" ToolTip.Tip="Scenario runner">
+          <Button Classes="toolbar" Classes.selected="{Binding IsScenarioMode}"
+                  Command="{Binding ShowScenarioCommand}" ToolTip.Tip="Scenario">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ctl:Glyph Data="{DynamicResource IconScenario}" Size="14" VerticalAlignment="Center" />
               <TextBlock Text="Scenario" VerticalAlignment="Center" />
@@ -226,7 +227,20 @@
       <!-- ═══════════ Workbench ═══════════ -->
       <Border Grid.Column="2" Classes="pane"
               Background="{DynamicResource TestraBgWorkbenchBrush}">
-        <Grid RowDefinitions="36,*">
+        <Grid RowDefinitions="Auto,*">
+          <Border Background="{DynamicResource TestraBgElevatedBrush}"
+                  BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="0,0,0,1"
+                  Padding="8,6">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button Classes="mode" Classes.selected="{Binding IsScenarioMode}"
+                      Content="Scenario" Command="{Binding ShowScenarioCommand}" />
+              <Button Classes="mode" Classes.selected="{Binding IsRequestMode}"
+                      Content="Request" Command="{Binding ShowRequestCommand}" />
+            </StackPanel>
+          </Border>
+
+          <Panel Grid.Row="1">
+          <Grid IsVisible="{Binding IsRequestMode}" RowDefinitions="36,*">
 
           <!-- Open document tabs -->
           <Border Background="{DynamicResource TestraBgElevatedBrush}"
@@ -649,18 +663,9 @@
               </Grid>
             </Border>
           </Grid>
+          </Grid>
 
-          <Border Grid.RowSpan="2" IsVisible="{Binding IsScenarioOpen}"
-                  Background="{DynamicResource TestraBgWorkbenchBrush}">
-            <Grid RowDefinitions="38,*">
-              <Grid Margin="14,0,8,0">
-                <TextBlock Text="SCENARIO" Classes="section" VerticalAlignment="Center" />
-                <Button Classes="icon" HorizontalAlignment="Right" Command="{Binding ToggleScenarioCommand}"
-                        ToolTip.Tip="Close scenario">
-                  <ctl:Glyph Data="{DynamicResource IconClose}" Size="12" />
-                </Button>
-              </Grid>
-              <ScrollViewer Grid.Row="1" Padding="16,8,16,16" AllowAutoHide="False">
+          <ScrollViewer IsVisible="{Binding IsScenarioMode}" Padding="16,8,16,16" AllowAutoHide="False">
                 <StackPanel Spacing="14">
                   <TextBlock Text="Describe the endpoint, the parameters, and what you expect. Testra drafts a plan and sends nothing until you run it."
                              Classes="muted" FontSize="11.5" TextWrapping="Wrap" />
@@ -776,9 +781,8 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                 </StackPanel>
-              </ScrollViewer>
-            </Grid>
-          </Border>
+          </ScrollViewer>
+          </Panel>
         </Grid>
       </Border>
 

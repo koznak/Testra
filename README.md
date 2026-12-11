@@ -42,9 +42,11 @@ invites, no sync server between you and your request.
 - **Postman interop** — Collection v2.1 import and export
 - **Privacy by default** — everything is local; secrets are protected with DPAPI on Windows and a
   local AES key elsewhere
-- **Scenario runner** — describe a case, review the requests it will send, then see pass or fail
+- **Scenario runner** — the home of the window. Describe a case, review the requests it will send, then see pass or fail. Request is the manual editor, and switching keeps both.
 
 ### Scenario runner
+
+The app opens on Scenario. Request is the manual editor. Switching between them keeps the draft, the results, and the open request tabs.
 
 Write the endpoint, the parameters, and what you expect. Testra asks the model you configure in
 Settings for a plan of at most eight HTTP calls, shows that plan, and sends nothing until you press

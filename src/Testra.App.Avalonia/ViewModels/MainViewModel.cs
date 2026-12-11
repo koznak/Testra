@@ -54,13 +54,17 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _statusMessage = "Welcome to Testra";
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isHistoryOpen;
-    [ObservableProperty] private bool _isScenarioOpen;
+    [ObservableProperty] private WorkbenchMode _workbenchMode = WorkbenchMode.Scenario;
     [ObservableProperty] private double _sidebarWidth = 280;
     [ObservableProperty] private double _responseHeight = 280;
 
     public bool HasCollections => CollectionTree.Count > 0;
 
     public bool HasHistory => HistoryItems.Count > 0;
+
+    public bool IsScenarioMode => WorkbenchMode == WorkbenchMode.Scenario;
+
+    public bool IsRequestMode => WorkbenchMode == WorkbenchMode.Request;
 
     public async Task InitializeAsync()
     {
@@ -81,6 +85,7 @@ public partial class MainViewModel : ObservableObject
 
             if (OpenTabs.Count == 0)
             {
+                // Prepared for Request mode. The workbench stays on Scenario until the user switches.
                 OpenScratchTab();
             }
 
@@ -586,7 +591,16 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ToggleScenario() => IsScenarioOpen = !IsScenarioOpen;
+    private void ShowScenario() => WorkbenchMode = WorkbenchMode.Scenario;
+
+    [RelayCommand]
+    private void ShowRequest() => WorkbenchMode = WorkbenchMode.Request;
+
+    partial void OnWorkbenchModeChanged(WorkbenchMode value)
+    {
+        OnPropertyChanged(nameof(IsScenarioMode));
+        OnPropertyChanged(nameof(IsRequestMode));
+    }
 
     private bool CanDraftScenario() => !Scenario.IsBusy;
 
@@ -712,5 +726,11 @@ public partial class MainViewModel : ObservableObject
             target.Add(new KeyValueRowViewModel());
         }
     }
+}
+
+public enum WorkbenchMode
+{
+    Scenario,
+    Request
 }
 
