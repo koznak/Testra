@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Closing += (_, _) => ViewModel?.SaveSession();
         Opened += async (_, _) =>
         {
             // Wait for background storage initialization before issuing queries.

@@ -19,10 +19,12 @@ namespace Testra.App.Avalonia.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private readonly IMediator _mediator;
+    private readonly WorkbenchSessionStore _session;
 
-    public MainViewModel(IMediator mediator, IUiDispatcher ui)
+    public MainViewModel(IMediator mediator, IUiDispatcher ui, WorkbenchSessionStore session)
     {
         _mediator = mediator;
+        _session = session;
 
         // The empty states are driven by "does this list have anything in it", which is a
         // computed property over a collection. Without these hooks the flag only refreshes when
@@ -91,6 +93,7 @@ public partial class MainViewModel : ObservableObject
             await RefreshCollectionsAsync();
             await RefreshEnvironmentsAsync();
             await RefreshHistoryAsync();
+            await RestoreSessionAsync();
 
             if (OpenTabs.Count == 0)
             {
@@ -102,6 +105,81 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    public void SaveSession()
+    {
+        if (WorkspaceId == Guid.Empty || IsBusy)
+        {
+            return;
+        }
+
+        _session.Write(new WorkbenchSession(
+            WorkspaceId,
+            SelectedTab is { } selected ? OpenTabs.IndexOf(selected) : -1,
+            OpenTabs.Select(tab => tab.CaptureSessionTab()).ToArray(),
+            Scenario.Description,
+            Scenario.Steps.Select(step => new ScenarioSessionStep(
+                step.Name, step.Method, step.Url, step.QueryText, step.HeaderText, step.Body,
+                step.AssertionText, step.CaptureText, step.IsExpanded)).ToArray()));
+    }
+
+    private async Task RestoreSessionAsync()
+    {
+        if (_session.Read() is not { } session || session.WorkspaceId != WorkspaceId)
+        {
+            return;
+        }
+
+        for (var index = 0; index < session.Tabs.Count; index++)
+        {
+            var saved = session.Tabs[index];
+            RequestDetailDto? current = null;
+            if (saved.RequestId is Guid id)
+            {
+                current = (await _mediator.SendAsync(new GetRequestQuery(id))).Value;
+            }
+
+            var detail = saved.Draft ?? current;
+            if (detail is null)
+            {
+                continue;
+            }
+
+            var tab = CreateTab();
+            if (saved.Draft is not null)
+            {
+                if (current is null && saved.RequestId is not null)
+                {
+                    saved = saved with { RequestId = null };
+                }
+
+                tab.RestoreSessionDraft(saved, detail);
+            }
+            else
+            {
+                tab.LoadFromDetail(detail);
+                tab.SelectedEditorTab = saved.EditorTab;
+            }
+
+            OpenTabs.Add(tab);
+            if (index == session.SelectedTab)
+            {
+                SelectedTab = tab;
+            }
+        }
+
+        SelectedTab ??= OpenTabs.FirstOrDefault();
+        Scenario.Description = session.ScenarioDescription;
+        foreach (var step in session.ScenarioSteps)
+        {
+            Scenario.Steps.Add(new ScenarioStepViewModel
+            {
+                Name = step.Name, Method = step.Method, Url = step.Url, QueryText = step.Query,
+                HeaderText = step.Headers, Body = step.Body, AssertionText = step.Assertions,
+                CaptureText = step.Captures, IsExpanded = step.IsExpanded
+            });
         }
     }
 

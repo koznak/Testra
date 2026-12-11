@@ -50,7 +50,9 @@ literal Auth credentials. Review URLs, custom headers, and bodies for secrets be
 
 ### Scenario runner
 
-The app opens on Scenario. Request is the manual editor. Switching between them keeps the draft, the results, and the open request tabs.
+The app opens on Scenario. Request is the manual editor. Switching between them keeps the draft, the results, and the open request tabs. When you close
+the app, Testra stores open tabs and drafts in an encrypted local session and restores them
+when you reopen the same workspace.
 
 Write the endpoint, the parameters, and what you expect. Testra asks the model you configure in
 Settings for a plan of at most eight HTTP calls, shows that plan, and sends nothing until you press

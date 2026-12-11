@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Testra.App.Avalonia.Services;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Common;
 using Testra.Application.DTOs;
@@ -198,6 +199,35 @@ public partial class RequestTabViewModel : ObservableObject
         EnsureBlankRows();
         _savedFingerprint = ComputeFingerprint();
         IsDirty = false;
+    }
+
+    internal RequestSessionTab CaptureSessionTab()
+    {
+        RequestDetailDto? draft = null;
+        if (RequestId is null || IsDirty)
+        {
+            var body = BuildBody();
+            body.FormUrlEncoded = FormFields.Select(row => row.ToModel()).ToList();
+            draft = new RequestDetailDto(RequestId ?? Guid.Empty, CollectionId ?? Guid.Empty, FolderId,
+                Name, Method, Url, QueryParams.Select(row => row.ToModel()).ToList(),
+                Headers.Select(row => row.ToModel()).ToList(), body, BuildAuth());
+        }
+
+        return new RequestSessionTab(RequestId, draft, IsDirty, SelectedEditorTab);
+    }
+
+    internal void RestoreSessionDraft(RequestSessionTab session, RequestDetailDto draft)
+    {
+        LoadFromDetail(draft);
+        RequestId = session.RequestId;
+        CollectionId = draft.CollectionId == Guid.Empty ? null : draft.CollectionId;
+        IsDirty = session.IsDirty;
+        if (IsDirty)
+        {
+            _savedFingerprint = string.Empty;
+        }
+
+        SelectedEditorTab = session.EditorTab;
     }
 
     public void LoadScratch(Guid? collectionId = null, Guid? folderId = null)
