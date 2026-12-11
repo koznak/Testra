@@ -27,6 +27,14 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _llmModel = string.Empty;
     [ObservableProperty] private string _llmApiKey = string.Empty;
     [ObservableProperty] private string? _message;
+    [ObservableProperty] private bool _messageIsError;
+    [ObservableProperty] private bool _isTesting;
+
+    public string TestConnectionLabel => IsTesting ? "Testing…" : "Test connection";
+
+    public bool ShowSuccessMessage => !IsTesting && !MessageIsError;
+
+    public bool ShowErrorMessage => !IsTesting && MessageIsError;
 
     public async Task LoadAsync()
     {
@@ -62,6 +70,7 @@ public partial class SettingsViewModel : ObservableObject
             LlmModel,
             LlmApiKey));
 
+        MessageIsError = !result.Succeeded;
         if (result.Succeeded)
         {
             ThemeService.Apply(Theme);
@@ -73,12 +82,38 @@ public partial class SettingsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    private bool CanTestConnection() => !IsTesting;
+
+    [RelayCommand(CanExecute = nameof(CanTestConnection))]
     private async Task TestConnectionAsync()
     {
+        IsTesting = true;
+        MessageIsError = false;
         Message = "Testing the model…";
-        var result = await _mediator.SendAsync(new TestLlmConnectionCommand(LlmBaseUrl, LlmModel, LlmApiKey));
-        Message = result.Succeeded ? "The model responded." : result.Error;
+        try
+        {
+            var result = await _mediator.SendAsync(new TestLlmConnectionCommand(LlmBaseUrl, LlmModel, LlmApiKey));
+            MessageIsError = !result.Succeeded;
+            Message = result.Succeeded ? "The model responded." : result.Error;
+        }
+        finally
+        {
+            IsTesting = false;
+        }
+    }
+
+    partial void OnIsTestingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(TestConnectionLabel));
+        OnPropertyChanged(nameof(ShowSuccessMessage));
+        OnPropertyChanged(nameof(ShowErrorMessage));
+        TestConnectionCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnMessageIsErrorChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSuccessMessage));
+        OnPropertyChanged(nameof(ShowErrorMessage));
     }
 
     partial void OnThemeChanged(string value) => ThemeService.Apply(NormalizeTheme(value));
