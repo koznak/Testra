@@ -50,7 +50,9 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private Guid _workspaceId;
     [ObservableProperty] private RequestTabViewModel? _selectedTab;
     [ObservableProperty] private TreeNodeViewModel? _selectedNode;
-    [ObservableProperty] private EnvironmentDto? _selectedEnvironment;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScenarioEnvironmentLabel))]
+    private EnvironmentDto? _selectedEnvironment;
     [ObservableProperty] private string _statusMessage = "Welcome to Testra";
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isHistoryOpen;
@@ -63,6 +65,8 @@ public partial class MainViewModel : ObservableObject
     public bool HasHistory => HistoryItems.Count > 0;
 
     public bool IsScenarioMode => WorkbenchMode == WorkbenchMode.Scenario;
+
+    public string ScenarioEnvironmentLabel => $"Environment: {SelectedEnvironment?.Name ?? "None"}";
 
     public bool IsRequestMode => WorkbenchMode == WorkbenchMode.Request;
 

@@ -259,7 +259,7 @@ public partial class RequestTabViewModel : ObservableObject
             ResponseMeta = response.Succeeded
                 ? $"{response.StatusCode} {response.StatusReason}  ·  {response.DurationMs} ms  ·  {FormatSize(response.SizeBytes)}"
                   + (response.BodyTruncated ? "  ·  truncated" : string.Empty)
-                : response.ErrorMessage ?? "Request failed";
+                : string.Empty;
             ErrorMessage = response.ErrorMessage;
             StatusText = response.Succeeded ? "Done" : "Error";
             OnPropertyChanged(nameof(StatusBrushKey));
