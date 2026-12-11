@@ -86,7 +86,7 @@ public partial class ScenarioViewModel : ObservableObject
         Message = "Running the plan…";
         IsRunning = true;
         // Created on the UI thread so each report is posted back here while the run continues.
-        var progress = new Progress<ScenarioStepUpdate>(ApplyStepUpdate);
+        var progress = new Progress<ScenarioStepUpdate>(update => ApplyStepUpdate(update, plan.Value.Steps[update.Index]));
         try
         {
             var result = await _mediator.SendAsync(
@@ -218,7 +218,7 @@ public partial class ScenarioViewModel : ObservableObject
         Message = result.Value.Notice ?? "Review the plan, then run it.";
     }
 
-    private void ApplyStepUpdate(ScenarioStepUpdate update)
+    private void ApplyStepUpdate(ScenarioStepUpdate update, ScenarioStep request)
     {
         for (var i = 0; i < Steps.Count; i++)
         {
@@ -232,7 +232,7 @@ public partial class ScenarioViewModel : ObservableObject
         }
 
         var firstFailure = !update.Result.Passed && Results.All(step => step.Passed);
-        Results.Add(ScenarioStepResultViewModel.From(update.Result, firstFailure));
+        Results.Add(ScenarioStepResultViewModel.From(update.Result, firstFailure, request));
     }
 }
 
@@ -246,10 +246,21 @@ public partial class ScenarioStepViewModel : ObservableObject
     [ObservableProperty] private string _queryText = string.Empty;
     [ObservableProperty] private string _headerText = string.Empty;
     [ObservableProperty] private string _body = string.Empty;
-    [ObservableProperty] private string _assertionText = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AssertionCountLabel))]
+    private string _assertionText = string.Empty;
     [ObservableProperty] private string _captureText = string.Empty;
     [ObservableProperty] private bool _isCurrent;
     [ObservableProperty] private bool _isExpanded;
+
+    public string AssertionCountLabel
+    {
+        get
+        {
+            var count = AssertionText.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length;
+            return count == 1 ? "1 assertion" : $"{count} assertions";
+        }
+    }
 
     public static ScenarioStepViewModel From(ScenarioStep step) => new()
     {
@@ -275,16 +286,18 @@ public partial class ScenarioStepResultViewModel : ObservableObject
     public string StatusText { get; init; } = string.Empty;
     public bool Passed { get; init; }
     public bool ExpandResponse { get; init; }
+    public required ScenarioStep Request { get; init; }
     public string Body { get; init; } = string.Empty;
     public IReadOnlyList<AssertionOutcome> Assertions { get; init; } = [];
 
-    public static ScenarioStepResultViewModel From(ScenarioStepResultDto step, bool expandResponse) => new()
+    public static ScenarioStepResultViewModel From(ScenarioStepResultDto step, bool expandResponse, ScenarioStep request) => new()
     {
         Name = step.Name,
         Method = step.Method,
         Url = step.Url,
         Passed = step.Passed,
         ExpandResponse = expandResponse,
+        Request = request,
         Body = string.IsNullOrEmpty(step.BodyPreview) ? "No body." : step.BodyPreview,
         StatusText = step.TransportFailed
             ? "Did not complete"

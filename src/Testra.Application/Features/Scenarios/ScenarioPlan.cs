@@ -1,4 +1,5 @@
 using Testra.Domain.Enums;
+using Testra.Domain.ValueObjects;
 
 namespace Testra.Application.Features.Scenarios;
 
@@ -26,7 +27,31 @@ public sealed record ScenarioStep(
     IReadOnlyList<ScenarioPair> Headers,
     string Body,
     IReadOnlyList<ScenarioAssertion> Assertions,
-    IReadOnlyList<ScenarioCapture> Captures);
+    IReadOnlyList<ScenarioCapture> Captures)
+{
+    public RequestBody CreateRequestBody()
+    {
+        if (string.IsNullOrWhiteSpace(Body))
+        {
+            return new RequestBody();
+        }
+
+        var contentType = Headers
+            .FirstOrDefault(h => string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase))
+            ?.Value;
+        var looksJson = contentType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true ||
+                        Body.TrimStart().StartsWith('{') ||
+                        Body.TrimStart().StartsWith('[');
+        return new RequestBody
+        {
+            Mode = looksJson ? BodyMode.Json : BodyMode.Raw,
+            RawContent = Body,
+            ContentType = string.IsNullOrWhiteSpace(contentType)
+                ? (looksJson ? "application/json" : "text/plain")
+                : contentType
+        };
+    }
+}
 
 public sealed record ScenarioPlan(IReadOnlyList<ScenarioStep> Steps);
 

@@ -599,7 +599,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task SendSelectedTabAsync()
     {
-        if (SelectedTab is null)
+        if (!IsRequestMode || SelectedTab is null)
         {
             return;
         }
@@ -675,6 +675,42 @@ public partial class MainViewModel : ObservableObject
         Scenario.Summary = null;
         Scenario.Message = "Request added. Add assertions and review the step before running.";
         ShowScenario();
+    }
+
+    [RelayCommand]
+    private void OpenScenarioStep(ScenarioStepResultViewModel? result)
+    {
+        if (result is null)
+        {
+            return;
+        }
+
+        var step = result.Request;
+        var tab = CreateTab();
+        tab.LoadScratch();
+        tab.Name = step.Name;
+        tab.Method = step.Method;
+        tab.Url = step.Url;
+        tab.QueryParams.Clear();
+        foreach (var pair in step.Query)
+        {
+            tab.QueryParams.Add(new KeyValueRowViewModel { Key = pair.Key, Value = pair.Value });
+        }
+
+        tab.Headers.Clear();
+        foreach (var pair in step.Headers)
+        {
+            tab.Headers.Add(new KeyValueRowViewModel { Key = pair.Key, Value = pair.Value });
+        }
+
+        var body = step.CreateRequestBody();
+        tab.BodyMode = body.Mode;
+        tab.BodyContent = body.RawContent;
+        tab.BodyContentType = body.ContentType;
+
+        OpenTabs.Add(tab);
+        SelectedTab = tab;
+        ShowRequest();
     }
 
     private static List<ScenarioPair> ToScenarioPairs(IEnumerable<KeyValueRowViewModel> rows) =>

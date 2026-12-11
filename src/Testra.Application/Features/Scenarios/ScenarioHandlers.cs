@@ -219,7 +219,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 prepared.Url,
                 ToItems(prepared.Query),
                 ToItems(prepared.Headers),
-                ToBody(prepared),
+                prepared.CreateRequestBody(),
                 new RequestAuth(),
                 _policy,
                 request.RuntimeVariables,
@@ -312,29 +312,6 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
 
     private static List<KeyValuePairItem> ToItems(IReadOnlyList<ScenarioPair> pairs) =>
         pairs.Select(p => new KeyValuePairItem { Key = p.Key, Value = p.Value, Enabled = true }).ToList();
-
-    private static RequestBody ToBody(ScenarioStep step)
-    {
-        if (string.IsNullOrWhiteSpace(step.Body))
-        {
-            return new RequestBody();
-        }
-
-        var contentType = step.Headers
-            .FirstOrDefault(h => string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase))
-            ?.Value;
-        var looksJson = contentType?.Contains("json", StringComparison.OrdinalIgnoreCase) == true ||
-                        step.Body.TrimStart().StartsWith('{') ||
-                        step.Body.TrimStart().StartsWith('[');
-        return new RequestBody
-        {
-            Mode = looksJson ? BodyMode.Json : BodyMode.Raw,
-            RawContent = step.Body,
-            ContentType = string.IsNullOrWhiteSpace(contentType)
-                ? (looksJson ? "application/json" : "text/plain")
-                : contentType
-        };
-    }
 
     private static string Preview(string body)
     {
