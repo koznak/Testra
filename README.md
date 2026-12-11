@@ -61,6 +61,17 @@ Use **Open** and **Save** in Scenario to work with versioned `.testra.json` file
 Use `{{variable}}` placeholders for secrets before saving a scenario you plan to share.
 Scenario files contain the step text, including any literal values you entered.
 
+Run a saved plan from the same machine or a CI worker without configuring a model:
+
+```sh
+dotnet run --project src/Testra.Cli -- run smoke.testra.json --junit testra-results.xml
+```
+
+The CLI uses the local workspace by default. Pass `--environment <name>` to select a saved
+environment explicitly and `--database <file>` to use a separate SQLite workspace. Exit codes
+are 0 for a passing run, 1 for a failed step, 2 for usage, input, or runtime errors, and 130
+for cancellation. The JUnit report includes step numbers and failure counts and omits HTTP content.
+
 ### Deliberately not in v1
 
 Scripts, GraphQL, WebSockets, gRPC, mock servers, generated docs, and cloud sync stay out of this
