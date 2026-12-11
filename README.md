@@ -7,7 +7,10 @@ description into a reviewable test scenario, then run the same saved plan from t
 in CI. Testra is [MIT licensed](LICENSE), stores your workspace locally, and requires no account.
 AI drafting is optional.
 
-![Testra scenario workbench with a passing and a failing check](docs/images/scenario-workbench.png)
+![Testra passing a three-step scenario that captures values from a response and reuses them in later requests](docs/images/scenario-workbench.png)
+
+*Three-step example using sample JSONPlaceholder responses. Testra captures the post title and
+author ID, reuses them in a follow-up POST and author lookup, and checks 11 assertions.*
 
 ## Quick start
 
