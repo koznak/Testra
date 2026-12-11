@@ -282,7 +282,13 @@
           </Border>
 
           <!-- ═══ Request / response split ═══ -->
-          <Grid Grid.Row="1" RowDefinitions="Auto,0.65*,9,*">
+          <Grid x:Name="RequestResponseGrid" Grid.Row="1">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="0.65*" MinHeight="96" />
+              <RowDefinition Height="9" />
+              <RowDefinition Height="*" MinHeight="112" />
+            </Grid.RowDefinitions>
 
             <!-- ── Request header: title row + URL composer ── -->
             <StackPanel Grid.Row="0" Spacing="10" Margin="16,12,16,10" DataContext="{Binding SelectedTab}">
@@ -553,13 +559,13 @@
                 </TabControl>
 
             <!-- Splitter between request and response -->
-            <Panel Grid.Row="2">
-              <GridSplitter Height="9" HorizontalAlignment="Stretch"
-                            ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
-                            ToolTip.Tip="Drag to resize" />
-              <Border Height="1" VerticalAlignment="Center" IsHitTestVisible="False"
-                      Background="{DynamicResource TestraBorderBrush}" />
-            </Panel>
+            <GridSplitter Grid.Row="2" Height="9" HorizontalAlignment="Stretch"
+                          ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                          Background="{DynamicResource TestraBorderBrush}"
+                          DragCompleted="ResponseSplit_DragCompleted"
+                          KeyUp="ResponseSplit_KeyUp"
+                          AutomationProperties.Name="Resize request and response"
+                          ToolTip.Tip="Resize request and response" />
 
             <!-- ── Response ── -->
             <Border Grid.Row="3" Background="{DynamicResource TestraResponsePanelBrush}"

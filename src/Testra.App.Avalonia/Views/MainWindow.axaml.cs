@@ -1,9 +1,11 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Testra.App.Avalonia.ViewModels;
+using Testra.Application.Abstractions.System;
 using Testra.Application.DTOs;
 using Testra.Application.Features.Scenarios;
 
@@ -11,6 +13,8 @@ namespace Testra.App.Avalonia.Views;
 
 public partial class MainWindow : Window
 {
+    private string? _responseSplitPath;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -18,6 +22,7 @@ public partial class MainWindow : Window
         {
             // Wait for background storage initialization before issuing queries.
             await App.StorageReady;
+            RestoreResponseSplit();
 
             if (ViewModel is { WorkspaceId: var id } && id == Guid.Empty)
             {
@@ -52,6 +57,55 @@ public partial class MainWindow : Window
         {
             await viewModel.OpenRequestCommand.ExecuteAsync(id);
             viewModel.ShowRequestCommand.Execute(null);
+        }
+    }
+
+    private void RestoreResponseSplit()
+    {
+        var paths = App.Services.GetRequiredService<IAppDataPathProvider>();
+        _responseSplitPath = Path.Combine(paths.GetRootPath(), "response-split.txt");
+        try
+        {
+            var stored = File.ReadAllText(_responseSplitPath);
+            if (double.TryParse(stored, CultureInfo.InvariantCulture, out var ratio) && ratio is >= 0.1 and <= 0.9)
+            {
+                RequestResponseGrid.RowDefinitions[1].Height = new GridLength(ratio, GridUnitType.Star);
+                RequestResponseGrid.RowDefinitions[3].Height = new GridLength(1 - ratio, GridUnitType.Star);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The layout defaults are usable when preferences are unavailable.
+        }
+    }
+
+    private void ResponseSplit_DragCompleted(object? sender, VectorEventArgs e) => SaveResponseSplit();
+
+    private void ResponseSplit_KeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Up or Key.Down)
+        {
+            SaveResponseSplit();
+        }
+    }
+
+    private void SaveResponseSplit()
+    {
+        var editor = RequestResponseGrid.RowDefinitions[1].ActualHeight;
+        var response = RequestResponseGrid.RowDefinitions[3].ActualHeight;
+        if (_responseSplitPath is null || editor <= 0 || response <= 0)
+        {
+            return;
+        }
+
+        var ratio = Math.Clamp(editor / (editor + response), 0.1, 0.9);
+        try
+        {
+            File.WriteAllText(_responseSplitPath, ratio.ToString(CultureInfo.InvariantCulture));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The current split remains usable if the preference cannot be written.
         }
     }
 
