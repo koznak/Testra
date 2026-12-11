@@ -187,3 +187,9 @@ Example step for an existing GitHub Actions job with the .NET 10 SDK installed:
     TESTRA_VAR_token: ${{ secrets.API_TOKEN }}
   run: dotnet run --project src/Testra.Cli -- run-suite tests/api/suite.json --tag smoke --junit suite-results.xml
 ```
+
+### Compare responses
+
+Open **Compare** after sending a request and select **Capture current as baseline**. Send a second request, then open **Compare** again. Select a changed path to view both values. Enter JSON paths to ignore, such as `$.timestamp`, and list any response headers to compare. For supported baseline values, **Add baseline assertion to scenario** creates a request step with a reusable assertion.
+
+Baselines stay in memory unless you explicitly save a snapshot. Review the response body and selected headers before sharing a snapshot.

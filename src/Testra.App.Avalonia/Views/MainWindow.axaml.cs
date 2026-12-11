@@ -333,6 +333,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private Testra.Application.Features.Responses.ResponseSnapshot? _comparisonBaseline;
+
+    private async void CompareResponse_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { SelectedTab: { LatestResponse: { } response } tab } vm)
+            return;
+
+        var dialog = new ResponseComparisonWindow(response, _comparisonBaseline);
+        var selected = await dialog.ShowDialog<Testra.Application.Features.Scenarios.ScenarioAssertion?>(this);
+        _comparisonBaseline = dialog.Baseline;
+        if (selected is not null && ReferenceEquals(vm.SelectedTab, tab))
+            vm.AddRequestToScenario(selected);
+    }
+
     private async void ForgetOAuth_Click(object? sender, RoutedEventArgs e)
     {
         if (ViewModel is { SelectedTab.OauthProfile: { Length: > 0 } profile } vm)

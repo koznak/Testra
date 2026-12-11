@@ -718,7 +718,9 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AddRequestToScenario()
+    private void AddRequestToScenario() => AddRequestToScenario(null);
+
+    public void AddRequestToScenario(ScenarioAssertion? additionalAssertion)
     {
         if (SelectedTab is not { } tab || Scenario.IsBusy)
         {
@@ -750,6 +752,8 @@ public partial class MainViewModel : ObservableObject
             .FirstOrDefault(status => status.Length == 3 && status[0] == '2' && status.All(char.IsDigit));
         IReadOnlyList<ScenarioAssertion> assertions = expected is not null
             ? [new(ScenarioAssertionKind.Status, expected, null, null)] : [];
+        if (additionalAssertion is not null)
+            assertions = [..assertions, additionalAssertion];
         var step = new ScenarioStep(
             tab.Name, tab.Method, tab.Url, ToScenarioPairs(tab.QueryParams), headers,
             tab.BodyMode == BodyMode.None ? string.Empty : tab.BodyContent, assertions, [], tab.OauthProfile, tab.ResponseContracts);

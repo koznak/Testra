@@ -599,6 +599,8 @@
                              ToolTip.Tip="{Binding ResponseBodyNote}" />
 
                   <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                    <Button Classes="ghost" Content="Compare" Click="CompareResponse_Click"
+                            IsVisible="{Binding HasResponse}" />
                     <Button Classes="icon" IsVisible="{Binding HasResponse}"
                             ToolTip.Tip="Find in response preview (Ctrl+F)"
                             AutomationProperties.Name="Find in response preview"

@@ -18,6 +18,8 @@ public partial class RequestTabViewModel : ObservableObject
     private readonly IMediator _mediator;
     private readonly Func<Guid?> _getActiveEnvironmentId;
     private readonly Func<Guid> _getWorkspaceId;
+    public Testra.Application.Features.Responses.ResponseSnapshot? LatestResponse { get; private set; }
+
     public IReadOnlyList<ResponseContract> ResponseContracts { get; set; } = [];
     private string _savedFingerprint = string.Empty;
     private CancellationTokenSource? _sendCts;
@@ -298,6 +300,10 @@ public partial class RequestTabViewModel : ObservableObject
             // keep it off the UI thread; only the final small assignment runs on it.
             var formatted = await Task.Run(() => ResponseBodyFormatter.Format(response.Body));
 
+            LatestResponse = response.StatusCode is int status
+                ? new(status, response.Body, response.BodyTruncated, response.Headers
+                    .Select(h => new Testra.Application.Features.Responses.ResponseHeader(h.Key, h.Value)).ToArray())
+                : null;
             StatusCode = response.StatusCode;
             ResponseBody = formatted.Text;
             ResponseBodyFull = response.Body;
@@ -483,6 +489,7 @@ public partial class RequestTabViewModel : ObservableObject
     private void ClearResponse()
     {
         ResponseBody = string.Empty;
+        LatestResponse = null;
         ResponseBodyFull = string.Empty;
         ResponseBodyNote = string.Empty;
         ResponseHeadersText = string.Empty;
