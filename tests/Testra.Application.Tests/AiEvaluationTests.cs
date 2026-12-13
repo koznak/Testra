@@ -196,6 +196,7 @@ public class AiEvaluationTests
         Assert.True(result.Succeeded, result.Error);
         var saved = ScenarioFile.Write(result.Value!.Plan);
         var step = Assert.Single(ScenarioFile.Read(saved).Value!.Steps);
+        Assert.True(step.RequiresApproval);
         Assert.Equal(method, step.Method.ToString().ToUpperInvariant());
         Assert.Equal("https://example.test/orders/42", step.Url);
     }

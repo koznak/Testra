@@ -187,6 +187,10 @@ public static class ScenarioPlanParser
             return Result.Failure<ScenarioStep>(captures.Error ?? $"Step {index} has a capture Testra cannot read.");
         }
 
+        var requiresApproval = element.TryGetProperty("requiresApproval", out var approval);
+        if (requiresApproval && approval.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            return Result.Failure<ScenarioStep>($"Step {index} has an invalid approval flag.");
+
         return Result.Success(new ScenarioStep(
             string.IsNullOrWhiteSpace(name) ? $"Step {index}" : name.Trim(),
             method,
@@ -198,7 +202,10 @@ public static class ScenarioPlanParser
             captures.Value, ReadString(element, "oauthProfile"),
             element.TryGetProperty("responseContracts", out var contracts) && contracts.ValueKind == JsonValueKind.Array
                 ? JsonSerializer.Deserialize<List<Testra.Domain.ValueObjects.ResponseContract>>(contracts,
-                    new JsonSerializerOptions(JsonSerializerDefaults.Web)) : null));
+                    new JsonSerializerOptions(JsonSerializerDefaults.Web)) : null)
+        {
+            RequiresApproval = requiresApproval && approval.GetBoolean()
+        });
     }
 
     private static Result<IReadOnlyList<ScenarioPair>> ParsePairs(string? text, string label)

@@ -169,13 +169,16 @@ public sealed class DraftScenarioHandler(
     }
 }
 
+public sealed record ScenarioApproval(string Origin, HttpMethodType Method, int Step, int Total,
+    Guid WorkspaceId, Guid? EnvironmentId, bool Generated);
+
 public sealed record RunScenarioCommand(
     Guid WorkspaceId,
     Guid? EnvironmentId,
     ScenarioPlan Plan,
     IProgress<ScenarioStepUpdate>? Progress = null,
     IReadOnlyList<Variable>? RuntimeVariables = null,
-    Func<string, CancellationToken, Task<bool>>? ConfirmOrigin = null, bool InteractiveOAuth = false, CollectionRun? Collection = null)
+    Func<ScenarioApproval, CancellationToken, Task<bool>>? ConfirmOrigin = null, bool InteractiveOAuth = false, CollectionRun? Collection = null)
     : IRequest<Result<ScenarioRunDto>>;
 
 public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPolicy? policy = null)
@@ -230,10 +233,13 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 ToItems(prepared.Headers),
                 source?.Body ?? prepared.CreateRequestBody(),
                 source?.Auth ?? new RequestAuth { OAuthProfile = prepared.OAuthProfile },
-                _policy,
+                step.RequiresApproval ? _policy.WithMandatoryApproval() : _policy,
                 runtime,
                 step.Url,
-                request.ConfirmOrigin, request.InteractiveOAuth, request.Collection?.Variables), cancellationToken);
+                request.ConfirmOrigin is null ? null : (origin, token) =>
+                    request.ConfirmOrigin(new ScenarioApproval(origin, prepared.Method, i + 1, count,
+                        request.WorkspaceId, request.EnvironmentId, step.RequiresApproval), token),
+                request.InteractiveOAuth, request.Collection?.Variables), cancellationToken);
 
             if (!send.Succeeded || send.Value is null || !send.Value.Succeeded)
             {

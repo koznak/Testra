@@ -30,6 +30,9 @@ public sealed record ScenarioStep(
     IReadOnlyList<ScenarioCapture> Captures,
     string? OAuthProfile = null, IReadOnlyList<ResponseContract>? ResponseContracts = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequiresApproval { get; init; }
+
     public RequestBody CreateRequestBody()
     {
         if (string.IsNullOrWhiteSpace(Body))

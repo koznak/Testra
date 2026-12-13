@@ -4,6 +4,17 @@ namespace Testra.Application.Tests;
 
 public sealed class ScenarioExecutionPolicyTests
 {
+    [Fact]
+    public void Generated_steps_require_fresh_confirmation_without_losing_the_host_policy()
+    {
+        var regular = new ScenarioExecutionPolicy("dev.test");
+        var guarded = regular.WithMandatoryApproval();
+        Assert.True(guarded.RequiresConfirmation("dev.test"));
+        Assert.False(regular.RequiresConfirmation("dev.test"));
+        Assert.False(guarded.Allows("https://other.test"));
+        Assert.True(new ScenarioExecutionPolicy(null).WithMandatoryApproval().ControlsRedirects);
+    }
+
     [Theory]
     [InlineData("https://staging.example.com:8080/path", true)]
     [InlineData("https://staging.example.com.evil.example", false)]

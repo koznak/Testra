@@ -124,6 +124,15 @@ def main():
                            TESTRA_SCENARIO_ALLOWED_HOSTS="127.0.0.1")
                 env.pop("TESTRA_SCENARIO_CONFIRM_HOSTS", None)
                 env.pop("TESTRA_OAUTH_PROFILES", None)
+                guarded = root / "reviewed.testra.json"
+                guarded.write_text(json.dumps({"version": 1, "steps": [
+                    {"method": "GET", "url": base_url + "/record", "requiresApproval": True}]}), encoding="utf-8")
+                for options, expected_exit in [([], 1), (["--confirm-host", "127.0.0.1"], 1),
+                                               (["--approve-origin", base_url], 0)]:
+                    run = subprocess.run([str(args.executable), "run", str(guarded), *options],
+                                         env=env, timeout=30, capture_output=True)
+                    if run.returncode != expected_exit:
+                        raise RuntimeError("Unexpected AI step approval result")
                 check_failure_evidence(args.executable, root, base_url, env)
                 collection = root / "postman.json"
                 collection.write_text(json.dumps({

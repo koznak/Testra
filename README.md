@@ -61,6 +61,16 @@ and omit literal values from the Auth editor.
 
 Screenshots show the current Testra UI with sample data.
 
+## Running AI drafts
+
+Newly drafted steps carry a `requiresApproval` flag through saving, editing and reopening.
+Testra asks before each flagged step, after resolving variables. The desktop shows the method,
+origin and environment. Redirects and Host overrides are disabled for those steps.
+For CLI runs, review the file first and pass `--approve-origin https://staging.example.com`
+for each approved origin, including a non-default port. This authorizes all flagged steps at
+that origin for this invocation. The host allowlist still applies. Older files lack this marker.
+Treat all files as untrusted because anyone editing a file can remove the flag.
+
 ## Model streaming
 
 In **Settings**, enable **Stream model responses** for OpenAI-compatible chat endpoints that

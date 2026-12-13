@@ -83,7 +83,7 @@ public partial class ScenarioViewModel : ObservableObject
         }
     }
 
-    public async Task RunAsync(Guid workspaceId, Guid? environmentId, Func<string, CancellationToken, Task<bool>>? confirmOrigin)
+    public async Task RunAsync(Guid workspaceId, Guid? environmentId, Func<ScenarioApproval, CancellationToken, Task<bool>>? confirmOrigin)
     {
         if (IsBusy || Steps.Count == 0)
         {
@@ -273,6 +273,7 @@ public partial class ScenarioStepViewModel : ObservableObject
 
     [ObservableProperty] private string? _oauthProfile;
 
+    public bool RequiresApproval { get; init; }
     public IReadOnlyList<Testra.Domain.ValueObjects.ResponseContract>? ResponseContracts { get; set; }
 
     public string AssertionCountLabel
@@ -293,6 +294,7 @@ public partial class ScenarioStepViewModel : ObservableObject
         HeaderText = ScenarioPlanParser.FormatPairs(step.Headers),
         Body = step.Body,
         OauthProfile = step.OAuthProfile,
+        RequiresApproval = step.RequiresApproval,
         ResponseContracts = step.ResponseContracts,
         AssertionText = ScenarioPlanParser.FormatAssertions(step.Assertions),
         CaptureText = ScenarioPlanParser.FormatCaptures(step.Captures)
@@ -302,7 +304,7 @@ public partial class ScenarioStepViewModel : ObservableObject
     {
         var result = ScenarioPlanParser.FromEditor(Name, Method, Url, QueryText, HeaderText, Body, AssertionText, CaptureText);
         return result.Value is { } step
-            ? Result.Success(step with { OAuthProfile = OauthProfile, ResponseContracts = ResponseContracts })
+            ? Result.Success(step with { OAuthProfile = OauthProfile, ResponseContracts = ResponseContracts, RequiresApproval = RequiresApproval })
             : result;
     }
 }

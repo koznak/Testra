@@ -20,6 +20,7 @@ using Testra.App.Avalonia.ViewModels;
 
 internal static class Program
 {
+    private static int _approvedCalls;
     private static int _modelCalls;
     private static string? _outbound;
 
@@ -34,6 +35,7 @@ internal static class Program
         var server = builder.Build();
         server.Urls.Add("http://127.0.0.1:0");
         var large = new { text = new string('x', 512 * 1024) };
+        server.MapGet("/approved", () => new { count = Interlocked.Increment(ref _approvedCalls) });
         server.MapGet("/small", () => new { id = 7 });
         server.MapGet("/large", () => large);
         server.MapPost("/redirect/chat/completions", () =>
@@ -56,7 +58,7 @@ internal static class Program
             using var reader = new StreamReader(request.Body);
             _outbound = await reader.ReadToEndAsync();
             var content = Interlocked.Increment(ref _modelCalls) == 1
-                ? """{"steps":[{"method":"GET","url":"{{baseUrl}}/small"}]}"""
+                ? JsonSerializer.Serialize(new { steps = new[] { new { method = "GET", url = server.Urls.Single() + "/approved" } } })
                 : """{"steps":[]}""";
             return new { choices = new[] { new { message = new { content } } } };
         });
@@ -181,6 +183,25 @@ internal static class Program
         await File.WriteAllTextAsync(path, ScenarioFile.Write(plan), token);
         if (!ScenarioFile.Read(await File.ReadAllTextAsync(path, token)).Succeeded)
             throw new InvalidOperationException("Scenario failed to round-trip.");
+        var restored = ScenarioFile.Read(await File.ReadAllTextAsync(path, token)).Value!;
+        if (!restored.Steps.Single().RequiresApproval) throw new InvalidOperationException("Lost draft provenance.");
+        vm.Scenario.LoadPlan(restored);
+        foreach (var action in new[] { "Cancel", "Send request" })
+        {
+            Click(desktop.MainWindow!, "Run");
+            Window? approval;
+            while ((approval = desktop.Windows.FirstOrDefault(w => w.Title == "Confirm scenario destination")) == null)
+            {
+                if (!vm.Scenario.IsBusy) throw new InvalidOperationException($"Missing approval: {vm.Scenario.Message}");
+                await Task.Delay(30, token);
+            }
+            await Frame(approval, token);
+            if (_approvedCalls != 0) throw new InvalidOperationException("Premature execution.");
+            Click(approval, action);
+            while (vm.Scenario.IsBusy) await Task.Delay(30, token);
+            await Frame(desktop.MainWindow!, token);
+        }
+        if (_approvedCalls != 1) throw new InvalidOperationException("Unexpected approved execution count.");
         Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
     }
 

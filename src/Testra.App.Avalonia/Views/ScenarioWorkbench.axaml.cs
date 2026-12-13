@@ -89,11 +89,11 @@ public partial class ScenarioWorkbench : UserControl
         if (DataContext is MainViewModel viewModel && viewModel.RunScenarioCommand.CanExecute(null))
         {
             await viewModel.RunScenarioCommand.ExecuteAsync(
-                (Func<string, CancellationToken, Task<bool>>)ConfirmOriginAsync);
+                (Func<ScenarioApproval, CancellationToken, Task<bool>>)ConfirmOriginAsync);
         }
     }
 
-    private Task<bool> ConfirmOriginAsync(string origin, CancellationToken cancellationToken) =>
+    private Task<bool> ConfirmOriginAsync(ScenarioApproval approval, CancellationToken cancellationToken) =>
         Dispatcher.UIThread.InvokeAsync(async () =>
         {
             if (cancellationToken.IsCancellationRequested || TopLevel.GetTopLevel(this) is not Window owner)
@@ -101,6 +101,8 @@ public partial class ScenarioWorkbench : UserControl
                 return false;
             }
 
+            if (DataContext is not MainViewModel vm || approval.WorkspaceId != vm.WorkspaceId ||
+                approval.EnvironmentId != vm.SelectedEnvironment?.Id) return false;
             var approve = new Button { Content = "Send request" };
             var cancel = new Button { Content = "Cancel", IsCancel = true };
             var buttons = new StackPanel
@@ -112,7 +114,9 @@ public partial class ScenarioWorkbench : UserControl
             var panel = new StackPanel { Margin = new Thickness(20), Spacing = 16 };
             panel.Children.Add(new TextBlock
             {
-                Text = $"Allow the scenario to send this request to {origin}?",
+                Text = $"{(approval.Generated ? "AI draft" : "Scenario")} · Step {approval.Step} of {approval.Total}\n\n" +
+                        $"Send {approval.Method.ToString().ToUpperInvariant()} to {approval.Origin}?\n" +
+                        $"Environment: {(DataContext as MainViewModel)?.SelectedEnvironment?.Name ?? "None"}",
                 TextWrapping = global::Avalonia.Media.TextWrapping.Wrap
             });
             panel.Children.Add(buttons);

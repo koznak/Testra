@@ -15,6 +15,7 @@ const string usage = """
     Usage: testra run <scenario.testra.json> [--environment <name>] [--database <file>] [--junit <report.xml>] [--confirm-host <name>]
            testra run-collection <postman.json> [--folder <name>] [--data <rows.json|rows.csv>] [--environment <name>] [--database <file>] [--junit <report.xml>] [--confirm-host <name>]
            testra run-suite <suite.json> [--tag <tag>] [--environment <name>] [--database <file>] [--junit <report.xml>] [--confirm-host <name>]
+           For AI-generated steps in run or run-suite add --approve-origin <https://host[:port]> per origin.
     """;
 if (args is ["--help"])
 {
@@ -36,6 +37,7 @@ var tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 string? environmentName = null;
 string? reportPath = null;
 string? databasePath = null;
+var approvedOrigins = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 var confirmedHosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 for (var i = 2; i < args.Length; i += 2)
 {
@@ -52,6 +54,16 @@ for (var i = 2; i < args.Length; i += 2)
             break;
         case "--environment" when environmentName is null:
             environmentName = args[i + 1];
+            break;
+        case "--approve-origin" when !collectionMode:
+            if (!Uri.TryCreate(args[i + 1], UriKind.Absolute, out var origin) ||
+                origin.Scheme is not ("http" or "https") || origin.AbsolutePath != "/" ||
+                origin.UserInfo.Length + origin.Query.Length + origin.Fragment.Length > 0)
+            {
+                Console.Error.WriteLine("Use a full HTTP(S) origin without a path or credentials.");
+                return 2;
+            }
+            approvedOrigins.Add(origin.GetLeftPart(UriPartial.Authority));
             break;
         case "--confirm-host":
             confirmedHosts.Add(args[i + 1]);
@@ -230,7 +242,13 @@ try
 
         var result = await mediator.SendAsync(new RunScenarioCommand(workspace.Id, environmentId, item.Plan,
             RuntimeVariables: collectionMode ? [.. variables, .. rows[item.Number - 1]] : variables, Collection: collectionRun,
-            ConfirmOrigin: (origin, _) => Task.FromResult(confirmedHosts.Contains(new Uri(origin).IdnHost))), token);
+            ConfirmOrigin: (approval, _) =>
+            {
+                if (!approval.Generated) return Task.FromResult(confirmedHosts.Contains(new Uri(approval.Origin).IdnHost));
+                var approved = approvedOrigins.Contains(approval.Origin);
+                if (!approved) Console.Error.WriteLine("AI draft step needs an explicit --approve-origin for its resolved destination.");
+                return Task.FromResult(approved);
+            }), token);
         if (!result.Succeeded || result.Value is not { } run)
         {
             Console.Error.WriteLine(suiteMode ? $"{name}: scenario setup failed." : result.Error);

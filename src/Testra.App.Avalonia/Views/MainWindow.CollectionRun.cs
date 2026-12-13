@@ -67,7 +67,7 @@ public partial class MainWindow
                     var result = await services.GetRequiredService<IMediator>().SendAsync(new RunScenarioCommand(
                         vm.WorkspaceId, environment?.Id, run.Plan, updates, rows[index],
                         (origin, token) => Dispatcher.UIThread.InvokeAsync(async () => !token.IsCancellationRequested &&
-                            await ReviewAsync("Confirm destination", $"Send to {origin}?", "Send", progress)),
+                            await ReviewAsync("Confirm destination", $"Send to {origin.Origin}?", "Send", progress)),
                         InteractiveOAuth: true, Collection: run), stop.Token);
                     if (result.Value is not { } outcome) throw new InvalidDataException(result.Error ?? "Run failed.");
                     reports.Add(JUnitReport.CreateReport(name, run.Plan, outcome));

@@ -45,7 +45,8 @@ internal static class DraftProposal
                 s.Captures.Any(c => !c.Path.StartsWith('$') || string.IsNullOrWhiteSpace(c.Name)) ||
                 s.Assertions.Any(a => !Valid(a))))
                 return Result.Failure<DraftedScenario>(invalid);
-            return Result.Success(new DraftedScenario(value.Plan, null));
+            var guarded = value.Plan.Steps.Select(step => step with { RequiresApproval = true }).ToArray();
+            return Result.Success(new DraftedScenario(new ScenarioPlan(guarded), null));
         }
         catch (JsonException)
         {

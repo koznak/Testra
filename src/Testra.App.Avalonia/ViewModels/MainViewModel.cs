@@ -158,7 +158,7 @@ public partial class MainViewModel : ObservableObject
             Scenario.Description,
             Scenario.Steps.Select(step => new ScenarioSessionStep(
                 step.Name, step.Method, step.Url, step.QueryText, step.HeaderText, step.Body,
-                step.AssertionText, step.CaptureText, step.IsExpanded, step.OauthProfile, step.ResponseContracts)).ToArray()));
+                step.AssertionText, step.CaptureText, step.IsExpanded, step.OauthProfile, step.ResponseContracts, step.RequiresApproval)).ToArray()));
     }
 
     private async Task RestoreSessionAsync()
@@ -207,6 +207,7 @@ public partial class MainViewModel : ObservableObject
                 Name = step.Name, Method = step.Method, Url = step.Url, QueryText = step.Query,
                 HeaderText = step.Headers, Body = step.Body, AssertionText = step.Assertions,
                 CaptureText = step.Captures, IsExpanded = step.IsExpanded, OauthProfile = step.OAuthProfile,
+                RequiresApproval = step.RequiresApproval,
                 ResponseContracts = step.ResponseContracts
             });
         }
@@ -920,7 +921,7 @@ public partial class MainViewModel : ObservableObject
     private bool CanRunScenario() => Scenario.CanRun;
 
     [RelayCommand(CanExecute = nameof(CanRunScenario))]
-    private async Task RunScenarioAsync(Func<string, CancellationToken, Task<bool>>? confirmOrigin)
+    private async Task RunScenarioAsync(Func<ScenarioApproval, CancellationToken, Task<bool>>? confirmOrigin)
     {
         await Scenario.RunAsync(WorkspaceId, SelectedEnvironment?.Id, confirmOrigin);
         await RefreshHistoryAsync();
