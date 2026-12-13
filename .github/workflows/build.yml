@@ -30,11 +30,25 @@ jobs:
         run: dotnet publish src/Testra.App.Avalonia -c Release -r ${{ matrix.rid }} --self-contained -o dist/desktop
       - name: Publish CLI
         run: dotnet publish src/Testra.Cli -c Release -r ${{ matrix.rid }} --self-contained -o dist/cli
+      - name: Publish framework-dependent desktop
+        run: dotnet publish src/Testra.App.Avalonia -c Release -r ${{ matrix.rid }} --self-contained false -o dist/desktop-framework-dependent
       - name: Check packaged CLI
         shell: pwsh
         run: |
           $binary = if ($IsWindows) { "./dist/cli/Testra.Cli.exe" } else { "./dist/cli/Testra.Cli" }
           & $binary --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/test-packaged-cli.py $binary
+      - name: Check packaged desktop startup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./scripts/Measure-Desktop.ps1 -Executable dist/desktop/Testra.exe -Runs 1 -IdleSeconds 1 -OutputDirectory artifacts/package-self-smoke
+          ./scripts/Measure-Desktop.ps1 -Executable dist/desktop-framework-dependent/Testra.exe -Runs 1 -IdleSeconds 1 -OutputDirectory artifacts/package-framework-smoke
+          foreach ($path in @('dist/desktop', 'dist/desktop-framework-dependent')) {
+            $bytes = (Get-ChildItem -LiteralPath $path -Recurse -File | Measure-Object Length -Sum).Sum
+            Write-Output "$path size: $bytes bytes"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: testra-${{ matrix.rid }}

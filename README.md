@@ -102,6 +102,13 @@ The desktop prompts with the resolved origin. For CI, use `--confirm-host`.
 | `Ctrl+F` | Find text in the response preview |
 | `Ctrl+H` | Toggle request history |
 
+## Performance
+
+In a Windows fixture with 2,000 requests and 20 restored tabs, the startup
+and collection-rendering changes reduced median first-launch readiness from
+8.70 seconds to 2.58 seconds and post-ready working set from 779 MiB to
+232 MiB. See the [reproducible performance measurements](docs/performance.md).
+
 ## Measured against Postman
 
 On 10 December 2026 a Release build of Testra (`698fdd5`) and Postman 12.31.6 were cold-started three times each on a Dell XPS 15 9530 (13th Gen Core i9-13900H, 64 GB). The bars are the median. The mark on each bar is the lowest and highest run.

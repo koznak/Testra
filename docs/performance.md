@@ -99,3 +99,18 @@ in-flight send and release the history refresh handler.
 
 Raw after measurements are available for the [fresh](performance/optimized-fresh.json)
 and [seeded](performance/optimized-seeded.json) workspaces.
+
+## Windows package footprint
+
+Uncompressed publish directory size, Windows x64:
+
+| Package | With symbols | Default Release |
+| --- | ---: | ---: |
+| Self-contained | 217.46 MiB | 117.12 MiB |
+| Framework-dependent | 141.25 MiB | 40.90 MiB |
+
+The smaller packages omit PDB files. Both Windows desktop packages reached a ready
+workspace on first and repeat launch. Both CLI package variants completed the same
+36-step loopback suite with captures, a JSON contract check, and JUnit output.
+The cross-platform CI configuration is checked in for future runs. Trimming is
+outside the measured package comparison.

@@ -33,8 +33,25 @@ Published binaries land under `src/Testra.App.Avalonia/bin/Release/net10.0/<rid>
 ## CI artifacts
 
 The Build and test workflow tests and publishes the desktop app and CLI on Windows,
-Linux, and macOS. It runs the packaged CLI with `--help` and uploads the publish
-directories for each target. These builds can be downloaded from the workflow run.
+Linux, and macOS. It runs the packaged CLI against a local scenario suite and uploads the publish
+directories for each target. On Windows, CI starts both desktop packages in
+isolated workspaces and prints their installed file sizes. These builds can be downloaded from the workflow run.
 
 Distribution signing and installer packaging require platform signing credentials
 and a release configuration. The workflow produces unsigned build artifacts.
+
+
+## Framework-dependent desktop
+
+Use this smaller package when the target machine already has the .NET 10 runtime.
+The self-contained build remains available for machines without the runtime.
+
+```powershell
+dotnet publish src/Testra.App.Avalonia -c Release -r win-x64 --self-contained false -o dist/desktop-framework-dependent
+```
+
+Use the runtime identifier for your OS and architecture. See the
+[performance notes](performance.md) for measured startup and footprint.
+
+Release desktop packages omit PDB files by default. Publish with
+`-p:TestraPublishSymbols=true` to include native and managed debug symbols.

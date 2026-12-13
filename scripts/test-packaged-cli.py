@@ -1,0 +1,95 @@
+"""Run a packaged Testra CLI against a disposable loopback API and SQLite workspace."""
+
+import argparse
+import http.server
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import time
+import xml.etree.ElementTree as ET
+
+REPETITIONS = 12
+
+
+class FixtureApi(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+    def send_json(self, code, data):
+        payload = json.dumps(data).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_GET(self):
+        if self.path == "/record":
+            self.send_json(200, {"id": 7})
+        elif self.path == "/author/7":
+            self.send_json(200, {"id": 7, "name": "Sample author"})
+        else:
+            self.send_json(404, {})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/record" and body == {"ownerId": 7}:
+            self.send_json(201, body)
+        else:
+            self.send_json(400, {})
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("executable", type=lambda path: Path(path).resolve(strict=True))
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="testra-packaged-") as temp:
+        root = Path(temp)
+        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), FixtureApi) as api:
+            threading.Thread(target=api.serve_forever, daemon=True).start()
+            try:
+                base_url = f"http://127.0.0.1:{api.server_port}"
+                steps = [
+                    {"method": "GET", "url": base_url + "/record",
+                     "assertions": [{"kind": "status", "expected": "200"}],
+                     "captures": [{"path": "$.id", "name": "id"}]},
+                    {"method": "POST", "url": base_url + "/record", "body": '{"ownerId":{{id}}}',
+                     "assertions": [{"kind": "status", "expected": "201"}]},
+                    {"method": "GET", "url": base_url + "/author/{{id}}",
+                     "assertions": [{"kind": "jsonEquals", "path": "$.id", "expected": "{{id}}"}],
+                     "responseContracts": [{
+                         "status": "200", "mediaType": "application/json",
+                         "schema": '{"type":"object","required":["id","name"],'
+                                   '"properties":{"id":{"type":"integer"},"name":{"type":"string"}}}'
+                     }]}
+                ]
+                (root / "fixture.testra.json").write_text(
+                    json.dumps({"version": 1, "steps": steps}), encoding="utf-8")
+                (root / "suite.json").write_text(json.dumps({
+                    "version": 1,
+                    "scenarios": [{"path": "fixture.testra.json", "tags": ["smoke"]}] * REPETITIONS,
+                }), encoding="utf-8")
+                env = dict(os.environ, TESTRA_DATA_HOME=str(root / "workspace"),
+                           TESTRA_SCENARIO_ALLOWED_HOSTS="127.0.0.1")
+                env.pop("TESTRA_SCENARIO_CONFIRM_HOSTS", None)
+                env.pop("TESTRA_OAUTH_PROFILES", None)
+                start = time.monotonic()
+                subprocess.run([
+                    str(args.executable), "run-suite", str(root / "suite.json"), "--tag", "smoke",
+                    "--junit", str(root / "junit.xml")
+                ], env=env, check=True, timeout=120)
+                result = ET.parse(root / "junit.xml").getroot()
+                expected = str(REPETITIONS * len(steps))
+                actual = {key: result.get(key) for key in ("tests", "failures", "errors", "skipped")}
+                if actual != {"tests": expected, "failures": "0", "errors": "0", "skipped": "0"}:
+                    raise RuntimeError(f"Unexpected packaged scenario results: {actual}")
+                print(f"Packaged suite passed {expected} steps in {time.monotonic() - start:.2f}s.")
+            finally:
+                api.shutdown()
+
+
+if __name__ == "__main__":
+    main()
