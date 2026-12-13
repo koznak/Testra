@@ -27,7 +27,11 @@ class FixtureApi(http.server.BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def do_GET(self):
-        if self.path == "/record":
+        if self.path in ("/posts/1", "/posts/2"):
+            self.send_json(200, {"userId": 1})
+        elif self.path == "/users/1":
+            self.send_json(200, {"username": "Bret"})
+        elif self.path == "/record":
             self.send_json(200, {"id": 7})
         elif self.path == "/author/7":
             self.send_json(200, {"id": 7, "name": "Sample author"})
@@ -98,6 +102,10 @@ def main():
                                    env=env, check=True, timeout=30)
                     if ET.parse(report).getroot().get("tests") != "4" or base_url in report.read_text():
                         raise RuntimeError("Unexpected collection report")
+                examples = Path(__file__).resolve().parents[1] / "examples"
+                subprocess.run([str(args.executable), "run-collection", str(examples / "postman.json"),
+                                "--folder", "Posts", "--data", str(examples / "posts.csv")],
+                               env=dict(env, TESTRA_VAR_baseUrl=base_url), check=True, timeout=30)
                 start = time.monotonic()
                 subprocess.run([
                     str(args.executable), "run-suite", str(root / "suite.json"), "--tag", "smoke",

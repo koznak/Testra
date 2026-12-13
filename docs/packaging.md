@@ -55,3 +55,21 @@ Use the runtime identifier for your OS and architecture. See the
 
 Release desktop packages omit PDB files by default. Publish with
 `-p:TestraPublishSymbols=true` to include native and managed debug symbols.
+
+## Prepare release candidates
+
+The build workflow also uploads a separate release artifact per platform. Each contains desktop and CLI
+archives with examples, the migration guide, license and a shared SHA-256 manifest. The archives are
+unsigned. No workflow publishes a GitHub release.
+
+For a local candidate, publish the self-contained desktop and CLI into `dist/desktop` and `dist/cli`
+for the same runtime. Run the packaged CLI check, then create the archives.
+
+```powershell
+python scripts/test-packaged-cli.py dist/cli/Testra.Cli.exe
+python scripts/package-release.py win-x64 dist artifacts/packages
+Get-FileHash artifacts/packages/*.zip -Algorithm SHA256
+```
+
+Compare each digest with the matching manifest, extract into an empty directory and follow the
+[migration pilot](migration.md) before distributing a candidate. Repeat on each target OS.

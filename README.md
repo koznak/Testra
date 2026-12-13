@@ -12,6 +12,19 @@ AI drafting is optional.
 *Three-step example using sample JSONPlaceholder responses. Testra captures the post title and
 author ID, reuses them in a follow-up POST and author lookup, and checks 11 assertions.*
 
+## Moving from Postman
+
+[Try the migration guide](docs/migration.md) with the [two-request sample](examples/postman.json).
+Preview collections, environments and globals before saving. Right-click a collection or folder to run
+its requests with optional CSV or JSON data. Testra converts a subset of Postman tests locally and
+flags unsupported scripts for review. It never runs imported JavaScript.
+
+```sh
+dotnet run --project src/Testra.Cli -- run-collection examples/postman.json --folder Posts --data examples/posts.csv --junit results.xml
+```
+
+The example sends four GET requests to JSONPlaceholder. Use a clean workspace to avoid variable overrides.
+
 ## Quick start
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), then run:

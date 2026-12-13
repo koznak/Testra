@@ -1,0 +1,31 @@
+{
+  "info": {
+    "name": "Testra quick start",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "https://jsonplaceholder.typicode.com"},
+    {"key": "postId", "value": "1"}
+  ],
+  "item": [{
+    "name": "Posts",
+    "item": [
+      {
+        "name": "Read a post",
+        "request": {"method": "GET", "url": "{{baseUrl}}/posts/{{postId}}"},
+        "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+          "pm.test('Found', function () { pm.response.to.have.status(200); });",
+          "pm.environment.set('authorId', pm.response.json().userId);"
+        ]}}]
+      },
+      {
+        "name": "Check the author",
+        "request": {"method": "GET", "url": "{{baseUrl}}/users/{{authorId}}"},
+        "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+          "pm.response.to.have.status(200);",
+          "pm.expect(pm.response.json().username).to.equal('Bret');"
+        ]}}]
+      }
+    ]
+  }]
+}

@@ -49,6 +49,13 @@ jobs:
             $bytes = (Get-ChildItem -LiteralPath $path -Recurse -File | Measure-Object Length -Sum).Sum
             Write-Output "$path size: $bytes bytes"
           }
+      - name: Package desktop and CLI with samples and checksums
+        run: python scripts/package-release.py ${{ matrix.rid }} dist packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.rid }}
+          path: packages/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: testra-${{ matrix.rid }}
