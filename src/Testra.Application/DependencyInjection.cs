@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Testra.Application.Abstractions.Messaging;
+using Testra.Application.Abstractions.Llm;
 using Testra.Application.Common;
 using Testra.Application.DTOs;
 using Testra.Application.Features.Collections;
@@ -17,6 +18,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddSingleton(AiRollout.Read(System.Environment.GetEnvironmentVariable));
+        services.AddSingleton<IAiProvider, ChatCompletionAdapter>();
         services.AddSingleton<IMediator, Mediator>();
         services.AddSingleton<VariableResolver>();
         services.AddSingleton<AuthApplicator>();

@@ -32,7 +32,54 @@ public class AiEvaluationTests
         });
     }
 
-    private DraftScenarioHandler Handler() => new(_client, _workspace, _environments, Substitute.For<ISecretProtector>());
+    private DraftScenarioHandler Handler(IAiProvider? provider = null, AiRollout? rollout = null) =>
+        new(provider ?? new ChatCompletionAdapter(_client), rollout ?? new AiRollout(),
+            _workspace, _environments, Substitute.For<ISecretProtector>());
+
+    [Fact]
+    public async Task Rollout_can_exclude_names_independently()
+    {
+        Assert.Equal(new AiRollout(), AiRollout.Read(_ => null));
+        var flags = AiRollout.Read(name => name == "TESTRA_AI_VARIABLE_NAMES" ? "0" : null);
+        Reply(Valid);
+        var result = await Handler(rollout: flags).HandleAsync(new(Goal, _environment));
+        Assert.True(result.Succeeded);
+        Assert.Empty(_environments.ReceivedCalls());
+        Assert.DoesNotContain("baseUrl", (string)Assert.Single(_client.ReceivedCalls()).GetArguments()[4]!);
+    }
+
+    private sealed class Deltas : List<AiDelta>, IProgress<AiDelta>
+    {
+        public void Report(AiDelta value) => Add(value);
+    }
+
+    private sealed class StreamingFixture(Action? afterDelta = null) : IAiProvider
+    {
+        public AiCapabilities Capabilities { get; } = new(true);
+
+        public Task<AiCompletion> CompleteAsync(AiRequest request, string? apiKey,
+            IProgress<AiDelta>? progress, CancellationToken cancellationToken)
+        {
+            progress?.Report(new AiDelta(Valid[..10]));
+            afterDelta?.Invoke();
+            // Deliberately simulate a provider that ignores cancellation.
+            return Task.FromResult(new AiCompletion(Valid));
+        }
+    }
+
+    [Fact]
+    public async Task Streaming_and_legacy_adapters_yield_the_same_plan_and_ignore_late_results()
+    {
+        Reply(Valid);
+        var legacy = await Handler().HandleAsync(new(Goal, null));
+        var progress = new Deltas();
+        var streamed = await Handler(new StreamingFixture()).HandleAsync(new(Goal, null, progress));
+        Assert.Equal(Valid[..10], Assert.Single(progress).Text);
+        Assert.Equal(ScenarioFile.Write(legacy.Value!.Plan), ScenarioFile.Write(streamed.Value!.Plan));
+        using var stop = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            Handler(new StreamingFixture(stop.Cancel)).HandleAsync(new(Goal, null), stop.Token));
+    }
 
     private void Reply(string output)
     {

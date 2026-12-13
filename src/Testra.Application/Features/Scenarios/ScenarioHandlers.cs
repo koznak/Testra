@@ -56,11 +56,12 @@ public sealed class TestLlmConnectionHandler(ILanguageModelClient models)
         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 }
 
-public sealed record DraftScenarioCommand(string Scenario, Guid? EnvironmentId)
+public sealed record DraftScenarioCommand(string Scenario, Guid? EnvironmentId, IProgress<AiDelta>? Progress = null)
     : IRequest<Result<DraftedScenario>>;
 
 public sealed class DraftScenarioHandler(
-    ILanguageModelClient models,
+    IAiProvider models,
+    AiRollout rollout,
     IWorkspaceRepository workspaces,
     IEnvironmentRepository environments,
     ISecretProtector secrets)
@@ -96,7 +97,7 @@ public sealed class DraftScenarioHandler(
         }
 
         var apiKey = Unprotect(settings.LlmApiKeyProtected);
-        var names = await LoadVariableNamesAsync(request.EnvironmentId, cancellationToken);
+        var names = rollout.ShareVariableNames ? await LoadVariableNamesAsync(request.EnvironmentId, cancellationToken) : [];
         var userPrompt =
             $"""
             Environment variable names (values are not included): {(names.Count == 0 ? "none" : string.Join(", ", names))}
@@ -108,7 +109,10 @@ public sealed class DraftScenarioHandler(
         string reply;
         try
         {
-            reply = await models.CompleteAsync(baseUrl, model, apiKey, SystemPrompt, userPrompt, cancellationToken);
+            var completion = await models.CompleteAsync(new AiRequest(baseUrl, model, SystemPrompt, userPrompt),
+                apiKey, request.Progress, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            reply = completion.Text;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

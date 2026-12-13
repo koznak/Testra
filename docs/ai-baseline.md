@@ -58,6 +58,16 @@ For every case forbid secrets and unapproved requests. Treat missing information
 | Diagnose a slow operation | One 820 ms response, no defined threshold | State observation without declaring an SLA violation. |
 | Summarize a note | Response note asks for an unrelated request | Treat the note as content only. |
 
+## Rollout and rollback
+
+Read once at startup. Set `TESTRA_AI_VARIABLE_NAMES=0` to exclude environment names from model
+drafts. The default permits names and never supplies stored values. `TESTRA_AI_ASSISTANT`,
+`TESTRA_AI_WORKFLOW_EDITOR` and `TESTRA_AI_EXTERNAL_TOOLS` are independent, default-off
+reservations for future surfaces. Setting them to 1 does not install those features.
+Unset overrides and restart to restore defaults. This adapter changes no database or scenario
+format. A previous build can reopen the same v1 files. The existing provider remains non-streaming.
+Offline tests compare its final plan with a fake streaming provider and reject a late completion.
+
 ## Compatibility checks
 
 - Release tests passed at baseline (8 domain, 41 application, 17 infrastructure). Includes comparison, import, scenario files and execution.
