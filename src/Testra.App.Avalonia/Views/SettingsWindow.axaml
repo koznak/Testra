@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="using:Testra.App.Avalonia.Services"
         xmlns:vm="using:Testra.App.Avalonia.ViewModels"
         x:Class="Testra.App.Avalonia.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
@@ -136,6 +137,22 @@
                   CornerRadius="8" Padding="14">
             <StackPanel Spacing="14">
               <StackPanel Spacing="4">
+                <TextBlock Text="Saved profiles" Classes="body" FontSize="12.5" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <ComboBox ItemsSource="{Binding ProfilesList}" SelectedItem="{Binding SelectedProfile}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="svc:ModelProfile"><TextBlock Text="{Binding Name}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button Grid.Column="1" Classes="ghost" Margin="6,0,0,0" Content="Use Ollama" Command="{Binding UseOllamaCommand}" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBox Text="{Binding ProfileName}" PlaceholderText="Profile name" />
+                  <Button Grid.Column="1" Classes="ghost" Content="Store" Command="{Binding StoreProfileCommand}" />
+                  <Button Grid.Column="2" Classes="ghost" Content="Remove" Command="{Binding RemoveProfileCommand}" />
+                </Grid>
+                <TextBlock Text="Store saves a local copy. Save settings to activate the values below."
+                           Classes="muted" FontSize="10.5" TextWrapping="Wrap" />
                 <TextBlock Text="Base URL" Classes="body" FontSize="12.5" />
                 <TextBlock Text="An OpenAI-compatible root, such as https://api.openai.com/v1 or http://localhost:11434/v1."
                            Classes="muted" FontSize="10.5" TextWrapping="Wrap" />

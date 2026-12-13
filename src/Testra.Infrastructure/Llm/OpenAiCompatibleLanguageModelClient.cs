@@ -8,7 +8,7 @@ namespace Testra.Infrastructure.Llm;
 
 public sealed class OpenAiCompatibleLanguageModelClient(
     IHttpClientFactory httpClientFactory,
-    ILogger<OpenAiCompatibleLanguageModelClient> logger) : ILanguageModelClient, IAiProvider
+    ILogger<OpenAiCompatibleLanguageModelClient> logger, ModelEndpointPolicy policy) : ILanguageModelClient, IAiProvider
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -30,6 +30,7 @@ public sealed class OpenAiCompatibleLanguageModelClient(
         IProgress<AiDelta>? progress, CancellationToken cancellationToken)
     {
         if (request.TimeoutSeconds is < 1 or > 600) throw new ArgumentOutOfRangeException(nameof(request));
+        if (!policy.Allows(request.Endpoint)) throw new InvalidOperationException("The model endpoint is invalid or blocked by policy.");
         var endpoint = BuildEndpoint(request.Endpoint);
         var payload = new Dictionary<string, object>
         {

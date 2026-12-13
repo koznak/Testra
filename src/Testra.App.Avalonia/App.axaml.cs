@@ -39,6 +39,7 @@ public partial class App : global::Avalonia.Application
         services.AddInfrastructure();
         services.AddSingleton<IUiDispatcher, UiDispatcher>();
         services.AddSingleton<WorkbenchSessionStore>();
+        services.AddSingleton<ModelProfileStore>();
         services.AddTransient<MainViewModel>();
         services.AddTransient<EnvironmentManagerViewModel>();
         services.AddTransient<SettingsViewModel>();

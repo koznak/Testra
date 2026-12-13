@@ -18,6 +18,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddSingleton(new ModelEndpointPolicy(System.Environment.GetEnvironmentVariable("TESTRA_AI_ALLOWED_ORIGINS")));
         services.AddSingleton(AiRollout.Read(System.Environment.GetEnvironmentVariable));
         services.AddSingleton<IAiProvider, ChatCompletionAdapter>();
         services.AddSingleton<IMediator, Mediator>();

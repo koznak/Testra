@@ -30,6 +30,7 @@ internal static class Program
         var home = Directory.CreateTempSubdirectory("testra-ui-");
         Environment.SetEnvironmentVariable("TESTRA_DATA_HOME", home.FullName);
         Environment.SetEnvironmentVariable("TESTRA_OAUTH_PROFILES", null);
+        Environment.SetEnvironmentVariable("TESTRA_AI_ALLOWED_ORIGINS", null);
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         var server = builder.Build();
@@ -137,6 +138,22 @@ internal static class Program
         string origin, CancellationToken token)
     {
         var mediator = App.Services.GetRequiredService<IMediator>();
+        var settingsVm = App.Services.GetRequiredService<SettingsViewModel>();
+        await settingsVm.LoadAsync();
+        settingsVm.ProfileName = "Local test";
+        settingsVm.LlmBaseUrl = origin + "/v1";
+        settingsVm.LlmModel = "fixture";
+        settingsVm.LlmApiKey = "SYNTHETIC_PROFILE_SECRET";
+        settingsVm.StoreProfileCommand.Execute(null);
+        var profileFile = Path.Combine(Environment.GetEnvironmentVariable("TESTRA_DATA_HOME")!, "model-profiles-v1.protected");
+        if ((await File.ReadAllTextAsync(profileFile, token)).Contains("SYNTHETIC_PROFILE_SECRET"))
+            throw new InvalidOperationException("Unprotected key.");
+        var restoredVm = App.Services.GetRequiredService<SettingsViewModel>();
+        await restoredVm.LoadAsync();
+        restoredVm.SelectedProfile = restoredVm.ProfilesList.Single();
+        if (restoredVm.LlmApiKey != "SYNTHETIC_PROFILE_SECRET") throw new InvalidOperationException("Missing profile key.");
+        restoredVm.UseOllamaCommand.Execute(null);
+        if (restoredVm.LlmApiKey.Length != 0) throw new InvalidOperationException("Key carried across endpoints.");
         var streamed = await mediator.SendAsync(new TestLlmConnectionCommand(origin + "/stream", "fixture", "", true), token);
         if (!streamed.Succeeded) throw new InvalidOperationException(streamed.Error);
         var redirect = await mediator.SendAsync(new TestLlmConnectionCommand(origin + "/redirect", "fixture", ""), token);

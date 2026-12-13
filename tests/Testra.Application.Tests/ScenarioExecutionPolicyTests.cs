@@ -15,6 +15,19 @@ public sealed class ScenarioExecutionPolicyTests
         Assert.True(new ScenarioExecutionPolicy(null).WithMandatoryApproval().ControlsRedirects);
     }
 
+    [Fact]
+    public void Model_access_can_be_limited_to_exact_origins()
+    {
+        var policy = new Testra.Application.Abstractions.Llm.ModelEndpointPolicy("http://localhost:11434,https://models.test");
+        Assert.True(policy.Allows("http://localhost:11434/v1"));
+        Assert.True(policy.Allows("https://models.test/v1/chat/completions"));
+        Assert.False(policy.Allows("https://models.test:123/v1"));
+        Assert.False(policy.Allows("http://models.test/v1"));
+        Assert.False(policy.Allows("https://user@models.test/v1"));
+        Assert.False(policy.Allows("https://models.test/v1?key=value"));
+        Assert.False(new Testra.Application.Abstractions.Llm.ModelEndpointPolicy("").Allows("https://models.test"));
+    }
+
     [Theory]
     [InlineData("https://staging.example.com:8080/path", true)]
     [InlineData("https://staging.example.com.evil.example", false)]

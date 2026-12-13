@@ -71,6 +71,19 @@ for each approved origin, including a non-default port. This authorizes all flag
 that origin for this invocation. The host allowlist still applies. Older files lack this marker.
 Treat all files as untrusted because anyone editing a file can remove the flag.
 
+## Model profiles
+
+In **Settings**, enter a profile name, endpoint and model. **Store** saves a protected local
+snapshot including the key, timeout and streaming preference. Select a saved profile to load it.
+**Use Ollama** fills the local compatible endpoint and clears the key. Supply an installed model
+name, then test the connection. Changing endpoints clears the previous key.
+**Save changes** activates the current values. **Remove** deletes the stored snapshot only.
+To clear the active key too, erase it and save changes.
+
+Set `TESTRA_AI_ALLOWED_ORIGINS` before starting Testra to restrict connections to a comma-separated
+list of exact HTTP(S) origins, for example `http://localhost:11434,https://models.example.org`.
+Include non-default ports and omit paths. This applies to both drafts and connection tests.
+
 ## Model streaming
 
 In **Settings**, enable **Stream model responses** for OpenAI-compatible chat endpoints that
