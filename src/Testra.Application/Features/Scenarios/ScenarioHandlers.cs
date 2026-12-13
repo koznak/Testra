@@ -171,7 +171,7 @@ public sealed record RunScenarioCommand(
     ScenarioPlan Plan,
     IProgress<ScenarioStepUpdate>? Progress = null,
     IReadOnlyList<Variable>? RuntimeVariables = null,
-    Func<string, CancellationToken, Task<bool>>? ConfirmOrigin = null, bool InteractiveOAuth = false)
+    Func<string, CancellationToken, Task<bool>>? ConfirmOrigin = null, bool InteractiveOAuth = false, CollectionRun? Collection = null)
     : IRequest<Result<ScenarioRunDto>>;
 
 public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPolicy? policy = null)
@@ -189,7 +189,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
             return Result.Failure<ScenarioRunDto>("Draft a plan before running it.");
         }
 
-        if (request.Plan.Steps.Count > ScenarioPlanParser.MaxSteps)
+        if (request.Collection is null && request.Plan.Steps.Count > ScenarioPlanParser.MaxSteps)
         {
             return Result.Failure<ScenarioRunDto>("A scenario can run at most 8 steps.");
         }
@@ -202,7 +202,11 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
         {
             cancellationToken.ThrowIfCancellationRequested();
             var step = request.Plan.Steps[i];
-            var prepared = Prepare(step, captures);
+            var source = request.Collection?.Requests[i];
+            var prepared = source is null ? Prepare(step, captures) : step;
+            var runtime = source is null ? request.RuntimeVariables :
+                (request.RuntimeVariables ?? []).Concat(captures.Select(pair =>
+                    new Variable { Key = pair.Key, Value = pair.Value, IsSecret = true })).ToArray();
             if (string.IsNullOrWhiteSpace(prepared.Url))
             {
                 return Result.Failure<ScenarioRunDto>($"Step {i + 1} is missing a URL.");
@@ -214,18 +218,18 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 request.WorkspaceId,
                 null,
                 string.IsNullOrWhiteSpace(prepared.Name) ? $"Step {i + 1}" : prepared.Name,
-                null,
+                request.Collection?.StoredId,
                 request.EnvironmentId,
                 prepared.Method,
                 prepared.Url,
                 ToItems(prepared.Query),
                 ToItems(prepared.Headers),
-                prepared.CreateRequestBody(),
-                new RequestAuth { OAuthProfile = prepared.OAuthProfile },
+                source?.Body ?? prepared.CreateRequestBody(),
+                source?.Auth ?? new RequestAuth { OAuthProfile = prepared.OAuthProfile },
                 _policy,
-                request.RuntimeVariables,
+                runtime,
                 step.Url,
-                request.ConfirmOrigin, request.InteractiveOAuth), cancellationToken);
+                request.ConfirmOrigin, request.InteractiveOAuth, request.Collection?.Variables), cancellationToken);
 
             if (!send.Succeeded || send.Value is null || !send.Value.Succeeded)
             {
@@ -280,7 +284,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 step.Url,
                 response.StatusCode,
                 response.DurationMs,
-                Preview(response.Body),
+                source is null ? Preview(response.Body) : "",
                 outcomes.All(o => o.Passed),
                 false,
                 outcomes));

@@ -1,3 +1,5 @@
+using Testra.Domain.Entities;
+using Testra.Application.Abstractions.Security;
 using FluentAssertions;
 using NSubstitute;
 using Testra.Application.Abstractions.Messaging;
@@ -11,6 +13,36 @@ namespace Testra.Application.Tests;
 
 public class RunScenarioHandlerTests
 {
+    [Fact]
+    public async Task Runs_nested_collection_in_saved_order_beyond_scenario_limit()
+    {
+        var collection = new Collection();
+        var folder = new Folder { SortOrder = 1 };
+        collection.Folders.Add(folder);
+        collection.Requests.Add(new ApiRequest { Url = "https://example.test/last", SortOrder = 2 });
+        for (int i = 9; i >= 1; i--)
+            collection.Requests.Add(new ApiRequest { Url = $"https://example.test/{i}", FolderId = folder.Id, SortOrder = i });
+        var secrets = Substitute.For<ISecretProtector>();
+        var run = CollectionRun.Create(collection, secrets);
+        run.Plan.Steps.First().Url.Should().EndWith("/1");
+        run.Plan.Steps.Last().Url.Should().EndWith("/last");
+        CollectionRun.Create(collection, secrets, folder.Id).Requests.Should().HaveCount(9);
+        var mediator = Substitute.For<IMediator>();
+        mediator.SendAsync(Arg.Any<SendRequestCommand>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(Result.Success(Response(404, "{}"))));
+        var result = await new RunScenarioHandler(mediator).HandleAsync(
+            new RunScenarioCommand(Guid.NewGuid(), null, run.Plan, Collection: run));
+        result.Value!.Steps.Should().HaveCount(10).And.OnlyContain(s => !s.Passed);
+    }
+
+    [Fact]
+    public void Iteration_data_handles_quoted_csv_and_rejects_ambiguous_keys()
+    {
+        IterationData.Read("city,id\n\"A,B\",7", true).Single()[0].Value.Should().Be("A,B");
+        Assert.Throws<InvalidDataException>(() => IterationData.Read("id,ID\n1,2", true));
+        Assert.Throws<InvalidDataException>(() => IterationData.Read("[]", false));
+    }
+
     [Fact]
     public async Task HandleAsync_ContinuesAfterAFailedAssertion_AndSubstitutesCaptures()
     {

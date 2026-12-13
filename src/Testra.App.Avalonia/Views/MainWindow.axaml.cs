@@ -255,7 +255,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private Task<bool> ReviewAsync(string title, string report, string action)
+    private Task<bool> ReviewAsync(string title, string report, string action, Window? owner = null)
     {
         var dialog = new Window { Title = title, Width = 600, Height = 420, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var accept = new Button { Content = action };
@@ -269,7 +269,7 @@ public partial class MainWindow : Window
         {
             buttons, new ScrollViewer { Content = new SelectableTextBlock { Text = report, TextWrapping = global::Avalonia.Media.TextWrapping.Wrap } }
         }};
-        return dialog.ShowDialog<bool>(this);
+        return dialog.ShowDialog<bool>(owner ?? this);
     }
 
     private async void NewRequest_Click(object? sender, RoutedEventArgs e)

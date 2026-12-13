@@ -31,7 +31,7 @@ public sealed record SendRequestCommand(
     IReadOnlyList<Variable>? RuntimeVariables = null,
     string? HistoryUrl = null,
     Func<string, CancellationToken, Task<bool>>? ConfirmScenarioOrigin = null,
-    bool InteractiveOAuth = false) : IRequest<Result<SendRequestResultDto>>;
+    bool InteractiveOAuth = false, IReadOnlyList<Variable>? LoadedCollectionVariables = null) : IRequest<Result<SendRequestResultDto>>;
 
 public sealed class SendRequestHandler(
     IHttpRequestExecutor executor,
@@ -60,12 +60,12 @@ public sealed class SendRequestHandler(
         {
             return Result.Failure<SendRequestResultDto>("An environment secret could not be unlocked. Re-enter it in the environment editor.");
         }
-        var collectionVars = await LoadCollectionVariablesAsync(request.CollectionId, cancellationToken);
+        var collectionVars = request.LoadedCollectionVariables ?? await LoadCollectionVariablesAsync(request.CollectionId, cancellationToken);
         var globals = await workspaces.GetGlobalVariablesAsync(request.WorkspaceId, cancellationToken);
 
         try
         {
-            foreach (var variable in globals.Concat(collectionVars).Where(v => v.IsEnabled && v.IsSecret))
+            foreach (var variable in globals.Concat(request.LoadedCollectionVariables is null ? collectionVars : []).Where(v => v.IsEnabled && v.IsSecret))
                 variable.Value = secrets.Unprotect(variable.Value);
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException)

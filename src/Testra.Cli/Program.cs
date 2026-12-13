@@ -1,5 +1,6 @@
 using System.Collections;
-using System.Globalization;
+using Testra.Application.Abstractions.ImportExport;
+using Testra.Application.Abstractions.Security;
 using System.Xml.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Testra.Application;
@@ -12,6 +13,7 @@ using Testra.Infrastructure.Persistence;
 
 const string usage = """
     Usage: testra run <scenario.testra.json> [--environment <name>] [--database <file>] [--junit <report.xml>] [--confirm-host <name>]
+           testra run-collection <postman.json> [--folder <name>] [--data <rows.json|rows.csv>] [--environment <name>] [--database <file>] [--junit <report.xml>] [--confirm-host <name>]
            testra run-suite <suite.json> [--tag <tag>] [--environment <name>] [--database <file>] [--junit <report.xml>] [--confirm-host <name>]
     """;
 if (args is ["--help"])
@@ -20,12 +22,15 @@ if (args is ["--help"])
     return 0;
 }
 
-if (args.Length < 2 || args[0] is not ("run" or "run-suite") || args.Length % 2 != 0)
+if (args.Length < 2 || args[0] is not ("run" or "run-suite" or "run-collection") || args.Length % 2 != 0)
 {
     Console.Error.WriteLine(usage);
     return 2;
 }
 
+var collectionMode = args[0] == "run-collection";
+string? folderName = null;
+string? dataPath = null;
 var suiteMode = args[0] == "run-suite";
 var tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 string? environmentName = null;
@@ -36,6 +41,12 @@ for (var i = 2; i < args.Length; i += 2)
 {
     switch (args[i])
     {
+        case "--folder" when collectionMode && folderName is null:
+            folderName = args[i + 1];
+            break;
+        case "--data" when collectionMode && dataPath is null:
+            dataPath = args[i + 1];
+            break;
         case "--tag" when suiteMode && !string.IsNullOrWhiteSpace(args[i + 1]):
             tags.Add(args[i + 1].Trim());
             break;
@@ -67,7 +78,8 @@ Console.CancelKeyPress += (_, e) =>
 try
 {
     if (reportPath is not null &&
-        Path.GetFullPath(reportPath).Equals(Path.GetFullPath(args[1]), StringComparison.OrdinalIgnoreCase))
+        new[] { args[1], dataPath, databasePath }.Any(path => path != null &&
+            Path.GetFullPath(reportPath).Equals(Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase)))
     {
         Console.Error.WriteLine("Choose a separate path for the JUnit report.");
         return 2;
@@ -130,7 +142,7 @@ try
             return 2;
         }
     }
-    else
+    else if (!collectionMode)
     {
         var parsed = ScenarioFile.Read(await File.ReadAllTextAsync(input, token));
         if (!parsed.Succeeded || parsed.Value is not { } plan)
@@ -149,6 +161,30 @@ try
     await using var scope = provider.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync(token);
     var workspace = await scope.ServiceProvider.GetRequiredService<IWorkspaceRepository>().GetDefaultAsync(token);
+
+    CollectionRun? collectionRun = null;
+    List<Variable[]> rows = [[]];
+    if (collectionMode)
+    {
+        try
+        {
+            var collection = await provider.GetRequiredService<ICollectionImporter>()
+                .ImportPostmanV21Async(await File.ReadAllTextAsync(input, token), workspace.Id, token);
+            var matches = collection.Folders.Where(f => string.Equals(f.Name, folderName, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (folderName != null && matches.Count != 1)
+                throw new InvalidDataException("Choose a unique folder name.");
+            collectionRun = CollectionRun.Create(collection, provider.GetRequiredService<ISecretProtector>(),
+                matches.SingleOrDefault()?.Id, stored: false);
+            if (dataPath != null)
+                rows = IterationData.Read(await File.ReadAllTextAsync(dataPath, token), dataPath.EndsWith(".csv", StringComparison.OrdinalIgnoreCase));
+            for (int i = 1; i <= rows.Count; i++) plans.Add((i, collectionRun.Plan, null));
+        }
+        catch (InvalidDataException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 2;
+        }
+    }
 
     Guid? environmentId = null;
     if (environmentName is not null)
@@ -183,7 +219,7 @@ try
     var exitCode = 0;
     foreach (var item in plans)
     {
-        var name = suiteMode ? $"Scenario {item.Number}" : "Testra scenario";
+        var name = collectionMode ? $"Iteration {item.Number}" : suiteMode ? $"Scenario {item.Number}" : "Testra scenario";
         if (item.Plan is null)
         {
             Console.Error.WriteLine($"{name}: {item.Error}");
@@ -193,7 +229,7 @@ try
         }
 
         var result = await mediator.SendAsync(new RunScenarioCommand(workspace.Id, environmentId, item.Plan,
-            RuntimeVariables: variables,
+            RuntimeVariables: collectionMode ? [.. variables, .. rows[item.Number - 1]] : variables, Collection: collectionRun,
             ConfirmOrigin: (origin, _) => Task.FromResult(confirmedHosts.Contains(new Uri(origin).IdnHost))), token);
         if (!result.Succeeded || result.Value is not { } run)
         {
@@ -204,7 +240,7 @@ try
             continue;
         }
 
-        results.Add(CreateReport(name, item.Plan, run));
+        results.Add(JUnitReport.CreateReport(name, item.Plan, run));
         Console.WriteLine(suiteMode ? $"{name}: {run.Summary}" : run.Summary);
         if (run.Steps.Count != item.Plan.Steps.Count || run.Steps.Any(step => !step.Passed))
             exitCode = Math.Max(exitCode, 1);
@@ -212,12 +248,8 @@ try
 
     if (reportPath is not null)
     {
-        var report = suiteMode
-            ? new XElement("testsuites", new XAttribute("name", "Testra suite"),
-                new XAttribute("tests", results.Sum(result => (int?)result.Attribute("tests") ?? 0)),
-                new XAttribute("failures", results.Sum(result => (int?)result.Attribute("failures") ?? 0)),
-                new XAttribute("errors", results.Sum(result => (int?)result.Attribute("errors") ?? 0)),
-                new XAttribute("skipped", results.Sum(result => (int?)result.Attribute("skipped") ?? 0)), results)
+        var report = suiteMode || collectionMode
+            ? JUnitReport.Combine(results)
             : results[0];
         new XDocument(report).Save(reportPath);
     }
@@ -238,34 +270,3 @@ static XElement SetupError(string name) => new("testsuite",
     new XAttribute("name", name), new XAttribute("tests", 1), new XAttribute("errors", 1),
     new XElement("testcase", new XAttribute("name", "Scenario setup"),
         new XElement("error", new XAttribute("message", "Scenario setup failed"))));
-
-static XElement CreateReport(string name, ScenarioPlan plan, ScenarioRunDto run)
-{
-    var suite = new XElement("testsuite",
-        new XAttribute("name", name),
-        new XAttribute("tests", plan.Steps.Count),
-        new XAttribute("failures", run.Steps.Count(step => !step.Passed)),
-        new XAttribute("skipped", plan.Steps.Count - run.Steps.Count));
-
-    for (var index = 0; index < plan.Steps.Count; index++)
-    {
-        var test = new XElement("testcase", new XAttribute("name", $"Step {index + 1}"));
-        suite.Add(test);
-        if (index >= run.Steps.Count)
-        {
-            test.Add(new XElement("skipped"));
-            continue;
-        }
-
-        var step = run.Steps[index];
-        test.Add(new XAttribute("time", (step.DurationMs / 1000d).ToString(CultureInfo.InvariantCulture)));
-        if (!step.Passed)
-        {
-            test.Add(new XElement("failure", new XAttribute("message", step.TransportFailed
-                ? "Request did not complete"
-                : $"{step.Assertions.Count(assertion => !assertion.Passed)} checks failed")));
-        }
-    }
-
-    return suite;
-}

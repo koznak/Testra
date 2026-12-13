@@ -76,6 +76,28 @@ def main():
                            TESTRA_SCENARIO_ALLOWED_HOSTS="127.0.0.1")
                 env.pop("TESTRA_SCENARIO_CONFIRM_HOSTS", None)
                 env.pop("TESTRA_OAUTH_PROFILES", None)
+                collection = root / "postman.json"
+                collection.write_text(json.dumps({
+                    "info": {"name": "Smoke"},
+                    "variable": [{"key": "base", "value": base_url}],
+                    "item": [{"name": "Outside", "request": {"url": base_url + "/missing"}},
+                             {"name": "Smoke", "item": [
+                                 {"request": {"url": "{{base}}/{{path}}"},
+                                  "event": [{"listen": "test", "script": {"exec": [
+                                      "pm.response.to.have.status(200);",
+                                      "pm.environment.set('id', pm.response.json().id);"]}}]},
+                                 {"request": {"url": "{{base}}/author/{{id}}"}}]}]
+                }), encoding="utf-8")
+                for filename, content in [("rows.csv", "path\nrecord\nrecord\n"),
+                                          ("rows.json", '[{"path":"record"},{"path":"record"}]')]:
+                    data = root / filename
+                    data.write_text(content, encoding="utf-8")
+                    report = root / "collection.xml"
+                    subprocess.run([str(args.executable), "run-collection", str(collection),
+                                    "--folder", "Smoke", "--data", str(data), "--junit", str(report)],
+                                   env=env, check=True, timeout=30)
+                    if ET.parse(report).getroot().get("tests") != "4" or base_url in report.read_text():
+                        raise RuntimeError("Unexpected collection report")
                 start = time.monotonic()
                 subprocess.run([
                     str(args.executable), "run-suite", str(root / "suite.json"), "--tag", "smoke",
