@@ -63,6 +63,16 @@ public sealed class SendRequestHandler(
         var collectionVars = await LoadCollectionVariablesAsync(request.CollectionId, cancellationToken);
         var globals = await workspaces.GetGlobalVariablesAsync(request.WorkspaceId, cancellationToken);
 
+        try
+        {
+            foreach (var variable in globals.Concat(collectionVars).Where(v => v.IsEnabled && v.IsSecret))
+                variable.Value = secrets.Unprotect(variable.Value);
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException)
+        {
+            return Result.Failure<SendRequestResultDto>("An imported secret could not be unlocked.");
+        }
+
         var effectiveEnvironment = request.RuntimeVariables is { } runtime
             ? envVars.Concat(runtime)
             : envVars;

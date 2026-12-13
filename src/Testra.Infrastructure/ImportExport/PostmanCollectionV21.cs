@@ -34,11 +34,33 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
 
         var folders = new List<Folder>();
         var requests = new List<ApiRequest>();
-        ImportItems(model.Item, collection.Id, null, folders, requests);
+        ImportItems(model.Item, collection.Id, null, folders, requests, model.Auth);
+        collection.Variables = ReadVariables(model.Variable);
+        foreach (var variable in collection.Variables) variable.CollectionId = collection.Id;
 
         collection.Folders = folders;
         collection.Requests = requests;
         return Task.FromResult(collection);
+    }
+
+    internal static List<Variable> ReadVariables(JsonElement entries)
+    {
+        var result = new Dictionary<string, Variable>(StringComparer.OrdinalIgnoreCase);
+        if (entries.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null) return [];
+        foreach (var entry in entries.EnumerateArray())
+        {
+            var key = entry.GetProperty("key").GetString();
+            if (string.IsNullOrWhiteSpace(key)) continue;
+            result[key] = new Variable
+            {
+                Key = key,
+                Value = entry.TryGetProperty("value", out var value) ? value.ToString() : "",
+                IsEnabled = !(entry.TryGetProperty("disabled", out var disabled) && disabled.ValueKind == JsonValueKind.True)
+                    && !(entry.TryGetProperty("enabled", out var enabled) && enabled.ValueKind == JsonValueKind.False),
+                IsSecret = entry.TryGetProperty("type", out var type) && type.ToString() == "secret"
+            };
+        }
+        return result.Values.ToList();
     }
 
     private static void ImportItems(
@@ -46,7 +68,7 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
         Guid collectionId,
         Guid? parentFolderId,
         List<Folder> folders,
-        List<ApiRequest> requests)
+        List<ApiRequest> requests, PostmanAuth? inherited)
     {
         if (items is null)
         {
@@ -58,6 +80,7 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
         {
             if (item.Request is not null)
             {
+                item.Request.Auth ??= item.Auth ?? inherited;
                 requests.Add(MapRequest(item, collectionId, parentFolderId, order++));
                 continue;
             }
@@ -70,7 +93,7 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
                 SortOrder = order++
             };
             folders.Add(folder);
-            ImportItems(item.Item, collectionId, folder.Id, folders, requests);
+            ImportItems(item.Item, collectionId, folder.Id, folders, requests, item.Auth ?? inherited);
         }
     }
 
@@ -90,6 +113,10 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
                 Description = q.Description ?? string.Empty,
                 Enabled = q.Disabled != true
             }).ToList();
+
+        if (query.Count > 0) url = url.Split('?')[0];
+        if (req.Method != null && !Enum.GetNames<HttpMethodType>().Contains(req.Method, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidDataException("Unsupported request method. Review the collection before importing.");
 
         var headers = (req.Header ?? [])
             .Select(h => new KeyValuePairItem
@@ -389,6 +416,9 @@ public sealed class PostmanCollectionExporter : ICollectionExporter
 
 internal sealed class PostmanCollectionDocument
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public JsonElement Variable { get; set; }
+    public PostmanAuth? Auth { get; set; }
     public PostmanInfo? Info { get; set; }
     public List<PostmanItem>? Item { get; set; }
 }
@@ -403,6 +433,7 @@ internal sealed class PostmanInfo
 internal sealed class PostmanItem
 {
     public string? Name { get; set; }
+    public PostmanAuth? Auth { get; set; }
     public PostmanRequest? Request { get; set; }
     public List<PostmanItem>? Item { get; set; }
 }
@@ -412,6 +443,7 @@ internal sealed class PostmanRequest
     public string? Method { get; set; }
     public List<PostmanHeader>? Header { get; set; }
     public PostmanBody? Body { get; set; }
+    [JsonConverter(typeof(PostmanUrlConverter))]
     public PostmanUrl? Url { get; set; }
     public PostmanAuth? Auth { get; set; }
 }
@@ -422,6 +454,16 @@ internal sealed class PostmanHeader
     public string? Value { get; set; }
     public string? Description { get; set; }
     public bool? Disabled { get; set; }
+}
+
+internal sealed class PostmanUrlConverter : JsonConverter<PostmanUrl>
+{
+    public override PostmanUrl? Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+        reader.TokenType == JsonTokenType.String ? new PostmanUrl { Raw = reader.GetString() }
+            : JsonSerializer.Deserialize<PostmanUrl>(ref reader, options);
+
+    public override void Write(Utf8JsonWriter writer, PostmanUrl value, JsonSerializerOptions options) =>
+        JsonSerializer.Serialize(writer, value, options);
 }
 
 internal sealed class PostmanUrl

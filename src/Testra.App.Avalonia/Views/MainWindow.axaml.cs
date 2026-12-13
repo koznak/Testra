@@ -218,8 +218,8 @@ public partial class MainWindow : Window
         if (ViewModel is null) return;
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Import Postman Collection",
-            AllowMultiple = false,
+            Title = "Import Postman collections, environments and globals",
+            AllowMultiple = true,
             FileTypeFilter =
             [
                 new FilePickerFileType("JSON") { Patterns = ["*.json"] },
@@ -228,10 +228,45 @@ public partial class MainWindow : Window
         });
 
         if (files.Count == 0) return;
-        await using var stream = await files[0].OpenReadAsync();
-        using var reader = new StreamReader(stream);
-        var json = await reader.ReadToEndAsync();
-        await ViewModel.ImportCollectionCommand.ExecuteAsync(json);
+        try
+        {
+            using var scope = App.Services.CreateScope();
+            var migration = scope.ServiceProvider.GetRequiredService<IPostmanMigration>();
+            var documents = new List<string>();
+            foreach (var file in files)
+            {
+                await using var stream = await file.OpenReadAsync();
+                using var reader = new StreamReader(stream);
+                documents.Add(await reader.ReadToEndAsync());
+            }
+            var workspace = ViewModel.WorkspaceId;
+            var report = await Task.Run(() => migration.PreviewAsync(workspace, documents));
+            if (!await ReviewAsync("Review Postman import", report +
+                "\n\nGlobals affect the entire workspace. Review literal headers and bodies for sensitive data. No requests will be sent.", "Import")) return;
+            await migration.CommitAsync();
+            await ViewModel.RefreshImportedAsync();
+        }
+        catch (Exception ex)
+        {
+            ViewModel.StatusMessage = ex is InvalidDataException ? ex.Message : "Import failed. Check the Postman JSON files and local storage.";
+        }
+    }
+
+    private Task<bool> ReviewAsync(string title, string report, string action)
+    {
+        var dialog = new Window { Title = title, Width = 600, Height = 420, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var accept = new Button { Content = action };
+        var cancel = new Button { Content = "Cancel" };
+        accept.Click += (_, _) => dialog.Close(true);
+        cancel.Click += (_, _) => dialog.Close(false);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right,
+            Children = { cancel, accept } };
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        dialog.Content = new DockPanel { Margin = new global::Avalonia.Thickness(20), Children =
+        {
+            buttons, new ScrollViewer { Content = new SelectableTextBlock { Text = report, TextWrapping = global::Avalonia.Media.TextWrapping.Wrap } }
+        }};
+        return dialog.ShowDialog<bool>(this);
     }
 
     private async void NewRequest_Click(object? sender, RoutedEventArgs e)

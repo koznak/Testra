@@ -4,7 +4,7 @@ using Testra.Domain.ValueObjects;
 
 namespace Testra.Application.Features.Collections;
 
-internal static class RequestCredentialStorage
+public static class RequestCredentialStorage
 {
     private const string Prefix = "testra-credential:v1:";
 

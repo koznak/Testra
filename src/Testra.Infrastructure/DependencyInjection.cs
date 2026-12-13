@@ -42,6 +42,7 @@ public static class DependencyInjection
 
         services.AddSingleton<IOpenApiImporter, OpenApiImporter>();
         services.AddSingleton<IResponseContractValidator, ResponseContractValidator>();
+        services.AddScoped<IPostmanMigration, PostmanMigration>();
         services.AddSingleton<ICollectionImporter, PostmanCollectionImporter>();
         services.AddSingleton<ICollectionExporter, PostmanCollectionExporter>();
         services.AddSingleton<IHttpRequestExecutor, HttpRequestExecutor>();

@@ -101,7 +101,7 @@
           </Button>
           <Button Classes="ghost" Content="OpenAPI" Click="ImportOpenApi_Click"
                   ToolTip.Tip="Import an OpenAPI document" />
-          <Button Classes="toolbar" Click="Import_Click" ToolTip.Tip="Import a Postman collection">
+          <Button Classes="toolbar" Click="Import_Click" ToolTip.Tip="Import Postman collections, environments and globals">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <ctl:Glyph Data="{DynamicResource IconImport}" Size="14" VerticalAlignment="Center" />
               <TextBlock Text="Import" VerticalAlignment="Center" />

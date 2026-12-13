@@ -714,24 +714,11 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private async Task ImportCollectionAsync(string? json)
+    public async Task RefreshImportedAsync()
     {
-        if (string.IsNullOrWhiteSpace(json))
-        {
-            return;
-        }
-
-        var result = await _mediator.SendAsync(new ImportPostmanCollectionCommand(WorkspaceId, json));
-        if (result.Succeeded)
-        {
-            await RefreshCollectionsAsync();
-            StatusMessage = "Collection imported";
-        }
-        else
-        {
-            StatusMessage = result.Error ?? "Import failed.";
-        }
+        await RefreshCollectionsAsync();
+        await RefreshEnvironmentsAsync();
+        StatusMessage = "Postman import complete";
     }
 
     public async Task<string?> ExportCollectionJsonAsync(Guid collectionId)
