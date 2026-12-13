@@ -15,6 +15,25 @@ public class PostmanImportExportTests
     }
 
     [Fact]
+    public async Task Converts_complete_events_only_and_preserves_unsupported_source()
+    {
+        var secrets = new Protector();
+        var result = await new PostmanCollectionImporter(secrets).ImportPostmanV21Async("""
+            {"info":{"name":"Tests"},"event":[{"listen":"test","script":{"exec":["pm.test('ok', function () { pm.response.to.have.status(200); });"]}}],
+            "item":[{"request":{"url":"https://example.org"},"event":[
+              {"listen":"test","script":{"exec":"pm.expect(pm.response.json().data[0].id).to.equal(1); pm.environment.set('id', pm.response.json().id);"}},
+              {"listen":"test","script":{"exec":"pm.response.to.have.status(404); custom();"}},
+              {"listen":"prerequest","script":{"exec":"custom();"}}]}]}
+            """, Guid.NewGuid());
+        var tests = Testra.Application.Features.Scenarios.PostmanTests.Read(result.Requests.Single().Body.Clone(), secrets)!;
+        tests.Assertions.Select(a => a.Expected).Should().Equal("200", "1");
+        tests.Assertions.Last().Path.Should().Be("$.data[0].id");
+        tests.Captures.Single().Name.Should().Be("id");
+        tests.UnsupportedEvents.Should().HaveCount(2);
+        tests.Summary.Should().NotContain("custom");
+    }
+
+    [Fact]
     public async Task Preview_is_atomic_and_resolves_scopes()
     {
         await using var db = new TestraDbContext(new DbContextOptionsBuilder<TestraDbContext>().UseSqlite("Data Source=:memory:").Options);

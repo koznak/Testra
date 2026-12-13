@@ -20,6 +20,7 @@ public partial class RequestTabViewModel : ObservableObject
     private readonly Func<Guid> _getWorkspaceId;
     public Testra.Application.Features.Responses.ResponseSnapshot? LatestResponse { get; private set; }
 
+    private string? _protectedPostmanTests;
     public IReadOnlyList<ResponseContract> ResponseContracts { get; set; } = [];
     private string _savedFingerprint = string.Empty;
     private CancellationTokenSource? _sendCts;
@@ -249,6 +250,7 @@ public partial class RequestTabViewModel : ObservableObject
         Method = detail.Method;
         Url = detail.Url;
         BodyMode = detail.Body.Mode;
+        _protectedPostmanTests = detail.Body.ProtectedPostmanTests;
         ResponseContracts = detail.Body.ResponseContracts;
         BodyContent = detail.Body.RawContent;
         BodyContentType = detail.Body.ContentType;
@@ -517,6 +519,7 @@ public partial class RequestTabViewModel : ObservableObject
     private RequestBody BuildBody() => new()
     {
         Mode = BodyMode,
+        ProtectedPostmanTests = _protectedPostmanTests,
         ResponseContracts = [..ResponseContracts],
         RawContent = BodyContent,
         ContentType = BodyContentType,

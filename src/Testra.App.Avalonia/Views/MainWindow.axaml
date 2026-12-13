@@ -156,6 +156,7 @@
                       <ContextMenu>
                         <MenuItem Header="New Folder" Click="TreeNewFolder_Click" Tag="{Binding}" />
                         <MenuItem Header="New Request" Click="TreeNewRequest_Click" Tag="{Binding}" />
+                        <MenuItem Header="Review imported tests" IsVisible="{Binding IsRequest}" Click="ReviewTests_Click" Tag="{Binding}" />
                         <MenuItem Header="Export" Click="TreeExport_Click" Tag="{Binding}" />
                         <Separator />
                         <MenuItem Header="Delete" Click="TreeDelete_Click" Tag="{Binding}" />

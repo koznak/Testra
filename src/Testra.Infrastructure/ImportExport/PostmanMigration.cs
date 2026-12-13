@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Testra.Application.Features.Scenarios;
 using Microsoft.EntityFrameworkCore;
 using Testra.Application.Abstractions.ImportExport;
 using Testra.Application.Abstractions.Security;
@@ -36,7 +37,11 @@ public sealed class PostmanMigration(TestraDbContext db, ICollectionImporter imp
                 collection.Name = Unique(names, collection.Name);
                 report.Add($"{collection.Name} · {collection.Folders.Count} folders, {collection.Requests.Count} requests, {collection.Variables.Count} variables");
                 foreach (var request in collection.Requests)
+                {
                     request.Auth = RequestCredentialStorage.Protect(request.Auth, secrets);
+                    if (PostmanTests.Read(request.Body, secrets) is { } tests)
+                        report.Add($"  {request.Name} · {tests.Summary}");
+                }
                 db.Collections.Add(collection);
                 db.Folders.AddRange(collection.Folders);
                 db.Requests.AddRange(collection.Requests);

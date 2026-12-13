@@ -1,4 +1,7 @@
 using System.Globalization;
+using Testra.Application.Abstractions.Persistence;
+using Testra.Application.Abstractions.Security;
+using Testra.Application.Features.Scenarios;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -366,6 +369,30 @@ public partial class MainWindow : Window
         {
             await ViewModel!.CreateRequestCommand.ExecuteAsync(node);
         }
+    }
+
+    private async void ReviewTests_Click(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null || sender is not MenuItem { Tag: TreeNodeViewModel node }) return;
+        try
+        {
+            using var scope = App.Services.CreateScope();
+            var request = await scope.ServiceProvider.GetRequiredService<ICollectionRepository>().GetRequestAsync(node.Id);
+            if (request is null || PostmanTests.Read(request.Body, scope.ServiceProvider.GetRequiredService<ISecretProtector>()) is not { } tests)
+            {
+                ViewModel.StatusMessage = "No imported tests for this request.";
+                return;
+            }
+            var report = new List<string> { tests.Summary };
+            report.AddRange(tests.Assertions.Select(a => $"{a.Kind} {a.Path} = {a.Expected}"));
+            report.AddRange(tests.Captures.Select(c => $"Capture {c.Path} as {c.Name}"));
+            if (tests.UnsupportedEvents.Count > 0)
+                report.Add("Original scripts may contain secrets. Testra never executes JavaScript.");
+            if (await ReviewAsync("Imported tests", string.Join("\n", report), tests.UnsupportedEvents.Count > 0 ? "Reveal scripts" : "Close")
+                && tests.UnsupportedEvents.Count > 0)
+                await ReviewAsync("Unconverted events", string.Join("\n\n", tests.UnsupportedEvents), "Close");
+        }
+        catch (Exception) { ViewModel.StatusMessage = "Could not read imported tests."; }
     }
 
     private async void TreeExport_Click(object? sender, RoutedEventArgs e)

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Testra.Application.Abstractions.Security;
+using Testra.Application.Features.Scenarios;
 using System.Text.Json.Serialization;
 using Testra.Application.Abstractions.ImportExport;
 using Testra.Domain.Entities;
@@ -8,7 +10,7 @@ using Testra.Domain.ValueObjects;
 
 namespace Testra.Infrastructure.ImportExport;
 
-public sealed class PostmanCollectionImporter : ICollectionImporter
+public sealed class PostmanCollectionImporter(ISecretProtector? secrets = null) : ICollectionImporter
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -34,7 +36,7 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
 
         var folders = new List<Folder>();
         var requests = new List<ApiRequest>();
-        ImportItems(model.Item, collection.Id, null, folders, requests, model.Auth);
+        ImportItems(model.Item, collection.Id, null, folders, requests, model.Auth, model.Event ?? []);
         collection.Variables = ReadVariables(model.Variable);
         foreach (var variable in collection.Variables) variable.CollectionId = collection.Id;
 
@@ -63,12 +65,12 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
         return result.Values.ToList();
     }
 
-    private static void ImportItems(
+    private void ImportItems(
         List<PostmanItem>? items,
         Guid collectionId,
         Guid? parentFolderId,
         List<Folder> folders,
-        List<ApiRequest> requests, PostmanAuth? inherited)
+        List<ApiRequest> requests, PostmanAuth? inherited, List<JsonElement> events)
     {
         if (items is null)
         {
@@ -78,10 +80,20 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
         var order = 0;
         foreach (var item in items)
         {
+            List<JsonElement> effective = item.Event is null ? events : [..events, ..item.Event];
             if (item.Request is not null)
             {
                 item.Request.Auth ??= item.Auth ?? inherited;
-                requests.Add(MapRequest(item, collectionId, parentFolderId, order++));
+                var request = MapRequest(item, collectionId, parentFolderId, order++);
+                var tests = PostmanScripts.Convert(effective);
+                if (item.Request.Auth?.Type is not (null or "noauth" or "basic" or "bearer" or "apikey"))
+                    tests.Warnings.Add("Unsupported authentication");
+                if (item.Request.Body?.Mode is not (null or "raw" or "urlencoded"))
+                    tests.Warnings.Add("Unsupported body mode");
+                if (tests.HasContent)
+                    request.Body.ProtectedPostmanTests = (secrets ?? throw new InvalidOperationException("Local protection required."))
+                        .Protect(JsonSerializer.Serialize(tests));
+                requests.Add(request);
                 continue;
             }
 
@@ -93,7 +105,7 @@ public sealed class PostmanCollectionImporter : ICollectionImporter
                 SortOrder = order++
             };
             folders.Add(folder);
-            ImportItems(item.Item, collectionId, folder.Id, folders, requests, item.Auth ?? inherited);
+            ImportItems(item.Item, collectionId, folder.Id, folders, requests, item.Auth ?? inherited, effective);
         }
     }
 
@@ -420,6 +432,7 @@ internal sealed class PostmanCollectionDocument
     public JsonElement Variable { get; set; }
     public PostmanAuth? Auth { get; set; }
     public PostmanInfo? Info { get; set; }
+    public List<JsonElement>? Event { get; set; }
     public List<PostmanItem>? Item { get; set; }
 }
 
@@ -435,6 +448,7 @@ internal sealed class PostmanItem
     public string? Name { get; set; }
     public PostmanAuth? Auth { get; set; }
     public PostmanRequest? Request { get; set; }
+    public List<JsonElement>? Event { get; set; }
     public List<PostmanItem>? Item { get; set; }
 }
 

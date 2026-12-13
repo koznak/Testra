@@ -6,6 +6,8 @@ public sealed record ResponseContract(string Status, string MediaType, string Sc
 
 public sealed class RequestBody
 {
+    public string? ProtectedPostmanTests { get; set; }
+
     public BodyMode Mode { get; set; } = BodyMode.None;
 
     public string RawContent { get; set; } = string.Empty;
@@ -18,6 +20,7 @@ public sealed class RequestBody
 
     public RequestBody Clone() => new()
     {
+        ProtectedPostmanTests = ProtectedPostmanTests,
         Mode = Mode,
         ResponseContracts = [..ResponseContracts],
         RawContent = RawContent,
