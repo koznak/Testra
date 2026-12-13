@@ -8,7 +8,7 @@ namespace Testra.Infrastructure.Llm;
 
 public sealed class OpenAiCompatibleLanguageModelClient(
     IHttpClientFactory httpClientFactory,
-    ILogger<OpenAiCompatibleLanguageModelClient> logger) : ILanguageModelClient
+    ILogger<OpenAiCompatibleLanguageModelClient> logger) : ILanguageModelClient, IAiProvider
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -21,80 +21,80 @@ public sealed class OpenAiCompatibleLanguageModelClient(
         string? apiKey,
         string systemPrompt,
         string userPrompt,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        (await CompleteAsync(new AiRequest(baseUrl, model, systemPrompt, userPrompt), apiKey, null, cancellationToken)).Text;
+
+    public AiCapabilities Capabilities { get; } = new(true);
+
+    public async Task<AiCompletion> CompleteAsync(AiRequest request, string? apiKey,
+        IProgress<AiDelta>? progress, CancellationToken cancellationToken)
     {
-        var endpoint = BuildEndpoint(baseUrl);
-        var payload = JsonSerializer.Serialize(new
+        if (request.TimeoutSeconds is < 1 or > 600) throw new ArgumentOutOfRangeException(nameof(request));
+        var endpoint = BuildEndpoint(request.Endpoint);
+        var payload = new Dictionary<string, object>
         {
-            model,
-            temperature = 0,
-            messages = new object[]
+            ["model"] = request.Model,
+            ["temperature"] = 0,
+            ["messages"] = new[]
             {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userPrompt }
+                new { role = "system", content = request.SystemPrompt },
+                new { role = "user", content = request.UserPrompt }
             }
-        }, JsonOptions);
+        };
+        if (request.Stream) payload["stream"] = true;
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(90));
+        timeout.CancelAfter(TimeSpan.FromSeconds(request.TimeoutSeconds));
 
         using var client = httpClientFactory.CreateClient("Testra.Model");
+        client.Timeout = Timeout.InfiniteTimeSpan;
         using var message = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
-            Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            Content = new StringContent(JsonSerializer.Serialize(payload, JsonOptions), Encoding.UTF8, "application/json")
         };
         if (!string.IsNullOrWhiteSpace(apiKey))
         {
             message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
         }
 
-        HttpResponseMessage response;
         try
         {
-            response = await client.SendAsync(message, timeout.Token);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new InvalidOperationException("The model did not respond within 90 seconds.");
-        }
-        catch (HttpRequestException ex)
-        {
-            logger.LogWarning("Model request failed with {HttpRequestError}.", ex.HttpRequestError);
-            throw new InvalidOperationException("Could not reach the model endpoint or the response exceeded 1 MiB.");
-        }
-
-        using (response)
-        {
-            var body = await response.Content.ReadAsStringAsync(timeout.Token);
+            using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token)
+                .ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogWarning("Model endpoint returned {StatusCode}.", (int)response.StatusCode);
                 throw new InvalidOperationException($"The model endpoint returned {(int)response.StatusCode}.");
             }
 
-            try
+            if (response.Content.Headers.ContentType?.MediaType?.Equals("text/event-stream", StringComparison.OrdinalIgnoreCase) == true)
             {
-                using var document = JsonDocument.Parse(body);
-                var content = document.RootElement
-                    .GetProperty("choices")[0]
-                    .GetProperty("message")
-                    .GetProperty("content");
-                var text = content.ValueKind == JsonValueKind.String ? content.GetString() : content.GetRawText();
-                if (string.IsNullOrWhiteSpace(text))
-                {
-                    throw new InvalidOperationException("The model response had no message text.");
-                }
+                await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+                return await ChatStream.ReadAsync(stream, progress, timeout.Token).ConfigureAwait(false);
+            }
 
-                return text;
-            }
-            catch (InvalidOperationException)
-            {
-                throw;
-            }
-            catch (Exception)
-            {
-                throw new InvalidOperationException("The model response had no message text.");
-            }
+            await response.Content.LoadIntoBufferAsync(1024 * 1024, timeout.Token).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(timeout.Token).ConfigureAwait(false));
+            var root = document.RootElement;
+            var choice = root.GetProperty("choices")[0];
+            ChatStream.CheckFinish(choice);
+            var text = choice.GetProperty("message").GetProperty("content").GetString();
+            if (string.IsNullOrWhiteSpace(text)) throw new JsonException();
+            var usage = ChatStream.Usage(root);
+            return new(text, usage.Input, usage.Output);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The model did not respond within {request.TimeoutSeconds} seconds.");
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning("Model request failed with {HttpRequestError}.", ex.HttpRequestError);
+            throw new InvalidOperationException("Could not reach the model endpoint or the response was too large.");
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or KeyNotFoundException or IndexOutOfRangeException)
+        {
+            throw new InvalidOperationException("The model returned an invalid or incomplete response.");
         }
     }
 

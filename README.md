@@ -61,6 +61,16 @@ and omit literal values from the Auth editor.
 
 Screenshots show the current Testra UI with sample data.
 
+## Model streaming
+
+In **Settings**, enable **Stream model responses** for OpenAI-compatible chat endpoints that
+send server-sent events. Test the connection before saving. The default stays off for older
+providers. Testra shows progress during generation, accepts only a completed draft and displays
+token counts when supplied. The model timeout defaults to 90 seconds and covers the full stream.
+
+The first launch upgrades the local SQLite settings to schema version 3. Back up your workspace
+before opening it if you need to return to a version 2 build. Older builds reject version 3.
+
 ## Draft, review, and run scenarios
 
 1. Open **Scenario**. Add a request manually or configure an OpenAI-compatible endpoint in **Settings**, including a local provider such as Ollama, and draft a plan from a description.

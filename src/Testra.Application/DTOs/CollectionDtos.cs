@@ -82,4 +82,4 @@ public sealed record AppSettingsDto(
     string LlmBaseUrl,
     string LlmModel,
     string LlmApiKey,
-    string StartupView = "Scenario");
+    string StartupView = "Scenario", bool LlmStreaming = false, int LlmTimeoutSeconds = 90);

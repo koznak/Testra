@@ -26,6 +26,8 @@ public sealed class AppSettings : Entity
     /// <summary>OpenAI-compatible root, such as https://api.openai.com/v1 or a local Ollama server. Empty until the user sets one.</summary>
     public string LlmBaseUrl { get; set; } = string.Empty;
 
+    public bool LlmStreaming { get; set; }
+    public int LlmTimeoutSeconds { get; set; } = 90;
     public string LlmModel { get; set; } = string.Empty;
 
     /// <summary>Protected with <c>ISecretProtector</c>. Empty when the endpoint does not need a key.</summary>

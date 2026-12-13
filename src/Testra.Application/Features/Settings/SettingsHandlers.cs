@@ -43,7 +43,7 @@ public sealed class GetSettingsHandler(IWorkspaceRepository workspaces, ISecretP
             settings.LlmBaseUrl,
             settings.LlmModel,
             UnprotectKey(settings.LlmApiKeyProtected, secrets),
-            settings.StartupView);
+            settings.StartupView, settings.LlmStreaming, settings.LlmTimeoutSeconds);
 
     private static string UnprotectKey(string protectedKey, ISecretProtector secrets)
     {
@@ -72,7 +72,7 @@ public sealed record SaveSettingsCommand(
     string LlmBaseUrl,
     string LlmModel,
     string LlmApiKey,
-    string StartupView = "Scenario") : IRequest<Result<AppSettingsDto>>;
+    string StartupView = "Scenario", bool LlmStreaming = false, int LlmTimeoutSeconds = 90) : IRequest<Result<AppSettingsDto>>;
 
 public sealed class SaveSettingsHandler(IWorkspaceRepository workspaces, ISecretProtector secrets)
     : IRequestHandler<SaveSettingsCommand, Result<AppSettingsDto>>
@@ -104,6 +104,10 @@ public sealed class SaveSettingsHandler(IWorkspaceRepository workspaces, ISecret
         settings.ValidateSsl = request.ValidateSsl;
         settings.MaxResponseBodyBytes = request.MaxResponseBodyBytes;
         settings.FollowRedirects = request.FollowRedirects;
+        if (request.LlmTimeoutSeconds is < 1 or > 600)
+            return Result.Failure<AppSettingsDto>("Model timeout must be between 1 and 600 seconds.");
+        settings.LlmStreaming = request.LlmStreaming;
+        settings.LlmTimeoutSeconds = request.LlmTimeoutSeconds;
         settings.LlmBaseUrl = baseUrl;
         settings.LlmModel = (request.LlmModel ?? string.Empty).Trim();
         settings.LlmApiKeyProtected = secrets.Protect(request.LlmApiKey ?? string.Empty);

@@ -46,7 +46,9 @@ public static class DependencyInjection
         services.AddSingleton<ICollectionImporter, PostmanCollectionImporter>();
         services.AddSingleton<ICollectionExporter, PostmanCollectionExporter>();
         services.AddSingleton<IHttpRequestExecutor, HttpRequestExecutor>();
-        services.AddSingleton<ILanguageModelClient, OpenAiCompatibleLanguageModelClient>();
+        services.AddSingleton<OpenAiCompatibleLanguageModelClient>();
+        services.AddSingleton<ILanguageModelClient>(sp => sp.GetRequiredService<OpenAiCompatibleLanguageModelClient>());
+        services.AddSingleton<IAiProvider>(sp => sp.GetRequiredService<OpenAiCompatibleLanguageModelClient>());
 
         // Model traffic must not inherit API cookies or follow a redirect with the prompt.
         services.AddHttpClient("Testra.Model", client =>

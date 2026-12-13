@@ -13,6 +13,7 @@ using Testra.Application.Features.Responses;
 using Testra.Application.Abstractions.ImportExport;
 using Testra.Application.Features.Scenarios;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Testra.App.Avalonia;
 using Testra.App.Avalonia.ViewModels;
@@ -37,6 +38,19 @@ internal static class Program
         server.MapGet("/large", () => large);
         server.MapPost("/redirect/chat/completions", () =>
             Microsoft.AspNetCore.Http.Results.Redirect("/v1/chat/completions", preserveMethod: true));
+        server.MapPost("/stream/chat/completions", async (HttpContext context) =>
+        {
+            using var request = await JsonDocument.ParseAsync(context.Request.Body);
+            if (!request.RootElement.GetProperty("stream").GetBoolean()) throw new InvalidOperationException();
+            context.Response.ContentType = "text/event-stream";
+            foreach (var part in new[] { "o", "k" })
+            {
+                var chunk = JsonSerializer.Serialize(new { choices = new[] { new { delta = new { content = part } } } });
+                await context.Response.WriteAsync($"data: {chunk}\n\n");
+                await context.Response.Body.FlushAsync();
+            }
+            await context.Response.WriteAsync("data: [DONE]\n\n");
+        });
         server.MapPost("/v1/chat/completions", async (Microsoft.AspNetCore.Http.HttpRequest request) =>
         {
             using var reader = new StreamReader(request.Body);
@@ -121,6 +135,8 @@ internal static class Program
         string origin, CancellationToken token)
     {
         var mediator = App.Services.GetRequiredService<IMediator>();
+        var streamed = await mediator.SendAsync(new TestLlmConnectionCommand(origin + "/stream", "fixture", "", true), token);
+        if (!streamed.Succeeded) throw new InvalidOperationException(streamed.Error);
         var redirect = await mediator.SendAsync(new TestLlmConnectionCommand(origin + "/redirect", "fixture", ""), token);
         if (redirect.Succeeded || _modelCalls != 0) throw new InvalidOperationException("Model redirect followed.");
         var settings = await mediator.SendAsync(new SaveSettingsCommand("Dark", 30, true, 1048576,

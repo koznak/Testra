@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Testra.App.Avalonia.Services;
 using Testra.Application.Abstractions.Messaging;
+using Testra.Application.Abstractions.Llm;
 using Testra.Application.Common;
 using Testra.Application.Features.Scenarios;
 
@@ -57,7 +58,14 @@ public partial class ScenarioViewModel : ObservableObject
         Message = "Drafting the plan…";
         try
         {
-            var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId, Review: review), token);
+            var received = 0;
+            var progress = new Progress<AiDelta>(part =>
+            {
+                if (!IsDrafting || token.IsCancellationRequested || _operation?.Token != token) return;
+                received += part.Text.Length;
+                Message = $"Receiving draft… {received:N0} characters";
+            });
+            var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId, progress, review), token);
             await _ui.RunAsync(() =>
             {
                 if (token.IsCancellationRequested) Message = "Cancelled.";

@@ -1,7 +1,7 @@
 namespace Testra.Application.Abstractions.Llm;
 
 public sealed record AiCapabilities(bool Streaming);
-public sealed record AiRequest(string Endpoint, string Model, string SystemPrompt, string UserPrompt)
+public sealed record AiRequest(string Endpoint, string Model, string SystemPrompt, string UserPrompt, bool Stream = false, int TimeoutSeconds = 90)
 {
     public override string ToString() => "AI request (content hidden)";
 }

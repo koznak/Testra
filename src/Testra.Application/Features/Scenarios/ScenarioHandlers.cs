@@ -10,10 +10,10 @@ using Testra.Domain.ValueObjects;
 
 namespace Testra.Application.Features.Scenarios;
 
-public sealed record TestLlmConnectionCommand(string BaseUrl, string Model, string ApiKey)
+public sealed record TestLlmConnectionCommand(string BaseUrl, string Model, string ApiKey, bool Stream = false, int TimeoutSeconds = 90)
     : IRequest<Result<string>>;
 
-public sealed class TestLlmConnectionHandler(ILanguageModelClient models)
+public sealed class TestLlmConnectionHandler(IAiProvider models)
     : IRequestHandler<TestLlmConnectionCommand, Result<string>>
 {
     public async Task<Result<string>> HandleAsync(
@@ -35,13 +35,9 @@ public sealed class TestLlmConnectionHandler(ILanguageModelClient models)
         try
         {
             var reply = await models.CompleteAsync(
-                baseUrl,
-                model,
-                request.ApiKey,
-                "Reply with the single word ok.",
-                "ping",
-                cancellationToken);
-            return string.IsNullOrWhiteSpace(reply)
+                new AiRequest(baseUrl, model, "Reply with the single word ok.", "ping", request.Stream, request.TimeoutSeconds),
+                request.ApiKey, null, cancellationToken);
+            return string.IsNullOrWhiteSpace(reply.Text)
                 ? Result.Failure<string>("The model returned an empty response.")
                 : Result.Success("The model responded.");
         }
@@ -116,10 +112,18 @@ public sealed class DraftScenarioHandler(
                 _ => null
             };
             if (prompt is null) return Result.Failure<DraftedScenario>("Draft cancelled. Nothing was sent.");
-            var completion = await models.CompleteAsync(prompt, Unprotect(settings.LlmApiKeyProtected),
+            var completion = await models.CompleteAsync(prompt with
+                { Stream = settings.LlmStreaming, TimeoutSeconds = settings.LlmTimeoutSeconds }, Unprotect(settings.LlmApiKeyProtected),
                 request.Progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            return DraftProposal.Read(completion.Text);
+            var parsed = DraftProposal.Read(completion.Text);
+            if (parsed.Value is not { } draft || (completion.InputTokens == null && completion.OutputTokens == null))
+                return parsed;
+            return Result.Success(draft with { Notice = $"Review before running. Tokens: {completion.InputTokens?.ToString() ?? "?"} input, {completion.OutputTokens?.ToString() ?? "?"} output." });
+        }
+        catch (TimeoutException ex) when (ex is not System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return Result.Failure<DraftedScenario>("The model timed out. Adjust the model timeout in Settings.");
         }
         catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
         {

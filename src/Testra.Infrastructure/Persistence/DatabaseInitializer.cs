@@ -53,9 +53,18 @@ public sealed class DatabaseInitializer(TestraDbContext db, ILogger<DatabaseInit
                         cancellationToken);
                 }
 
-                await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 2;", cancellationToken);
-                break;
+                goto case 2;
             case 2:
+                var modelColumns = await GetSettingsColumnsAsync(transaction, cancellationToken);
+                if (!modelColumns.Contains("LlmStreaming"))
+                    await db.Database.ExecuteSqlRawAsync(
+                        """ALTER TABLE "Settings" ADD COLUMN "LlmStreaming" INTEGER NOT NULL DEFAULT 0""", cancellationToken);
+                if (!modelColumns.Contains("LlmTimeoutSeconds"))
+                    await db.Database.ExecuteSqlRawAsync(
+                        """ALTER TABLE "Settings" ADD COLUMN "LlmTimeoutSeconds" INTEGER NOT NULL DEFAULT 90""", cancellationToken);
+                await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 3;", cancellationToken);
+                break;
+            case 3:
                 break;
             default:
                 throw new InvalidOperationException($"Database schema version {current} is unsupported by this build.");

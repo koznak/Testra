@@ -26,6 +26,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _validateSsl = true;
     [ObservableProperty] private long _maxResponseBodyBytes = 2 * 1024 * 1024;
     [ObservableProperty] private bool _followRedirects = true;
+    [ObservableProperty] private bool _llmStreaming;
+    [ObservableProperty] private int _llmTimeoutSeconds = 90;
     [ObservableProperty] private string _llmBaseUrl = string.Empty;
     [ObservableProperty] private string _llmModel = string.Empty;
     [ObservableProperty] private string _llmApiKey = string.Empty;
@@ -56,6 +58,8 @@ public partial class SettingsViewModel : ObservableObject
         FollowRedirects = result.Value.FollowRedirects;
         LlmBaseUrl = result.Value.LlmBaseUrl;
         LlmModel = result.Value.LlmModel;
+        LlmStreaming = result.Value.LlmStreaming;
+        LlmTimeoutSeconds = result.Value.LlmTimeoutSeconds;
         LlmApiKey = result.Value.LlmApiKey;
         ThemeService.Apply(Theme);
     }
@@ -73,7 +77,7 @@ public partial class SettingsViewModel : ObservableObject
             LlmBaseUrl,
             LlmModel,
             LlmApiKey,
-            StartupView));
+            StartupView, LlmStreaming, LlmTimeoutSeconds));
 
         MessageIsError = !result.Succeeded;
         if (result.Succeeded)
@@ -97,7 +101,7 @@ public partial class SettingsViewModel : ObservableObject
         Message = "Testing the model…";
         try
         {
-            var result = await _mediator.SendAsync(new TestLlmConnectionCommand(LlmBaseUrl, LlmModel, LlmApiKey));
+            var result = await _mediator.SendAsync(new TestLlmConnectionCommand(LlmBaseUrl, LlmModel, LlmApiKey, LlmStreaming, LlmTimeoutSeconds));
             MessageIsError = !result.Succeeded;
             Message = result.Succeeded ? "The model responded." : result.Error;
         }

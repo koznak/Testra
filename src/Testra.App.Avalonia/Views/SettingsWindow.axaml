@@ -151,6 +151,12 @@
                            Classes="muted" FontSize="10.5" TextWrapping="Wrap" />
                 <TextBox Text="{Binding LlmApiKey}" PasswordChar="*" />
               </StackPanel>
+              <CheckBox Content="Stream model responses" IsChecked="{Binding LlmStreaming}" />
+              <Grid ColumnDefinitions="*,120">
+                <TextBlock Text="Model timeout (seconds)" VerticalAlignment="Center" />
+                <NumericUpDown Grid.Column="1" Value="{Binding LlmTimeoutSeconds}" Minimum="1" Maximum="600"
+                               ClipValueToMinMax="True" FormatString="N0" />
+              </Grid>
               <Button Content="{Binding TestConnectionLabel}" Classes="ghost" HorizontalAlignment="Left"
                       MinWidth="132" Command="{Binding TestConnectionCommand}" />
             </StackPanel>
