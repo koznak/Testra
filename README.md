@@ -134,7 +134,7 @@ common credential patterns and literal URL query values, but pasted text can sti
 secrets. You can exclude environment names in the dialog or set `TESTRA_AI_VARIABLE_NAMES=0`
 before startup. Stored variable values and response bodies are excluded from automatic context.
 The preview also offers separate, default-off choices for the active request method and path
-(without query or fragment), documented status codes, and the last response status and sampled
+(without query or fragment), documented status codes, sampled top-level schema fields, and the last response status and sampled
 JSON field names and types. Inspect paths and property names for identifiers before sharing.
 Values, headers and raw bodies are excluded from these attachments. Large, truncated or invalid
 responses contribute only their status and an omission notice.

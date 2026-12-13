@@ -936,8 +936,13 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    partial void OnWorkspaceIdChanged(Guid value) => Scenario.CancelStaleDraft();
+
+    partial void OnSelectedEnvironmentChanged(EnvironmentDto? value) => Scenario.CancelStaleDraft();
+
     partial void OnSelectedTabChanged(RequestTabViewModel? oldValue, RequestTabViewModel? newValue)
     {
+        Scenario.CancelStaleDraft();
         if (oldValue is not null)
         {
             oldValue.IsActive = false;

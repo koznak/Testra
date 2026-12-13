@@ -11,6 +11,7 @@ public sealed class DraftEvidence
     public Guid? RequestId { get; private init; }
     public string? Request { get; private init; }
     public string? Response { get; private init; }
+    public string? Schema { get; private init; }
 
     public static DraftEvidence Capture(Guid? id, HttpMethodType method, string url,
         IReadOnlyList<ResponseContract> contracts, ResponseSnapshot? response)
@@ -28,9 +29,45 @@ public sealed class DraftEvidence
         {
             RequestId = id,
             Request = request,
+            Schema = DescribeContract(contracts),
             Response = response is null ? null : Describe(response)
         };
     }
+
+    private static string? DescribeContract(IReadOnlyList<ResponseContract> contracts)
+    {
+        var contract = contracts.FirstOrDefault(c => c.Status.Length == 3 && c.Status.StartsWith('2')
+            && c.Status.All(char.IsAsciiDigit) && c.Schema.Length is > 0 and <= 65536);
+        if (contract is null) return null;
+        try
+        {
+            using var document = JsonDocument.Parse(contract.Schema, new JsonDocumentOptions { MaxDepth = 32 });
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("properties", out var properties) || properties.ValueKind != JsonValueKind.Object)
+                return null;
+            var fields = new List<string>();
+            foreach (var property in properties.EnumerateObject().Take(32))
+            {
+                if (!SafeName(property.Name) || property.Value.ValueKind != JsonValueKind.Object ||
+                    !property.Value.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String ||
+                    type.GetString() is not ("string" or "number" or "integer" or "boolean" or "array" or "object" or "null"))
+                    continue;
+                fields.Add($"{property.Name} ({type.GetString()})");
+            }
+            return fields.Count == 0 ? null :
+                $"Sample of documented top-level fields for {contract.Status}: {string.Join(", ", fields)}";
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static readonly string[] SensitiveNames =
+        ["password", "authorization", "cookie", "secret", "token", "apikey", "api_key"];
+
+    private static bool SafeName(string key) => key.Length is > 0 and <= 40 && char.IsAsciiLetter(key[0])
+        && key.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
+        && !SensitiveNames
+            .Any(term => key.Contains(term, StringComparison.OrdinalIgnoreCase));
 
     private static string Describe(ResponseSnapshot response)
     {
@@ -52,8 +89,7 @@ public sealed class DraftEvidence
                 {
                     if (--remaining < 0) break;
                     var key = property.Name;
-                    if (key.Length is 0 or > 40 || !char.IsAsciiLetter(key[0]) ||
-                        !key.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')) continue;
+                    if (!SafeName(key)) continue;
                     var field = path + "." + key;
                     fields.Add($"{field} ({property.Value.ValueKind switch
                     {

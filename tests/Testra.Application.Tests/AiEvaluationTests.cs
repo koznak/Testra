@@ -175,6 +175,25 @@ public class AiEvaluationTests
         Assert.Contains("omitted", evidence.Response);
     }
 
+    [Fact]
+    public async Task Contract_fields_exclude_examples_secrets_and_descriptions()
+    {
+        Reply(Valid);
+        const string schema = """
+            {"properties":{"id":{"type":"integer","example":73,"description":"SYNTHETIC_SECRET_ONLY"},
+                           "secretToken":{"type":"string"}}}
+            """;
+        var evidence = DraftEvidence.Capture(Guid.NewGuid(), Domain.Enums.HttpMethodType.Get,
+            "https://api.test", [new("200", "application/json", schema)], null);
+        await Handler().HandleAsync(new(Goal, null, Review: (_, _) =>
+            Task.FromResult(DraftSharing.DescriptionOnly | DraftSharing.Schema), Evidence: evidence));
+        var prompt = (string)Assert.Single(_client.ReceivedCalls()).GetArguments()[4]!;
+        Assert.Contains("id (integer)", prompt);
+        Assert.DoesNotContain(Marker, prompt);
+        Assert.DoesNotContain("73", prompt);
+        Assert.DoesNotContain("secretToken", prompt);
+    }
+
     private void Reply(string output)
     {
         _client.CompleteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),

@@ -41,6 +41,13 @@ internal static class Program
         server.MapGet("/large", () => large);
         server.MapPost("/redirect/chat/completions", () =>
             Microsoft.AspNetCore.Http.Results.Redirect("/v1/chat/completions", preserveMethod: true));
+        server.MapPost("/pending/chat/completions", async (HttpContext context) =>
+        {
+            context.Response.ContentType = "text/event-stream";
+            await context.Response.WriteAsync("data: {\"choices\":[{\"delta\":{\"content\":\"partial\"}}]}\n\n");
+            await context.Response.Body.FlushAsync();
+            await Task.Delay(15000, context.RequestAborted);
+        });
         server.MapPost("/stream/chat/completions", async (HttpContext context) =>
         {
             using var request = await JsonDocument.ParseAsync(context.Request.Body);
@@ -219,6 +226,21 @@ internal static class Program
             await Frame(desktop.MainWindow!, token);
         }
         if (_approvedCalls != 1) throw new InvalidOperationException("Unexpected approved execution count.");
+        var pending = await mediator.SendAsync(new SaveSettingsCommand("Dark", 30, true, 1048576,
+            true, origin + "/pending", "fixture", "", LlmStreaming: true), token);
+        if (!pending.Succeeded) throw new InvalidOperationException(pending.Error);
+        vm.Scenario.Description = "GET /small";
+        var prior = vm.Scenario.Steps.Single();
+        var draft = Draft("Send to model");
+        while (vm.Scenario.Message?.StartsWith("Receiving draft") != true)
+        {
+            if (draft.IsCompleted) throw new InvalidOperationException($"No stream progress: {vm.Scenario.Message}");
+            await Task.Delay(30, token);
+        }
+        vm.SelectedTab = vm.OpenTabs.First();
+        await draft.WaitAsync(TimeSpan.FromSeconds(4), token);
+        if (vm.Scenario.Steps.Single() != prior) throw new InvalidOperationException("Stale stream replaced plan.");
+        Console.WriteLine("Streaming cancellation on tab change passed.");
         Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
     }
 

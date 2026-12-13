@@ -48,11 +48,19 @@ Desktop / CLI / MCP
 
 ## Phase 1 — AI foundation
 
+See [verification notes](ai-baseline.md#phase-1-verification). The first implementation supports
+scenario drafting with OpenAI-compatible endpoints. Items with unfinished scope remain open.
+
+- **1.2 and 1.4** — Drafts use typed requests and bounded validation. A general versioned operation format and centralized redaction across future tools remain open.
+- **1.6** — Approval is per generated step on desktop and per exact origin per invocation on the CLI. General tool permissions and project-specific production controls remain open.
+- **1.7** — Named profiles, Ollama preset, streaming, timeouts and usage when reported are available. Origin restrictions apply to the process. Per-project restrictions and native provider adapters remain open.
+- **1.8** — Existing drafting uses the adapter. Oversized drafts are rejected and users can revise the description. Automatic splitting remains open.
+
 - [x] **1.1 · Introduce a provider seam.** Wrap `ILanguageModelClient.CompleteAsync` behind `IAiProvider` with request, streamed events, final result, capabilities and cancellation. Adapt the current OpenAI-compatible client first. Keep existing endpoints, protected keys and model settings working.
 - [ ] **1.2 · Define typed tasks.** Add versioned records for context, evidence references, task intent, proposal, proposed operation, warning and usage. Start with scenario drafting. Reject unknown operation kinds, invalid references, oversized output and incomplete plans. Never execute a truncated proposal.
-- [ ] **1.3 · Build scoped context.** Collect selected method, URL template, variable names, schema fragments and user-selected facts by stable IDs. Exclude secrets, cookies, literal query values, raw bodies and unrelated history by default. Summarize large JSON locally with depth, item and byte limits. Identify omissions.
+- [x] **1.3 · Build scoped context.** Collect selected method, URL template, variable names, schema fragments and user-selected facts by stable IDs. Exclude secrets, cookies, literal query values, raw bodies and unrelated history by default. Summarize large JSON locally with depth, item and byte limits. Identify omissions.
 - [ ] **1.4 · Add disclosure and redaction.** Apply redaction after context assembly and before transport, logging, caching or persistence. Include nested values, authorization fields, sensitive names, pasted credentials and provider errors in tests. Show the final outbound preview, permit deselection and block sharing when policy disallows it.
-- [ ] **1.5 · Implement orchestration.** Route explicit actions to typed handlers. Separate system instructions from untrusted content. Parse and validate the final response locally with bounded time and size. Stream text for display only. Cancel stale requests and discard late results after workspace changes.
+- [x] **1.5 · Implement orchestration.** Route explicit actions to typed handlers. Separate system instructions from untrusted content. Parse and validate the final response locally with bounded time and size. Stream text for display only. Cancel stale requests and discard late results after workspace changes.
 - [ ] **1.6 · Add the policy layer.** Define read, propose, edit and execute capabilities. Bind approvals to workspace, exact proposal revision, environment, destination and request set. Recheck resolved destinations before dispatch using the existing execution policy. Invalidate approval on edits. Block unattended production writes by default.
 - [ ] **1.7 · Upgrade settings.** Add named provider profiles, connection test, local endpoint preset, optional streaming, limits, timeout and per-project restrictions. Display token usage when reported. Label estimates and omit cost when pricing is unavailable. Add native provider adapters one at a time against contract tests, starting with local Ollama compatibility, then Azure OpenAI, Anthropic and Gemini as needed.
 - [ ] **1.8 · Migrate existing drafting.** Route `DraftScenarioHandler` through the new services. Preserve the eight-step v1 constraint. Give users a choice to split oversized drafts or revise the goal. Keep the prior draft intact on errors. Use idempotent storage migrations and test upgrades on a copy of a pre-change database.

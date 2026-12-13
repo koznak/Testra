@@ -46,6 +46,27 @@ public partial class ScenarioViewModel : ObservableObject
 
     public string RunLabel => IsRunning ? "Running…" : "Run";
 
+    internal void CancelStaleDraft()
+    {
+        if (IsDrafting) _operation?.Cancel();
+    }
+
+    // Accumulate on the provider thread so long replies do not flood the UI dispatcher.
+    private sealed class DraftProgress(IProgress<int> updates) : IProgress<AiDelta>
+    {
+        private int _characters;
+        private long _nextUpdate;
+
+        public void Report(AiDelta delta)
+        {
+            _characters += delta.Text.Length;
+            var now = Environment.TickCount64;
+            if (now < _nextUpdate) return;
+            _nextUpdate = now + 100;
+            updates.Report(_characters);
+        }
+    }
+
     public async Task DraftAsync(Guid? environmentId, Func<DraftContext, CancellationToken, Task<DraftSharing>>? review,
         DraftEvidence? evidence, Func<bool> stillCurrent)
     {
@@ -59,13 +80,11 @@ public partial class ScenarioViewModel : ObservableObject
         Message = "Drafting the plan…";
         try
         {
-            var received = 0;
-            var progress = new Progress<AiDelta>(part =>
+            var progress = new DraftProgress(new Progress<int>(received =>
             {
-                if (!IsDrafting || token.IsCancellationRequested || _operation?.Token != token) return;
-                received += part.Text.Length;
-                Message = $"Receiving draft… {received:N0} characters";
-            });
+                if (IsDrafting && !token.IsCancellationRequested && _operation?.Token == token)
+                    Message = $"Receiving draft… {received:N0} characters";
+            }));
             var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId, progress, review, evidence), token);
             await _ui.RunAsync(() =>
             {

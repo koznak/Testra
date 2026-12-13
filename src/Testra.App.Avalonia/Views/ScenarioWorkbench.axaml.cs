@@ -43,8 +43,11 @@ public partial class ScenarioWorkbench : UserControl
                 IsVisible = context.Evidence?.Request != null };
             var response = new CheckBox { Content = "Include last response status and sampled field names",
                 IsVisible = context.Evidence?.Response != null };
+            var schema = new CheckBox { Content = "Include documented response field names and types",
+                IsVisible = context.Evidence?.Schema != null };
             DraftSharing Selection() =>
                 (names.IsChecked == true ? DraftSharing.IncludeNames : DraftSharing.DescriptionOnly)
+                | (schema.IsChecked == true ? DraftSharing.Schema : DraftSharing.Cancel)
                 | (route.IsChecked == true ? DraftSharing.Request : DraftSharing.Cancel)
                 | (response.IsChecked == true ? DraftSharing.Response : DraftSharing.Cancel);
             var prompt = new SelectableTextBlock { TextWrapping = global::Avalonia.Media.TextWrapping.Wrap };
@@ -54,6 +57,7 @@ public partial class ScenarioWorkbench : UserControl
                 prompt.Text = $"{request.UserPrompt}\n\nSystem instructions\n{request.SystemPrompt}";
             }
             Refresh();
+            schema.IsCheckedChanged += (_, _) => Refresh();
             route.IsCheckedChanged += (_, _) => Refresh();
             response.IsCheckedChanged += (_, _) => Refresh();
             names.IsCheckedChanged += (_, _) => Refresh();
@@ -64,7 +68,7 @@ public partial class ScenarioWorkbench : UserControl
                     TextWrapping = global::Avalonia.Media.TextWrapping.Wrap },
                 new TextBlock { Text = "Review the text below for sensitive data. Automatic masking can miss secrets. A successful draft replaces the current plan. No API tests will run.",
                     TextWrapping = global::Avalonia.Media.TextWrapping.Wrap },
-                names, route, response
+                names, route, schema, response
             }};
             var approve = new Button { Content = "Send to model", Classes = { "primary" } };
             var cancel = new Button { Content = "Cancel", IsCancel = true };

@@ -65,8 +65,20 @@ drafts. The default permits names and never supplies stored values. `TESTRA_AI_A
 `TESTRA_AI_WORKFLOW_EDITOR` and `TESTRA_AI_EXTERNAL_TOOLS` are independent, default-off
 reservations for future surfaces. Setting them to 1 does not install those features.
 Unset overrides and restart to restore defaults. This adapter changes no database or scenario
-format. A previous build can reopen the same v1 files. The existing provider remains non-streaming.
+format. A previous build can reopen the same v1 files. Streaming was added in Phase 1 and defaults to off.
 Offline tests compare its final plan with a fake streaming provider and reject a late completion.
+
+## Phase 1 verification
+
+- Run the desktop interaction probe above with the local loopback model. It checks an SSE connection,
+  denial of redirects, protected profile restoration, clearing credentials when switching to Ollama,
+  cancellation during a partial stream, and a saved AI step that sends only after separate approval.
+- The packaged CLI smoke script also checks that a generated step needs an exact origin grant.
+  The updated CLI was exercised from the local Release build.
+- A synthetic pre-upgrade workspace copy opened twice in the Windows Release build. This was a
+  migration smoke test, not a comparable benchmark. The new SQLite schema is version 3.
+- Live provider quality, native provider adapters and Linux/macOS UI behavior were not evaluated.
+  Repeat the full matched-build performance measurements before release.
 
 ## Compatibility checks
 
