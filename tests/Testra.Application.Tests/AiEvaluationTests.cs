@@ -194,6 +194,47 @@ public class AiEvaluationTests
         Assert.DoesNotContain("secretToken", prompt);
     }
 
+    [Fact]
+    public async Task Oversize_draft_requires_explicit_part_selection()
+    {
+        const string step = """{"method":"GET","url":"https://example.test"}""";
+        Reply("""{"steps":[""" + string.Join(",", Enumerable.Repeat(step, 9)) + "]}");
+        var result = await Handler().HandleAsync(Approved(Goal, null) with
+        {
+            ChoosePart = (plans, _) => Task.FromResult<int?>(plans.Count == 2 ? 1 : null)
+        });
+        Assert.True(Assert.Single(result.Value!.Plan.Steps).RequiresApproval);
+    }
+
+    [Fact]
+    public void Proposal_is_versioned_scoped_and_cannot_execute()
+    {
+        var json = """
+            {"version":1,"answer":"Use POST","evidence":[1],"changes":[{"field":"method","value":"POST"}]}
+            """;
+        EvidenceRef[] sources = [new(1, "Request", "GET /orders")];
+        Assert.True(AssistantHandler.Parse(json, AssistantIntent.Edit, sources).Succeeded);
+        Assert.False(AssistantHandler.Parse(json, AssistantIntent.Ask, sources).Succeeded);
+        Assert.False(AssistantHandler.Parse(json, AssistantIntent.Edit, []).Succeeded);
+        Assert.False(AssistantHandler.Parse(json.Replace("method", "execute"), AssistantIntent.Edit, sources).Succeeded);
+        Assert.False(AssistantHandler.Parse(json.Replace(":1,", ":2,"), AssistantIntent.Edit, sources).Succeeded);
+    }
+
+    [Fact]
+    public void Workspace_rules_only_restrict_the_selected_workspace_and_fail_closed_on_invalid_policy()
+    {
+        var id = Guid.NewGuid();
+        var policy = new WorkspaceAiPolicy(JsonSerializer.Serialize(new Dictionary<Guid, object>
+        {
+            [id] = new { allowEdits = false, allowGeneratedWrites = false, modelOrigins = "http://localhost:11434" }
+        }));
+        Assert.False(policy.For(id).AllowEdits);
+        Assert.False(policy.For(id).AllowGeneratedWrites);
+        Assert.False(policy.CanShare(id, "https://remote.test/v1"));
+        Assert.True(policy.For(Guid.NewGuid()).AllowEdits);
+        Assert.False(new WorkspaceAiPolicy("{").For(id).Enabled);
+    }
+
     private void Reply(string output)
     {
         _client.CompleteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),

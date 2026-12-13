@@ -53,7 +53,8 @@ public sealed class TestLlmConnectionHandler(IAiProvider models)
 }
 
 public sealed record DraftScenarioCommand(string Scenario, Guid? EnvironmentId, IProgress<AiDelta>? Progress = null,
-    Func<DraftContext, CancellationToken, Task<DraftSharing>>? Review = null, DraftEvidence? Evidence = null)
+    Func<DraftContext, CancellationToken, Task<DraftSharing>>? Review = null, DraftEvidence? Evidence = null,
+    Guid WorkspaceId = default, Func<IReadOnlyList<ScenarioPlan>, CancellationToken, Task<int?>>? ChoosePart = null)
     : IRequest<Result<DraftedScenario>>;
 
 public sealed class DraftScenarioHandler(
@@ -61,7 +62,7 @@ public sealed class DraftScenarioHandler(
     AiRollout rollout,
     IWorkspaceRepository workspaces,
     IEnvironmentRepository environments,
-    ISecretProtector secrets)
+    ISecretProtector secrets, WorkspaceAiPolicy? workspacePolicy = null)
     : IRequestHandler<DraftScenarioCommand, Result<DraftedScenario>>
 {
     private const string SystemPrompt =
@@ -100,6 +101,8 @@ public sealed class DraftScenarioHandler(
             || endpoint.UserInfo.Length > 0 || endpoint.Query.Length > 0 || endpoint.Fragment.Length > 0)
             return Result.Failure<DraftedScenario>("Use an HTTP or HTTPS model endpoint without embedded credentials, query or fragment.");
 
+        if (workspacePolicy?.CanShare(request.WorkspaceId, baseUrl) == false)
+            return Result.Failure<DraftedScenario>("Workspace policy blocks this model.");
         var names = rollout.ShareVariableNames ? await LoadVariableNamesAsync(request.EnvironmentId, cancellationToken) : [];
         try
         {
@@ -113,6 +116,13 @@ public sealed class DraftScenarioHandler(
                 request.Progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var parsed = DraftProposal.Read(completion.Text);
+            if (!parsed.Succeeded && request.ChoosePart != null && DraftProposal.Split(completion.Text) is { } parts)
+            {
+                var selected = await request.ChoosePart(parts, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (selected is int index && index >= 0 && index < parts.Count)
+                    return Result.Success(new DraftedScenario(parts[index], $"Part {index + 1} of {parts.Count}. Review this independent scenario before running."));
+            }
             if (parsed.Value is not { } draft || (completion.InputTokens == null && completion.OutputTokens == null))
                 return parsed;
             return Result.Success(draft with { Notice = $"Review before running. Tokens: {completion.InputTokens?.ToString() ?? "?"} input, {completion.OutputTokens?.ToString() ?? "?"} output." });
@@ -181,7 +191,7 @@ public sealed record RunScenarioCommand(
     Func<ScenarioApproval, CancellationToken, Task<bool>>? ConfirmOrigin = null, bool InteractiveOAuth = false, CollectionRun? Collection = null)
     : IRequest<Result<ScenarioRunDto>>;
 
-public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPolicy? policy = null)
+public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPolicy? policy = null, WorkspaceAiPolicy? aiPolicy = null)
     : IRequestHandler<RunScenarioCommand, Result<ScenarioRunDto>>
 {
     private const int BodyPreviewLength = 4000;
@@ -200,6 +210,12 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
         {
             return Result.Failure<ScenarioRunDto>("A scenario can run at most 8 steps.");
         }
+
+        var permissions = aiPolicy?.For(request.WorkspaceId);
+        if (permissions is not null && request.Plan.Steps.Any(s => s.RequiresApproval &&
+            (!permissions.Enabled || !permissions.AllowGeneratedWrites &&
+                s.Method is not (HttpMethodType.Get or HttpMethodType.Head or HttpMethodType.Options))))
+            return Result.Failure<ScenarioRunDto>("Workspace policy prohibits this generated run.");
 
         var captures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var results = new List<ScenarioStepResultDto>();

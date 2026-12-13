@@ -914,7 +914,7 @@ public partial class MainViewModel : ObservableObject
             ? DraftEvidence.Capture(tab.RequestId, tab.Method, tab.Url, tab.ResponseContracts, tab.LatestResponse)
             : null;
         await Scenario.DraftAsync(environment, review, evidence, () =>
-            WorkspaceId == workspace && SelectedEnvironment?.Id == environment && SelectedTab == tab);
+            WorkspaceId == workspace && SelectedEnvironment?.Id == environment && SelectedTab == tab, workspace);
         StatusMessage = string.IsNullOrWhiteSpace(Scenario.Message) ? StatusMessage : Scenario.Message;
     }
 

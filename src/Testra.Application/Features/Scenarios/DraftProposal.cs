@@ -54,6 +54,34 @@ internal static class DraftProposal
         }
     }
 
+    // Split only whole, independently valid groups. Never silently drop a capture dependency.
+    internal static IReadOnlyList<ScenarioPlan>? Split(string text)
+    {
+        if (text.Length > 256 * 1024) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(text, new JsonDocumentOptions { MaxDepth = 16 });
+            var root = doc.RootElement;
+            if (!Fields(root, "steps") || !root.TryGetProperty("steps", out var items) ||
+                items.ValueKind != JsonValueKind.Array || items.GetArrayLength() is <= ScenarioPlanParser.MaxSteps or > 64)
+                return null;
+            var plans = new List<ScenarioPlan>();
+            var captures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var steps in items.EnumerateArray().Chunk(ScenarioPlanParser.MaxSteps))
+            {
+                var json = JsonSerializer.Serialize(new { steps });
+                if (Read(json).Value is not { } part) return null;
+                foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(
+                    json, @"\{\{([^{}]+)\}\}"))
+                    if (captures.Contains(match.Groups[1].Value.Trim())) return null;
+                plans.Add(part.Plan);
+                foreach (var c in part.Plan.Steps.SelectMany(s => s.Captures)) captures.Add(c.Name);
+            }
+            return plans;
+        }
+        catch (JsonException) { return null; }
+    }
+
     private static bool Fields(JsonElement obj, params string[] names)
     {
         if (obj.ValueKind != JsonValueKind.Object) return false;

@@ -61,6 +61,21 @@ and omit literal values from the Auth editor.
 
 Screenshots show the current Testra UI with sample data.
 
+## Workspace AI policy
+
+`TESTRA_AI_WORKSPACE_POLICY` accepts JSON keyed by workspace ID. For example, replace
+the example ID below with your own before starting the desktop or CLI.
+
+```json
+{"11111111-1111-1111-1111-111111111111":{"enabled":true,"allowEdits":false,"allowGeneratedWrites":false,"modelOrigins":"http://localhost:11434"}}
+```
+
+This limits model sharing to local Ollama, disables Copilot edits and blocks marked AI steps
+using methods other than GET, HEAD and OPTIONS in that workspace. Global origin restrictions
+still apply. Invalid policy JSON disables workspace AI operations. The connection test in
+Settings uses the global provider restriction and sends a fixed ping without workspace data.
+Existing unmarked files, manual requests and trusted user changes remain under user control.
+
 ## Running AI drafts
 
 Newly drafted steps carry a `requiresApproval` flag through saving, editing and reopening.

@@ -40,7 +40,7 @@ public sealed class ChatCompletionAdapter(ILanguageModelClient client) : IAiProv
     }
 }
 
-public sealed record AiRollout(bool Assistant = false, bool ShareVariableNames = true,
+public sealed record AiRollout(bool Assistant = true, bool ShareVariableNames = true,
     bool WorkflowEditor = false, bool ExternalTools = false)
 {
     public static AiRollout Read(Func<string, string?> read)
@@ -51,7 +51,7 @@ public sealed record AiRollout(bool Assistant = false, bool ShareVariableNames =
             "1" => true,
             var value => bool.TryParse(value, out var enabled) && enabled
         };
-        return new(Enabled("ASSISTANT"), Enabled("VARIABLE_NAMES", true),
+        return new(Enabled("ASSISTANT", true), Enabled("VARIABLE_NAMES", true),
             Enabled("WORKFLOW_EDITOR"), Enabled("EXTERNAL_TOOLS"));
     }
 }

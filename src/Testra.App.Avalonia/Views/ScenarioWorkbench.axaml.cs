@@ -19,9 +19,34 @@ public partial class ScenarioWorkbench : UserControl
     private async void DraftScenario_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm && vm.DraftScenarioCommand.CanExecute(null))
+        {
+            vm.Scenario.ChoosePart = ChoosePartAsync;
             await vm.DraftScenarioCommand.ExecuteAsync(
                 (Func<DraftContext, CancellationToken, Task<DraftSharing>>)ReviewDraftAsync);
+        }
     }
+
+    private Task<int?> ChoosePartAsync(IReadOnlyList<ScenarioPlan> parts, CancellationToken token) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            if (token.IsCancellationRequested || TopLevel.GetTopLevel(this) is not Window owner) return (int?)null;
+            var dialog = new Window { Title = "Split oversized draft", Width = 500, Height = 410,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            var panel = new StackPanel { Margin = new Thickness(20), Spacing = 10 };
+            panel.Children.Add(new TextBlock { Text = "The draft exceeds eight steps. Load one independent part or revise the goal. Other parts will not be saved.",
+                TextWrapping = global::Avalonia.Media.TextWrapping.Wrap });
+            foreach (var (index, plan) in parts.Index())
+            {
+                var button = new Button { Content = $"Part {index + 1} · {plan.Steps.Count} steps · {plan.Steps.First().Name}" };
+                button.Click += (_, _) => dialog.Close((int?)index);
+                panel.Children.Add(button);
+            }
+            var cancel = new Button { Content = "Revise goal", IsCancel = true };
+            cancel.Click += (_, _) => dialog.Close(null);
+            panel.Children.Add(cancel);
+            dialog.Content = new ScrollViewer { Content = panel };
+            return await dialog.ShowDialog<int?>(owner);
+        });
 
     private Task<DraftSharing> ReviewDraftAsync(DraftContext context, CancellationToken token) =>
         Dispatcher.UIThread.InvokeAsync(async () =>

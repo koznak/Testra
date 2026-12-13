@@ -46,6 +46,8 @@ public partial class ScenarioViewModel : ObservableObject
 
     public string RunLabel => IsRunning ? "Running…" : "Run";
 
+    public Func<IReadOnlyList<ScenarioPlan>, CancellationToken, Task<int?>>? ChoosePart { get; set; }
+
     internal void CancelStaleDraft()
     {
         if (IsDrafting) _operation?.Cancel();
@@ -68,7 +70,7 @@ public partial class ScenarioViewModel : ObservableObject
     }
 
     public async Task DraftAsync(Guid? environmentId, Func<DraftContext, CancellationToken, Task<DraftSharing>>? review,
-        DraftEvidence? evidence, Func<bool> stillCurrent)
+        DraftEvidence? evidence, Func<bool> stillCurrent, Guid workspaceId)
     {
         if (IsBusy)
         {
@@ -85,7 +87,7 @@ public partial class ScenarioViewModel : ObservableObject
                 if (IsDrafting && !token.IsCancellationRequested && _operation?.Token == token)
                     Message = $"Receiving draft… {received:N0} characters";
             }));
-            var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId, progress, review, evidence), token);
+            var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId, progress, review, evidence, workspaceId, ChoosePart), token);
             await _ui.RunAsync(() =>
             {
                 if (token.IsCancellationRequested || !stillCurrent()) Message = "Draft discarded because the context changed or the operation was cancelled.";
