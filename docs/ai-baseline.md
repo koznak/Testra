@@ -32,6 +32,13 @@ then five measured samples. The probe uses a framework-dependent Release build.
 | Small JSON | 39.38 | 20.04 |
 | 512 KiB text in JSON | 38.50 | 20.10 |
 
+## Failure fixture
+
+Run `python scripts/test-packaged-cli.py <path-to-Testra.Cli>`. The extended smoke check also
+verified a six-step order scenario. A missing customer, changed response path and deliberately
+wrong status failed at steps 3, 4 and 6 respectively. The report and console contained neither
+the synthetic credential nor the untrusted instruction from the large response.
+
 ## Compatibility checks
 
 - Release tests passed at baseline (8 domain, 41 application, 17 infrastructure). Includes comparison, import, scenario files and execution.
