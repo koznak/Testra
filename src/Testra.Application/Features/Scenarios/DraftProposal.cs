@@ -1,0 +1,90 @@
+using System.Text.Json;
+using Testra.Application.Common;
+
+namespace Testra.Application.Features.Scenarios;
+
+// Keep the model's allowed output narrower than trusted, versioned scenario files.
+internal static class DraftProposal
+{
+    public static Result<DraftedScenario> Read(string reply)
+    {
+        const string invalid = "The model returned an incomplete or unsupported plan. Review the description and try again.";
+        if (string.IsNullOrWhiteSpace(reply) || reply.Length > 256 * 1024)
+            return Result.Failure<DraftedScenario>("The model response was empty or too large.");
+
+        var json = reply.Trim();
+        var start = json.IndexOf('\n');
+        if (json.StartsWith("```", StringComparison.Ordinal) && json.EndsWith("```", StringComparison.Ordinal)
+            && start >= 0 && start < json.Length - 4)
+            json = json[(start + 1)..^3].Trim();
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 16 });
+            var root = doc.RootElement;
+            if (!Fields(root, "steps") || !root.TryGetProperty("steps", out var steps) ||
+                steps.ValueKind != JsonValueKind.Array)
+                return Result.Failure<DraftedScenario>(invalid);
+            if (steps.GetArrayLength() > ScenarioPlanParser.MaxSteps)
+                return Result.Failure<DraftedScenario>("The draft exceeds eight steps. Split the goal into smaller scenarios. No steps were imported.");
+
+            foreach (var step in steps.EnumerateArray())
+            {
+                if (!Fields(step, "name", "method", "url", "query", "headers", "body", "assertions", "captures") ||
+                    !step.TryGetProperty("method", out var method) || method.ValueKind != JsonValueKind.String ||
+                    !Enum.GetNames<Domain.Enums.HttpMethodType>().Contains(method.GetString(), StringComparer.OrdinalIgnoreCase) ||
+                    !step.TryGetProperty("url", out var url) || url.ValueKind != JsonValueKind.String ||
+                    !Items(step, "headers", "key", "value") || !Items(step, "query", "key", "value") ||
+                    !Items(step, "assertions", "kind", "expected", "name", "path") ||
+                    !Items(step, "captures", "path", "name"))
+                    return Result.Failure<DraftedScenario>(invalid);
+            }
+
+            var parsed = ScenarioPlanParser.Parse(json);
+            if (parsed.Value is not { Truncated: false } value || value.Plan.Steps.Any(s =>
+                s.Captures.Any(c => !c.Path.StartsWith('$') || string.IsNullOrWhiteSpace(c.Name)) ||
+                s.Assertions.Any(a => !Valid(a))))
+                return Result.Failure<DraftedScenario>(invalid);
+            return Result.Success(new DraftedScenario(value.Plan, null));
+        }
+        catch (JsonException)
+        {
+            return Result.Failure<DraftedScenario>(invalid);
+        }
+    }
+
+    private static bool Fields(JsonElement obj, params string[] names)
+    {
+        if (obj.ValueKind != JsonValueKind.Object) return false;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var field in obj.EnumerateObject())
+        {
+            if (!names.Contains(field.Name) || !seen.Add(field.Name)) return false;
+            if (field.Name is "steps" or "headers" or "query" or "assertions" or "captures") continue;
+            if (field.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array) return false;
+        }
+        return true;
+    }
+
+    private static bool Items(JsonElement step, string field, params string[] names)
+    {
+        if (!step.TryGetProperty(field, out var items)) return true;
+        return items.ValueKind == JsonValueKind.Array && items.GetArrayLength() <= 256 &&
+            items.EnumerateArray().All(item => Fields(item, names) &&
+                item.TryGetProperty(names[0], out var key) && key.ValueKind == JsonValueKind.String &&
+                !string.IsNullOrWhiteSpace(key.GetString()) &&
+                item.TryGetProperty(names[1], out var value) && value.ValueKind != JsonValueKind.Null);
+    }
+
+    private static bool Valid(ScenarioAssertion check) => check.Kind switch
+    {
+        ScenarioAssertionKind.Status => check.Expected.Length == 3 &&
+            int.TryParse(check.Expected, out var status) && status is >= 100 and <= 599,
+        ScenarioAssertionKind.StatusClass => check.Expected is "2xx" or "3xx" or "4xx" or "5xx",
+        ScenarioAssertionKind.DurationUnder => long.TryParse(check.Expected, out var ms) && ms > 0,
+        ScenarioAssertionKind.JsonEquals => check.Path?.StartsWith('$') == true,
+        ScenarioAssertionKind.HeaderEquals => !string.IsNullOrWhiteSpace(check.Name),
+        ScenarioAssertionKind.BodyContains => check.Expected.Length > 0,
+        _ => false
+    };
+}

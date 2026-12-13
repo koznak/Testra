@@ -38,7 +38,7 @@ public sealed class OpenAiCompatibleLanguageModelClient(
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(90));
 
-        var client = httpClientFactory.CreateClient("Testra.Secure");
+        using var client = httpClientFactory.CreateClient("Testra.Model");
         using var message = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
             Content = new StringContent(payload, Encoding.UTF8, "application/json")
@@ -60,7 +60,7 @@ public sealed class OpenAiCompatibleLanguageModelClient(
         catch (HttpRequestException ex)
         {
             logger.LogWarning("Model request failed with {HttpRequestError}.", ex.HttpRequestError);
-            throw new InvalidOperationException($"Could not reach the model endpoint. {ex.Message}");
+            throw new InvalidOperationException("Could not reach the model endpoint or the response exceeded 1 MiB.");
         }
 
         using (response)
@@ -69,11 +69,7 @@ public sealed class OpenAiCompatibleLanguageModelClient(
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogWarning("Model endpoint returned {StatusCode}.", (int)response.StatusCode);
-                var detail = Trim(body);
-                throw new InvalidOperationException(
-                    string.IsNullOrWhiteSpace(detail)
-                        ? $"The model endpoint returned {(int)response.StatusCode}."
-                        : $"The model endpoint returned {(int)response.StatusCode}. {detail}");
+                throw new InvalidOperationException($"The model endpoint returned {(int)response.StatusCode}.");
             }
 
             try
@@ -108,11 +104,5 @@ public sealed class OpenAiCompatibleLanguageModelClient(
         return root.EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase)
             ? root
             : root + "/chat/completions";
-    }
-
-    private static string Trim(string body)
-    {
-        var compact = body.Replace('\r', ' ').Replace('\n', ' ').Trim();
-        return compact.Length <= 300 ? compact : compact[..300];
     }
 }

@@ -73,6 +73,11 @@ Offline tests compare its final plan with a fake streaming provider and reject a
 - Release tests passed at baseline (8 domain, 41 application, 17 infrastructure). Includes comparison, import, scenario files and execution.
 - The packaged CLI completed 48 successful loopback steps across scenarios, collection runs and example data.
 - The desktop probe verified successful sends and tab switching in an isolated workspace.
+  After adding prompt review, it also exercised import, response comparison, a blocked provider
+  redirect, review cancellation with zero sends, masked drafting against a loopback stub,
+  preservation of the plan on an invalid reply and saving/reopening a scenario file.
+  Import, compare and file checks use application services. Prompt review exercises the actual
+  desktop buttons. Run the same probe command above to repeat the checks.
 - Manual release review remains open. In a disposable workspace import the [sample](migration.md),
   send a request, capture and compare a baseline, draft a scenario against a local provider,
   edit it, save and reopen the plan, then run the collection. Verify the same suite in the CLI

@@ -224,7 +224,7 @@ public partial class MainViewModel : ObservableObject
             Uri.TryCreate(settings.LlmBaseUrl, UriKind.Absolute, out var endpoint))
         {
             var destination = endpoint.IsDefaultPort ? endpoint.IdnHost : $"{endpoint.IdnHost}:{endpoint.Port}";
-            ModelDraftDisclosure = $"Draft sends your description and environment variable names to {destination}.";
+            ModelDraftDisclosure = $"Review the prompt before sharing with {destination}.";
             return;
         }
 
@@ -904,9 +904,9 @@ public partial class MainViewModel : ObservableObject
     private bool CanDraftScenario() => !Scenario.IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanDraftScenario))]
-    private async Task DraftScenarioAsync()
+    private async Task DraftScenarioAsync(Func<DraftContext, CancellationToken, Task<DraftSharing>>? review)
     {
-        await Scenario.DraftAsync(SelectedEnvironment?.Id);
+        await Scenario.DraftAsync(SelectedEnvironment?.Id, review);
         StatusMessage = string.IsNullOrWhiteSpace(Scenario.Message) ? StatusMessage : Scenario.Message;
     }
 

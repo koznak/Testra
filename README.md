@@ -95,9 +95,13 @@ session drafts. New history entries omit query strings, headers, bodies, and Aut
 Older history entries can still contain request data. Postman and scenario files can contain
 literal values entered in URLs, custom headers, or bodies, so review them before sharing.
 
-API calls go to the selected destinations. AI drafting sends the description and active
-environment variable names to the configured model endpoint. HTTP responses and saved
-environment variable values stay out of the draft prompt.
+API calls go to the selected destinations. **Draft** previews the model, endpoint and exact
+prompt text. Check for sensitive information before selecting **Send to model**. Testra masks
+common credential patterns and literal URL query values, but pasted text can still contain
+secrets. You can exclude environment names in the dialog or set `TESTRA_AI_VARIABLE_NAMES=0`
+before startup. Stored variable values and response bodies are excluded from automatic context.
+Use the final model endpoint directly because provider redirects are disabled. Cancelled,
+invalid or oversized drafts leave the existing plan intact. Review valid drafts before running.
 
 Set `TESTRA_SCENARIO_ALLOWED_HOSTS` to a comma-separated list of exact scenario destinations.
 Set `TESTRA_SCENARIO_CONFIRM_HOSTS` to require approval before sending to selected hosts.

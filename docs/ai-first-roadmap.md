@@ -38,7 +38,7 @@ Desktop / CLI / MCP
 
 ## Phase 0 — Establish evidence and safeguards
 
-- [ ] **0.1 · Freeze the baseline.** Record revision, SDK, runtime, machine and build mode. Run `dotnet test Testra.sln -c Release` and the [packaged CLI check](../scripts/test-packaged-cli.py). Exercise manual send, import, drafting, save/reopen, comparison and collection runs in disposable workspaces. Record failures separately from regressions.
+- [x] **0.1 · Freeze the baseline.** Record revision, SDK, runtime, machine and build mode. Run `dotnet test Testra.sln -c Release` and the [packaged CLI check](../scripts/test-packaged-cli.py). Exercise manual send, import, drafting, save/reopen, comparison and collection runs in disposable workspaces. Record failures separately from regressions.
 - [x] **0.2 · Benchmark.** Follow [performance.md](performance.md) for fresh and seeded launches. Run five first/repeat pairs for each profile. Record median ready time, idle private bytes, working set and CPU. Add send-to-render and tab-switch measurements with small and large responses.
 - [x] **0.3 · Build a local demo fixture.** Extend the loopback API with a create/read sequence, a missing required field, a response shape change, a deliberately wrong expectation and a large response. Include fake secret markers and untrusted instructions. Use disposable data only.
 - [x] **0.4 · Define evaluation records.** Store sanitized input, expected operation, allowed evidence, forbidden fields, expected assertions, and acceptable uncertainty. Start with 30 cases covering drafting, checks, failure analysis, malformed output, privacy and cancellation. Keep a held-out subset for release reviews.

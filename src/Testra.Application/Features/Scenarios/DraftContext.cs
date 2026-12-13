@@ -1,0 +1,33 @@
+using System.Text.RegularExpressions;
+using Testra.Application.Abstractions.Llm;
+
+namespace Testra.Application.Features.Scenarios;
+
+public enum DraftSharing { Cancel, DescriptionOnly, IncludeNames }
+
+public sealed record DraftContext(AiRequest DescriptionOnly, AiRequest WithNames)
+{
+    public bool HasNames => DescriptionOnly != WithNames;
+    private static readonly TimeSpan Limit = TimeSpan.FromMilliseconds(150);
+    private static readonly Regex Sensitive = new(
+        """(?i)(?<label>["']?(?:authorization|proxy-authorization|cookie|set-cookie|(?:x[-_])?api[-_]?key|password|passwd|secret|client_secret|(?:access_|refresh_|id_)?token)["']?\s*[:=]\s*)(?!"?\{\{)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\r\n]+)""",
+        RegexOptions.CultureInvariant, Limit);
+    private static readonly Regex Credentials = new(
+        @"(?i)\b(?:Bearer|Basic)\s+(?!\{\{)\S+|\bsk-[\w-]{12,}|(?<=://)[^/\s@]+@", RegexOptions.CultureInvariant, Limit);
+    private static readonly Regex QueryValues = new(
+        @"([?&][^=\s&?#]+)=((?!\{\{)[^\s&#]*)", RegexOptions.CultureInvariant, Limit);
+
+    internal static DraftContext Create(string endpoint, string model, string system,
+        string description, IReadOnlyList<string> names)
+    {
+        var clean = Sensitive.Replace(description.Trim(), "${label}[redacted]");
+        clean = Credentials.Replace(clean, "[redacted]");
+        clean = QueryValues.Replace(clean, "$1=[redacted]");
+        var allowed = names.Where(n => n.Length is > 0 and <= 128 &&
+            n.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.')).Take(128).ToArray();
+        AiRequest Build(string variables) => new(endpoint, model, system,
+            $"Environment variable names (values are not included): {variables}\n\nScenario:\n{clean}");
+        var minimal = Build("none");
+        return new DraftContext(minimal, allowed.Length == 0 ? minimal : Build(string.Join(", ", allowed)));
+    }
+}

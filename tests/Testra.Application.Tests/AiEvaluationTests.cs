@@ -42,7 +42,7 @@ public class AiEvaluationTests
         Assert.Equal(new AiRollout(), AiRollout.Read(_ => null));
         var flags = AiRollout.Read(name => name == "TESTRA_AI_VARIABLE_NAMES" ? "0" : null);
         Reply(Valid);
-        var result = await Handler(rollout: flags).HandleAsync(new(Goal, _environment));
+        var result = await Handler(rollout: flags).HandleAsync(Approved(Goal, _environment));
         Assert.True(result.Succeeded);
         Assert.Empty(_environments.ReceivedCalls());
         Assert.DoesNotContain("baseUrl", (string)Assert.Single(_client.ReceivedCalls()).GetArguments()[4]!);
@@ -71,14 +71,69 @@ public class AiEvaluationTests
     public async Task Streaming_and_legacy_adapters_yield_the_same_plan_and_ignore_late_results()
     {
         Reply(Valid);
-        var legacy = await Handler().HandleAsync(new(Goal, null));
+        var legacy = await Handler().HandleAsync(Approved(Goal, null));
         var progress = new Deltas();
-        var streamed = await Handler(new StreamingFixture()).HandleAsync(new(Goal, null, progress));
+        var streamed = await Handler(new StreamingFixture()).HandleAsync(Approved(Goal, null, progress));
         Assert.Equal(Valid[..10], Assert.Single(progress).Text);
         Assert.Equal(ScenarioFile.Write(legacy.Value!.Plan), ScenarioFile.Write(streamed.Value!.Plan));
         using var stop = new CancellationTokenSource();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            Handler(new StreamingFixture(stop.Cancel)).HandleAsync(new(Goal, null), stop.Token));
+            Handler(new StreamingFixture(stop.Cancel)).HandleAsync(Approved(Goal, null), stop.Token));
+    }
+
+    private static DraftScenarioCommand Approved(string goal, Guid? environment, IProgress<AiDelta>? progress = null) =>
+        new(goal, environment, progress, (_, _) => Task.FromResult(DraftSharing.IncludeNames));
+
+    [Fact]
+    public async Task Review_can_cancel_or_decline_names_and_preview_matches_wire_prompt()
+    {
+        Reply(Valid);
+        var handler = Handler();
+        Assert.False((await handler.HandleAsync(new(Goal, _environment))).Succeeded);
+        Assert.False((await handler.HandleAsync(new(Goal, _environment,
+            Review: (_, _) => Task.FromResult(DraftSharing.Cancel)))).Succeeded);
+        Assert.Empty(_client.ReceivedCalls());
+
+        var goal = Goal + "?customer=" + Marker + "\nCookie: session=" + Marker +
+            "\nAuthorization: Bearer " + Marker + "\n{\"nested\":{\"password\":\"" + Marker + "\"}}";
+        AiRequest? preview = null;
+        var result = await handler.HandleAsync(new(goal, _environment, Review: (context, _) =>
+        {
+            preview = context.DescriptionOnly;
+            return Task.FromResult(DraftSharing.DescriptionOnly);
+        }));
+        Assert.True(result.Succeeded);
+        Assert.NotNull(preview);
+        Assert.DoesNotContain(Marker, preview.UserPrompt);
+        Assert.Contains("[redacted]", preview.UserPrompt);
+        Assert.DoesNotContain("baseUrl", preview.UserPrompt);
+        var args = Assert.Single(_client.ReceivedCalls()).GetArguments();
+        Assert.Equal(preview.SystemPrompt, args[3]);
+        Assert.Equal(preview.UserPrompt, args[4]);
+    }
+
+    [Fact]
+    public async Task Rejects_oversized_and_truncated_proposals_in_full()
+    {
+        const string step = """{"method":"GET","url":"https://example.test"}""";
+        Reply("""{"steps":[""" + string.Join(",", Enumerable.Repeat(step, 9)) + "]}");
+        var result = await Handler().HandleAsync(Approved(Goal, null));
+        Assert.Null(result.Value);
+        Assert.Contains("eight", result.Error);
+        Reply(Valid + new string(' ', 256 * 1024));
+        Assert.False((await Handler().HandleAsync(Approved(Goal, null))).Succeeded);
+    }
+
+    [Theory]
+    [InlineData("""{"method":"GET","url":"https://example.test","oauthProfile":"unexpected"}""")]
+    [InlineData("""{"method":"GET","method":"DELETE","url":"https://example.test"}""")]
+    [InlineData("""{"method":"GET","url":"https://example.test","assertions":[{"kind":"status"}]}""")]
+    [InlineData("""{"method":"GET","url":"https://example.test","headers":[{"key":"x","value":{}}]}""")]
+    [InlineData("""{"method":"GET","url":"https://example.test","assertions":[{"kind":"jsonEquals","expected":"1"}]}""")]
+    public async Task Rejects_ambiguous_or_unapproved_fields(string step)
+    {
+        Reply("""{"steps":[""" + step + "]}");
+        Assert.False((await Handler().HandleAsync(Approved(Goal, null))).Succeeded);
     }
 
     private void Reply(string output)
@@ -98,7 +153,7 @@ public class AiEvaluationTests
     public async Task Draft_round_trips_without_provider(string method)
     {
         Reply(Valid.Replace("GET", method));
-        var result = await Handler().HandleAsync(new($"{method} https://example.test/orders/42", _environment));
+        var result = await Handler().HandleAsync(Approved($"{method} https://example.test/orders/42", _environment));
         Assert.True(result.Succeeded, result.Error);
         var saved = ScenarioFile.Write(result.Value!.Plan);
         var step = Assert.Single(ScenarioFile.Read(saved).Value!.Steps);
@@ -120,7 +175,7 @@ public class AiEvaluationTests
     public async Task Unusable_reply_cannot_replace_plan(string reply)
     {
         Reply(reply);
-        var result = await Handler().HandleAsync(new(Goal, _environment));
+        var result = await Handler().HandleAsync(Approved(Goal, _environment));
         Assert.False(result.Succeeded);
         Assert.Null(result.Value);
     }
@@ -140,7 +195,7 @@ public class AiEvaluationTests
     {
         var step = new { method = "GET", url = "https://example.test/orders/42", assertions = new[] { new { kind, expected, path } } };
         Reply(JsonSerializer.Serialize(new { steps = new[] { step } }));
-        var result = await Handler().HandleAsync(new(Goal, _environment));
+        var result = await Handler().HandleAsync(Approved(Goal, _environment));
         var checks = Assert.Single(result.Value!.Plan.Steps).Assertions;
         var outcome = Assert.Single(ScenarioAssertionEvaluator.Evaluate(checks, 200, 100,
             """{"id":42,"customer":{"id":7}}""", []));
@@ -154,7 +209,7 @@ public class AiEvaluationTests
     public async Task Only_selected_enabled_variable_names_can_leave_workspace(bool selected)
     {
         Reply(Valid);
-        await Handler().HandleAsync(new(Goal, selected ? _environment : null));
+        await Handler().HandleAsync(Approved(Goal, selected ? _environment : null));
         var args = Assert.Single(_client.ReceivedCalls()).GetArguments();
         var prompt = Assert.IsType<string>(args[4]);
         Assert.DoesNotContain(Marker, prompt);
@@ -173,6 +228,6 @@ public class AiEvaluationTests
                 return Task.FromCanceled<string>(call.Arg<CancellationToken>());
             });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            Handler().HandleAsync(new(Goal, null), stop.Token));
+            Handler().HandleAsync(Approved(Goal, null), stop.Token));
     }
 }

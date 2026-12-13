@@ -48,6 +48,18 @@ public static class DependencyInjection
         services.AddSingleton<IHttpRequestExecutor, HttpRequestExecutor>();
         services.AddSingleton<ILanguageModelClient, OpenAiCompatibleLanguageModelClient>();
 
+        // Model traffic must not inherit API cookies or follow a redirect with the prompt.
+        services.AddHttpClient("Testra.Model", client =>
+        {
+            client.MaxResponseContentBufferSize = 1024 * 1024;
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Testra/1.0");
+        }).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            AutomaticDecompression = global::System.Net.DecompressionMethods.All
+        });
+
         AddRequestClient("Testra.Secure", validateSsl: true, followRedirects: true);
         AddRequestClient("Testra.Insecure", validateSsl: false, followRedirects: true);
         AddRequestClient("Testra.Secure.NoRedirects", validateSsl: true, followRedirects: false);

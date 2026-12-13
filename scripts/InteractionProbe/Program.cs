@@ -4,6 +4,14 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Avalonia.Interactivity;
+using Microsoft.Extensions.DependencyInjection;
+using Testra.Application.Abstractions.Messaging;
+using Testra.Application.Features.Settings;
+using Testra.Application.Features.Responses;
+using Testra.Application.Abstractions.ImportExport;
+using Testra.Application.Features.Scenarios;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Logging;
 using Testra.App.Avalonia;
@@ -11,6 +19,9 @@ using Testra.App.Avalonia.ViewModels;
 
 internal static class Program
 {
+    private static int _modelCalls;
+    private static string? _outbound;
+
     [STAThread]
     public static int Main()
     {
@@ -24,6 +35,17 @@ internal static class Program
         var large = new { text = new string('x', 512 * 1024) };
         server.MapGet("/small", () => new { id = 7 });
         server.MapGet("/large", () => large);
+        server.MapPost("/redirect/chat/completions", () =>
+            Microsoft.AspNetCore.Http.Results.Redirect("/v1/chat/completions", preserveMethod: true));
+        server.MapPost("/v1/chat/completions", async (Microsoft.AspNetCore.Http.HttpRequest request) =>
+        {
+            using var reader = new StreamReader(request.Body);
+            _outbound = await reader.ReadToEndAsync();
+            var content = Interlocked.Increment(ref _modelCalls) == 1
+                ? """{"steps":[{"method":"GET","url":"{{baseUrl}}/small"}]}"""
+                : """{"steps":[]}""";
+            return new { choices = new[] { new { message = new { content } } } };
+        });
         server.StartAsync().GetAwaiter().GetResult();
         try
         {
@@ -52,6 +74,7 @@ internal static class Program
             var blank = vm.SelectedTab!;
             vm.OpenScratchTabCommand.Execute(null);
             var tab = vm.SelectedTab!;
+            ResponseSnapshot? baseline = null;
             foreach (var size in new[] { "small", "large" })
             {
                 tab.Url = $"{origin}/{size}";
@@ -63,6 +86,7 @@ internal static class Program
                     await Frame(window, timeout.Token);
                     var sendMs = timer.Elapsed.TotalMilliseconds;
                     if (tab.LatestResponse?.Status != 200) throw new InvalidOperationException("Loopback send failed");
+                    baseline ??= tab.LatestResponse;
                     vm.SelectedTab = blank;
                     await Frame(window, timeout.Token);
                     timer.Restart();
@@ -72,6 +96,18 @@ internal static class Program
                     if (i > 0) Console.WriteLine(JsonSerializer.Serialize(new { size, i, sendMs, switchMs }));
                 }
             }
+            if (ResponseComparer.Compare(baseline!, tab.LatestResponse!, new HashSet<string>(), []).Differences.Count == 0)
+                throw new InvalidOperationException("Different responses compared equal.");
+            using (var scope = App.Services.CreateScope())
+            {
+                var migration = scope.ServiceProvider.GetRequiredService<IPostmanMigration>();
+                await migration.PreviewAsync(vm.WorkspaceId,
+                    ["""{"info":{"name":"Probe"},"item":[{"request":{"method":"GET","url":"{{baseUrl}}/small"}}]}"""], timeout.Token);
+                await migration.CommitAsync(timeout.Token);
+                await vm.RefreshImportedAsync();
+                if (!vm.CollectionTree.Any(c => c.Name == "Probe")) throw new InvalidOperationException("Import failed.");
+            }
+            await VerifyDraft(desktop, vm, origin, timeout.Token);
             desktop.Shutdown();
         }
         catch (Exception ex)
@@ -79,6 +115,57 @@ internal static class Program
             Console.Error.WriteLine(ex);
             desktop.Shutdown(1);
         }
+    }
+
+    private static async Task VerifyDraft(IClassicDesktopStyleApplicationLifetime desktop, MainViewModel vm,
+        string origin, CancellationToken token)
+    {
+        var mediator = App.Services.GetRequiredService<IMediator>();
+        var redirect = await mediator.SendAsync(new TestLlmConnectionCommand(origin + "/redirect", "fixture", ""), token);
+        if (redirect.Succeeded || _modelCalls != 0) throw new InvalidOperationException("Model redirect followed.");
+        var settings = await mediator.SendAsync(new SaveSettingsCommand("Dark", 30, true, 1048576,
+            true, origin + "/v1", "fixture", ""), token);
+        if (!settings.Succeeded) throw new InvalidOperationException(settings.Error);
+        await vm.RefreshModelDraftDisclosureAsync();
+        vm.WorkbenchMode = WorkbenchMode.Scenario;
+        vm.Scenario.Description = "GET {{baseUrl}}/small?key=SYNTHETIC_SECRET_ONLY";
+        await Frame(desktop.MainWindow!, token);
+
+        static void Click(Window window, string content)
+        {
+            var button = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.IsVisible && b.Content?.ToString() == content);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+
+        async Task Draft(string action)
+        {
+            Click(desktop.MainWindow!, "Draft");
+            Window? review;
+            while ((review = desktop.Windows.FirstOrDefault(w => w.Title == "Review AI draft")) == null)
+                await Task.Delay(30, token);
+            await Frame(review, token);
+            Click(review, action);
+            while (vm.Scenario.IsBusy) await Task.Delay(30, token);
+            await Frame(desktop.MainWindow!, token);
+        }
+
+        await Draft("Cancel");
+        if (_modelCalls != 0) throw new InvalidOperationException("Cancelled prompt was sent.");
+        await Draft("Send to model");
+        if (_modelCalls != 1 || _outbound == null || _outbound.Contains("SYNTHETIC_SECRET_ONLY")
+            || !_outbound.Contains("[redacted]") || vm.Scenario.Steps.Count != 1)
+            throw new InvalidOperationException($"Draft review failed: {vm.Scenario.Message}");
+        var original = vm.Scenario.Steps.Single();
+        await Draft("Send to model");
+        if (_modelCalls != 2 || vm.Scenario.Steps.Single() != original)
+            throw new InvalidOperationException("Invalid completion replaced an existing plan.");
+        var plan = vm.Scenario.BuildPlan().Value!;
+        var path = Path.Combine(Environment.GetEnvironmentVariable("TESTRA_DATA_HOME")!, "draft.testra.json");
+        await File.WriteAllTextAsync(path, ScenarioFile.Write(plan), token);
+        if (!ScenarioFile.Read(await File.ReadAllTextAsync(path, token)).Succeeded)
+            throw new InvalidOperationException("Scenario failed to round-trip.");
+        Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
     }
 
     // Wait through one render opportunity. This measures UI latency, not physical display time.

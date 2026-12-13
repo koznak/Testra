@@ -16,6 +16,64 @@ public partial class ScenarioWorkbench : UserControl
         InitializeComponent();
     }
 
+    private async void DraftScenario_Click(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.DraftScenarioCommand.CanExecute(null))
+            await vm.DraftScenarioCommand.ExecuteAsync(
+                (Func<DraftContext, CancellationToken, Task<DraftSharing>>)ReviewDraftAsync);
+    }
+
+    private Task<DraftSharing> ReviewDraftAsync(DraftContext context, CancellationToken token) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            if (token.IsCancellationRequested || TopLevel.GetTopLevel(this) is not Window owner)
+                return DraftSharing.Cancel;
+
+            var dialog = new Window
+            {
+                Title = "Review AI draft", Width = 680, Height = 570, MinWidth = 390, MinHeight = 360,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+            var names = new CheckBox
+            {
+                Content = "Include enabled environment variable names", IsVisible = context.HasNames,
+                IsChecked = context.HasNames
+            };
+            var prompt = new SelectableTextBlock { TextWrapping = global::Avalonia.Media.TextWrapping.Wrap };
+            void Refresh()
+            {
+                var request = names.IsChecked == true ? context.WithNames : context.DescriptionOnly;
+                prompt.Text = $"{request.UserPrompt}\n\nSystem instructions\n{request.SystemPrompt}";
+            }
+            Refresh();
+            names.IsCheckedChanged += (_, _) => Refresh();
+
+            var header = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 0, 12), Children =
+            {
+                new SelectableTextBlock { Text = $"{context.DescriptionOnly.Model} · {context.DescriptionOnly.Endpoint}",
+                    TextWrapping = global::Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = "Review the text below for sensitive data. Automatic masking can miss secrets. A successful draft replaces the current plan. No API tests will run.",
+                    TextWrapping = global::Avalonia.Media.TextWrapping.Wrap },
+                names
+            }};
+            var approve = new Button { Content = "Send to model", Classes = { "primary" } };
+            var cancel = new Button { Content = "Cancel", IsCancel = true };
+            approve.Click += (_, _) => dialog.Close(names.IsChecked == true ? DraftSharing.IncludeNames : DraftSharing.DescriptionOnly);
+            cancel.Click += (_, _) => dialog.Close(DraftSharing.Cancel);
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8,
+                HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0),
+                Children = { cancel, approve } };
+            DockPanel.SetDock(header, Dock.Top);
+            DockPanel.SetDock(actions, Dock.Bottom);
+            dialog.Content = new DockPanel { Margin = new Thickness(20),
+                Children = { actions, header, new ScrollViewer { Content = prompt } } };
+            using var registration = token.Register(() => Dispatcher.UIThread.Post(() =>
+            {
+                if (dialog.IsVisible) dialog.Close(DraftSharing.Cancel);
+            }));
+            return await dialog.ShowDialog<DraftSharing>(owner);
+        });
+
     private async void RunScenario_Click(object? sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel viewModel && viewModel.RunScenarioCommand.CanExecute(null))

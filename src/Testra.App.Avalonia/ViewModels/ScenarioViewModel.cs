@@ -45,7 +45,7 @@ public partial class ScenarioViewModel : ObservableObject
 
     public string RunLabel => IsRunning ? "Running…" : "Run";
 
-    public async Task DraftAsync(Guid? environmentId)
+    public async Task DraftAsync(Guid? environmentId, Func<DraftContext, CancellationToken, Task<DraftSharing>>? review)
     {
         if (IsBusy)
         {
@@ -57,8 +57,12 @@ public partial class ScenarioViewModel : ObservableObject
         Message = "Drafting the plan…";
         try
         {
-            var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId), token);
-            await _ui.RunAsync(() => ApplyDraft(result));
+            var result = await _mediator.SendAsync(new DraftScenarioCommand(Description, environmentId, Review: review), token);
+            await _ui.RunAsync(() =>
+            {
+                if (token.IsCancellationRequested) Message = "Cancelled.";
+                else ApplyDraft(result);
+            });
         }
         catch (OperationCanceledException)
         {

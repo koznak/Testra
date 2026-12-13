@@ -56,7 +56,8 @@ public sealed class TestLlmConnectionHandler(ILanguageModelClient models)
         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 }
 
-public sealed record DraftScenarioCommand(string Scenario, Guid? EnvironmentId, IProgress<AiDelta>? Progress = null)
+public sealed record DraftScenarioCommand(string Scenario, Guid? EnvironmentId, IProgress<AiDelta>? Progress = null,
+    Func<DraftContext, CancellationToken, Task<DraftSharing>>? Review = null)
     : IRequest<Result<DraftedScenario>>;
 
 public sealed class DraftScenarioHandler(
@@ -96,39 +97,38 @@ public sealed class DraftScenarioHandler(
             return Result.Failure<DraftedScenario>("Set a model endpoint in Settings before drafting a scenario.");
         }
 
-        var apiKey = Unprotect(settings.LlmApiKeyProtected);
+        if (request.Scenario.Length > 32768)
+            return Result.Failure<DraftedScenario>("Shorten the description to 32,768 characters or fewer.");
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var endpoint) || endpoint.Scheme is not ("https" or "http")
+            || endpoint.UserInfo.Length > 0 || endpoint.Query.Length > 0 || endpoint.Fragment.Length > 0)
+            return Result.Failure<DraftedScenario>("Use an HTTP or HTTPS model endpoint without embedded credentials, query or fragment.");
+
         var names = rollout.ShareVariableNames ? await LoadVariableNamesAsync(request.EnvironmentId, cancellationToken) : [];
-        var userPrompt =
-            $"""
-            Environment variable names (values are not included): {(names.Count == 0 ? "none" : string.Join(", ", names))}
-
-            Scenario:
-            {request.Scenario.Trim()}
-            """;
-
-        string reply;
         try
         {
-            var completion = await models.CompleteAsync(new AiRequest(baseUrl, model, SystemPrompt, userPrompt),
-                apiKey, request.Progress, cancellationToken);
+            var context = DraftContext.Create(baseUrl, model, SystemPrompt, request.Scenario, names);
+            var choice = request.Review is null ? DraftSharing.Cancel : await request.Review(context, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            reply = completion.Text;
+            var prompt = choice switch
+            {
+                DraftSharing.IncludeNames => context.WithNames,
+                DraftSharing.DescriptionOnly => context.DescriptionOnly,
+                _ => null
+            };
+            if (prompt is null) return Result.Failure<DraftedScenario>("Draft cancelled. Nothing was sent.");
+            var completion = await models.CompleteAsync(prompt, Unprotect(settings.LlmApiKeyProtected),
+                request.Progress, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            return DraftProposal.Read(completion.Text);
+        }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return Result.Failure<DraftedScenario>("Unable to review sensitive fields. Shorten the description and try again.");
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return Result.Failure<DraftedScenario>(ex.Message);
+            return Result.Failure<DraftedScenario>("Could not draft a plan. Check the model connection in Settings.");
         }
-
-        var parsed = ScenarioPlanParser.Parse(reply);
-        if (!parsed.Succeeded || parsed.Value is null)
-        {
-            return Result.Failure<DraftedScenario>(parsed.Error ?? "The model response could not be read.");
-        }
-
-        var notice = parsed.Value.Truncated
-            ? "The model returned more than 8 steps. The first 8 are shown."
-            : null;
-        return Result.Success(new DraftedScenario(parsed.Value.Plan, notice));
     }
 
     private async Task<IReadOnlyList<string>> LoadVariableNamesAsync(Guid? environmentId, CancellationToken cancellationToken)
