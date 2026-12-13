@@ -906,7 +906,14 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDraftScenario))]
     private async Task DraftScenarioAsync(Func<DraftContext, CancellationToken, Task<DraftSharing>>? review)
     {
-        await Scenario.DraftAsync(SelectedEnvironment?.Id, review);
+        var tab = SelectedTab;
+        var environment = SelectedEnvironment?.Id;
+        var workspace = WorkspaceId;
+        var evidence = tab is { IsDeferred: false } && !string.IsNullOrWhiteSpace(tab.Url)
+            ? DraftEvidence.Capture(tab.RequestId, tab.Method, tab.Url, tab.ResponseContracts, tab.LatestResponse)
+            : null;
+        await Scenario.DraftAsync(environment, review, evidence, () =>
+            WorkspaceId == workspace && SelectedEnvironment?.Id == environment && SelectedTab == tab);
         StatusMessage = string.IsNullOrWhiteSpace(Scenario.Message) ? StatusMessage : Scenario.Message;
     }
 

@@ -110,6 +110,12 @@ prompt text. Check for sensitive information before selecting **Send to model**.
 common credential patterns and literal URL query values, but pasted text can still contain
 secrets. You can exclude environment names in the dialog or set `TESTRA_AI_VARIABLE_NAMES=0`
 before startup. Stored variable values and response bodies are excluded from automatic context.
+The preview also offers separate, default-off choices for the active request method and path
+(without query or fragment), documented status codes, and the last response status and sampled
+JSON field names and types. Inspect paths and property names for identifiers before sharing.
+Values, headers and raw bodies are excluded from these attachments. Large, truncated or invalid
+responses contribute only their status and an omission notice.
+
 Use the final model endpoint directly because provider redirects are disabled. Cancelled,
 invalid or oversized drafts leave the existing plan intact. Review valid drafts before running.
 

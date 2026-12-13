@@ -39,13 +39,23 @@ public partial class ScenarioWorkbench : UserControl
                 Content = "Include enabled environment variable names", IsVisible = context.HasNames,
                 IsChecked = context.HasNames
             };
+            var route = new CheckBox { Content = "Include active request method, URL path and contract statuses",
+                IsVisible = context.Evidence?.Request != null };
+            var response = new CheckBox { Content = "Include last response status and sampled field names",
+                IsVisible = context.Evidence?.Response != null };
+            DraftSharing Selection() =>
+                (names.IsChecked == true ? DraftSharing.IncludeNames : DraftSharing.DescriptionOnly)
+                | (route.IsChecked == true ? DraftSharing.Request : DraftSharing.Cancel)
+                | (response.IsChecked == true ? DraftSharing.Response : DraftSharing.Cancel);
             var prompt = new SelectableTextBlock { TextWrapping = global::Avalonia.Media.TextWrapping.Wrap };
             void Refresh()
             {
-                var request = names.IsChecked == true ? context.WithNames : context.DescriptionOnly;
+                var request = context.Select(Selection())!;
                 prompt.Text = $"{request.UserPrompt}\n\nSystem instructions\n{request.SystemPrompt}";
             }
             Refresh();
+            route.IsCheckedChanged += (_, _) => Refresh();
+            response.IsCheckedChanged += (_, _) => Refresh();
             names.IsCheckedChanged += (_, _) => Refresh();
 
             var header = new StackPanel { Spacing = 8, Margin = new Thickness(0, 0, 0, 12), Children =
@@ -54,11 +64,11 @@ public partial class ScenarioWorkbench : UserControl
                     TextWrapping = global::Avalonia.Media.TextWrapping.Wrap },
                 new TextBlock { Text = "Review the text below for sensitive data. Automatic masking can miss secrets. A successful draft replaces the current plan. No API tests will run.",
                     TextWrapping = global::Avalonia.Media.TextWrapping.Wrap },
-                names
+                names, route, response
             }};
             var approve = new Button { Content = "Send to model", Classes = { "primary" } };
             var cancel = new Button { Content = "Cancel", IsCancel = true };
-            approve.Click += (_, _) => dialog.Close(names.IsChecked == true ? DraftSharing.IncludeNames : DraftSharing.DescriptionOnly);
+            approve.Click += (_, _) => dialog.Close(Selection());
             cancel.Click += (_, _) => dialog.Close(DraftSharing.Cancel);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8,
                 HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0),

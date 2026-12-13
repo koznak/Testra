@@ -136,6 +136,45 @@ public class AiEvaluationTests
         Assert.False((await Handler().HandleAsync(Approved(Goal, null))).Succeeded);
     }
 
+    [Fact]
+    public async Task Request_and_response_are_separate_opt_ins_with_no_literal_values()
+    {
+        Reply(Valid);
+        var evidence = DraftEvidence.Capture(Guid.NewGuid(), Domain.Enums.HttpMethodType.Post,
+            "https://api.test/users?token=" + Marker, [],
+            new Application.Features.Responses.ResponseSnapshot(201,
+                """{"profile":{"name":"SYNTHETIC_SECRET_ONLY","active":true},"items":[{"id":77},{"other":1}]}""", false, []));
+        DraftContext? preview = null;
+        var result = await Handler().HandleAsync(new(Goal, null, Review: (context, _) =>
+        {
+            preview = context;
+            return Task.FromResult(DraftSharing.DescriptionOnly | DraftSharing.Response);
+        }, Evidence: evidence));
+        Assert.True(result.Succeeded);
+        Assert.NotNull(preview);
+        Assert.DoesNotContain("api.test", preview.DescriptionOnly.UserPrompt);
+        var route = preview.Select(DraftSharing.DescriptionOnly | DraftSharing.Request)!.UserPrompt;
+        Assert.Contains("POST https://api.test/users", route);
+        Assert.DoesNotContain(Marker, route);
+        Assert.DoesNotContain("$.profile", route);
+        var sent = (string)Assert.Single(_client.ReceivedCalls()).GetArguments()[4]!;
+        Assert.Contains("$.profile.name", sent);
+        Assert.Contains("$.items[0].id", sent);
+        Assert.DoesNotContain("other", sent);
+        Assert.DoesNotContain(Marker, sent);
+        Assert.DoesNotContain("api.test", sent);
+    }
+
+    [Fact]
+    public void Rejects_credential_urls_and_omits_large_response_fields()
+    {
+        var evidence = DraftEvidence.Capture(null, Domain.Enums.HttpMethodType.Get,
+            "https://name:secret@example.test", [],
+            new Application.Features.Responses.ResponseSnapshot(200, new string('x', 300000), false, []));
+        Assert.Null(evidence.Request);
+        Assert.Contains("omitted", evidence.Response);
+    }
+
     private void Reply(string output)
     {
         _client.CompleteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(),
