@@ -15,12 +15,20 @@ public partial class ScenarioViewModel : ObservableObject
     private readonly IUiDispatcher _ui;
     private CancellationTokenSource? _operation;
 
-    public ScenarioViewModel(IMediator mediator, IUiDispatcher ui)
+    internal ScenarioBaselines Baselines { get; }
+    [ObservableProperty] private RunSnapshot? _lastRun;
+
+    public ScenarioViewModel(IMediator mediator, IUiDispatcher ui, ScenarioBaselines baselines)
     {
+        Baselines = baselines;
         _mediator = mediator;
         _ui = ui;
         Steps.CollectionChanged += (_, _) => HasPlan = Steps.Count > 0;
-        Results.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasResults));
+        Results.CollectionChanged += (_, _) =>
+        {
+            if (Results.Count == 0) LastRun = null;
+            OnPropertyChanged(nameof(HasResults));
+        };
     }
 
     public ObservableCollection<ScenarioStepViewModel> Steps { get; } = [];
@@ -138,6 +146,8 @@ public partial class ScenarioViewModel : ObservableObject
                     return;
                 }
 
+                LastRun = RunSnapshot.Create(workspaceId, environmentId, plan.Value, result.Value);
+                Baselines.Remember(LastRun);
                 Summary = result.Value.Summary;
                 Message = result.Value.Summary;
             });

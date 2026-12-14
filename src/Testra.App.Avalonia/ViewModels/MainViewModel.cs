@@ -28,7 +28,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _hasOlderHistory;
     [ObservableProperty] private bool _hasNewerHistory;
 
-    public MainViewModel(IMediator mediator, IUiDispatcher ui, WorkbenchSessionStore session)
+    public MainViewModel(IMediator mediator, IUiDispatcher ui, WorkbenchSessionStore session, ScenarioBaselines baselines)
     {
         _mediator = mediator;
         _session = session;
@@ -45,7 +45,7 @@ public partial class MainViewModel : ObservableObject
             }
         };
         HistoryItems.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasHistory));
-        Scenario = new ScenarioViewModel(mediator, ui);
+        Scenario = new ScenarioViewModel(mediator, ui, baselines);
         Scenario.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName is nameof(ScenarioViewModel.HasPlan) or nameof(ScenarioViewModel.IsBusy))

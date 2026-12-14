@@ -159,6 +159,14 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
         OnPropertyChanged(nameof(HasSources));
     }
 
+    internal void AttachFailure(ScenarioStepResultViewModel result, string diagnosis, string history)
+    {
+        _runStep = new(result);
+        Sources.Add(new(new EvidenceRef(Sources.Count + 1, "Failure", diagnosis)) { Included = true });
+        Sources.Add(new(new EvidenceRef(Sources.Count + 1, "Baseline", history)) { Included = true });
+        OnPropertyChanged(nameof(HasSources));
+    }
+
     public void Clear()
     {
         Cancel();

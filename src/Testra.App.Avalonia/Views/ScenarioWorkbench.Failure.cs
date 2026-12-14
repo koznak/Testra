@@ -24,7 +24,10 @@ public partial class ScenarioWorkbench
         string Describe(bool local) => string.Join("\n", rows.Take(index).Select((r, i) =>
             $"Prior step {i + 1} · {r.StatusText} · {(r.Passed ? "passed" : "failed")}").Append(
                 FailureReview.Describe(steps, index, result.StatusText, result.Assertions, local, result.Evidence, result.TransportFailed)));
-        var facts = Describe(true);
+        var history = scenario.LastRun is { } runInfo && runInfo.Workspace == workspace
+            ? scenario.Baselines.Compare(runInfo, index)
+            : "No completed run available for comparison.";
+        var facts = Describe(true) + "\n\nHistorical comparison\n" + history;
         var dialog = new Window { Title = "Explain failure", Width = 660, Height = 540,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new StackPanel { Spacing = 12, Margin = new Thickness(18) };
@@ -50,8 +53,7 @@ public partial class ScenarioWorkbench
         if (!Current()) return;
         if (action == "Ask Copilot")
         {
-            var context = Describe(false);
-            shell.PrepareSuggestion("Explain the failure. Cite sources for facts, separate possible causes from missing evidence, and suggest the smallest correction without weakening checks.\n" + context, "Last run");
+            shell.PrepareFailure(result, Describe(false), history);
             return;
         }
         if (action != "Review retry") return;

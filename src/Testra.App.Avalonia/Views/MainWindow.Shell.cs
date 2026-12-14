@@ -90,6 +90,14 @@ public partial class MainWindow
         HistoryDrawer.HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right;
     }
 
+    internal void PrepareFailure(ScenarioStepResultViewModel result, string diagnosis, string history)
+    {
+        PrepareSuggestion("Explain this failure. Cite the numbered evidence for each observed fact. " +
+            "Separate possible causes from missing evidence. A timing difference or changed sample alone " +
+            "does not prove causation. Suggest the smallest correction without weakening checks.");
+        _copilot?.AttachFailure(result, diagnosis, history);
+    }
+
     internal bool HasAssistant => AssistantToggle.IsVisible;
     private CopilotViewModel? _copilot;
     private CopilotPanel? _copilotPanel;
@@ -125,7 +133,8 @@ public partial class MainWindow
 
     internal async Task ShowSourceAsync(EvidenceRef source, RequestTabViewModel? target, ScenarioStepResultViewModel? step)
     {
-        if (source.Source == "Last answer" || (source.Source == "Last run" ?
+        bool runSource = source.Source is "Last run" or "Failure" or "Baseline";
+        if (source.Source == "Last answer" || (runSource ?
             step == null || ViewModel?.Scenario.Results.Contains(step) != true :
             target == null || ViewModel?.OpenTabs.Contains(target) != true))
         {
@@ -134,9 +143,9 @@ public partial class MainWindow
         }
         if (!await ReviewAsync($"Source {source.Id} · {source.Source}", source.Text, "Go to source")) return;
         if (Bounds.Width < 1160) CloseCopilot();
-        if (source.Source != "Last run" && target != null && ViewModel?.OpenTabs.Contains(target) == true)
+        if (!runSource && target != null && ViewModel?.OpenTabs.Contains(target) == true)
             ViewModel.SelectedTab = target;
-        if (source.Source == "Last run")
+        if (runSource)
         {
             Navigate("Scenarios");
             Dispatcher.UIThread.Post(() =>

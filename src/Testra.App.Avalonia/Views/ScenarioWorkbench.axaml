@@ -95,8 +95,12 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <TextBlock Text="{Binding Scenario.Summary}" Classes="body" FontSize="13"
-                     IsVisible="{Binding Scenario.HasResults}" />
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Scenario.HasResults}">
+            <TextBlock Text="{Binding Scenario.Summary}" Classes="body" FontSize="13" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="Baseline" Classes="ghost" Click="Baseline_Click"
+                    IsEnabled="{Binding Scenario.IsBusy, Converter={StaticResource InverseBool}}"
+                    ToolTip.Tip="Review, pin or remove a historical scenario baseline" />
+          </Grid>
           <ItemsControl ItemsSource="{Binding Scenario.Results}"
                         IsVisible="{Binding Scenario.HasResults}">
             <ItemsControl.ItemTemplate>

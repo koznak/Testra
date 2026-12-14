@@ -22,6 +22,7 @@ using Testra.App.Avalonia.ViewModels;
 internal static class Program
 {
     private static int _approvedCalls;
+    private static volatile bool _historical;
     private static int _modelCalls;
     private static string? _outbound;
 
@@ -39,6 +40,7 @@ internal static class Program
         var large = new { text = new string('x', 512 * 1024) };
         server.MapPost("/correct", async (HttpContext context) =>
         {
+            if (_historical) return Results.StatusCode(201);
             Interlocked.Increment(ref _approvedCalls);
             using var reader = new StreamReader(context.Request.Body);
             return Results.StatusCode(await reader.ReadToEndAsync() == "valid" ? 201 : 422);
@@ -419,6 +421,19 @@ internal static class Program
             Body = "invalid", Assertions = [new("status", "201", null, null)]
         };
         vm.Scenario.LoadPlan(new([failedStep]));
+        _historical = true;
+        await vm.Scenario.RunAsync(vm.WorkspaceId, null, (_, _) => Task.FromResult(true));
+        _historical = false;
+        await Frame(main, token);
+        var passing = vm.Scenario.LastRun!;
+        if (!passing.Passed) throw new InvalidOperationException("No passing baseline");
+        Click(main, "Baseline");
+        Click(await Dialog("Scenario baseline"), "Pin passing run");
+        await Frame(main, token);
+        var disk = new Testra.App.Avalonia.Services.ScenarioBaselines(
+            App.Services.GetRequiredService<Testra.Application.Abstractions.System.IAppDataPathProvider>(),
+            App.Services.GetRequiredService<Testra.Application.Abstractions.Security.ISecretProtector>());
+        if (disk.Pinned(passing)?.Id != passing.Id) throw new InvalidOperationException("Baseline was not saved");
         await vm.Scenario.RunAsync(vm.WorkspaceId, null, (_, _) => Task.FromResult(true));
         await Frame(main, token);
         var failed = vm.Scenario.Results.Single();
@@ -433,6 +448,10 @@ internal static class Program
             return target;
         }
         var diagnosis = await Dialog("Explain failure");
+        var facts = diagnosis.GetVisualDescendants().OfType<SelectableTextBlock>().First().Text!;
+        if (!facts.Contains("Pinned run") || !facts.Contains("201 → 422") || !facts.Contains("check 1 passed → failed"))
+            throw new InvalidOperationException("Missing historical comparison: " + facts);
+        SavePreview(diagnosis, "diagnosis");
         diagnosis.GetVisualDescendants().OfType<TextBox>().Single().Text = "valid";
         Click(diagnosis, "Review retry");
         Click(await Dialog("Review retry"), "Continue to approvals");
@@ -445,6 +464,15 @@ internal static class Program
         compared.Close();
         if (_approvedCalls != 3 || vm.Scenario.Results.Single() != failed)
             throw new InvalidOperationException("Retry replaced original evidence");
+        if (disk.Pinned(passing)?.Id != passing.Id) throw new InvalidOperationException("Retry changed baseline");
+        Click(main, "Baseline");
+        Click(await Dialog("Scenario baseline"), "Remove pin");
+        await Frame(main, token);
+        if (disk.Pinned(passing) != null) throw new InvalidOperationException("Pin persisted");
+        var session = App.Services.GetRequiredService<Testra.App.Avalonia.Services.ScenarioBaselines>();
+        if (!session.Compare(vm.Scenario.LastRun!, 0).Contains("Previous passing run"))
+            throw new InvalidOperationException("Missing session comparison");
+        Console.WriteLine("Baseline pin, reopen, comparison, retry isolation and removal passed.");
         Console.WriteLine("Failure review and approved isolated retry passed.");
         if (Environment.GetEnvironmentVariable("TESTRA_PROBE_CLI") is { } executable)
         {

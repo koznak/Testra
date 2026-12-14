@@ -69,7 +69,7 @@ public sealed class DraftEvidence
         && !SensitiveNames
             .Any(term => key.Contains(term, StringComparison.OrdinalIgnoreCase));
 
-    private static string Describe(ResponseSnapshot response)
+    internal static string Describe(ResponseSnapshot response)
     {
         var prefix = $"Last response status {response.Status}. ";
         if (response.Truncated || response.Body.Length > 256 * 1024)
