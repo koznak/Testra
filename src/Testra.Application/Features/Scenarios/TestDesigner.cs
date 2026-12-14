@@ -15,14 +15,14 @@ public static class TestDesigner
         ResponseComparison? comparison = null, IReadOnlyList<ScenarioAssertion>? rules = null)
     {
         var cases = new List<TestCaseDraft>();
-        var seen = new HashSet<string>();
+        var seen = new HashSet<(string Body, ScenarioAssertion Check)>();
         void Add(string group, string label, EvidenceKind kind, string source, string reason,
             ScenarioAssertion check, string? body = null)
         {
             var assertions = request.Assertions.Append(check).Distinct().ToArray();
             var step = request with { Name = label, Assertions = assertions, Body = body ?? request.Body, RequiresApproval = true };
             var plan = new ScenarioPlan([step]);
-            if (seen.Add(JsonSerializer.Serialize(new { step.Body, assertions })))
+            if (seen.Add((step.Body, check)))
                 cases.Add(new(group, label, new(kind, source, reason), plan));
         }
 
@@ -31,9 +31,15 @@ public static class TestDesigner
                 "Explicitly supplied expectation.", rule);
         foreach (var contract in request.ResponseContracts?.Take(12) ?? [])
             if (contract.Status is ['2', >= '0' and <= '9', >= '0' and <= '9'])
+            {
                 Add("Contract", "Validate " + contract.Status, EvidenceKind.Documented,
                     $"responses/{contract.Status}/{contract.MediaType}", "Imported response schema and status.",
                     new("status", contract.Status, null, null));
+                foreach (var assertion in RequiredConstants(contract.Schema))
+                    Add("Contract", "Validate " + assertion.Path, EvidenceKind.Documented,
+                        $"responses/{contract.Status}/{contract.MediaType}/properties/{assertion.Path![2..]}",
+                        "Required property with a single documented value.", assertion);
+            }
         if (response != null)
         {
             const string observed = "Single observation. Confirm stability before adopting.";
@@ -81,6 +87,37 @@ public static class TestDesigner
         }
         catch (JsonException) { /* Non-JSON bodies still support response checks. */ }
         return cases;
+    }
+
+    private static IReadOnlyList<ScenarioAssertion> RequiredConstants(string schema)
+    {
+        if (string.IsNullOrEmpty(schema) || schema.Length > 65536) return [];
+        var checks = new List<ScenarioAssertion>();
+        try
+        {
+            using var doc = JsonDocument.Parse(schema, new JsonDocumentOptions { MaxDepth = 32 });
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("properties", out var properties) ||
+                properties.ValueKind != JsonValueKind.Object || !root.TryGetProperty("required", out var required) ||
+                required.ValueKind != JsonValueKind.Array) return [];
+            foreach (var name in required.EnumerateArray().Take(8))
+            {
+                if (name.ValueKind != JsonValueKind.String || name.GetString() is not { } key ||
+                    !DraftEvidence.SafeName(key) || !properties.TryGetProperty(key, out var definition) ||
+                    definition.ValueKind != JsonValueKind.Object) continue;
+                if (!definition.TryGetProperty("const", out var literal))
+                {
+                    if (!definition.TryGetProperty("enum", out var values) ||
+                        values.ValueKind != JsonValueKind.Array || values.GetArrayLength() != 1) continue;
+                    literal = values[0];
+                }
+                if (literal.ValueKind is JsonValueKind.Object or JsonValueKind.Array or JsonValueKind.Null) continue;
+                var text = literal.ValueKind == JsonValueKind.String ? literal.GetString()! : literal.GetRawText();
+                if (SafeValue(text)) checks.Add(new("jsonEquals", text, null, "$." + key));
+            }
+        }
+        catch (JsonException) { return []; }
+        return checks;
     }
 
     private static bool SafeValue(string text) => text.Length is > 0 and <= 128 &&

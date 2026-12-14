@@ -45,6 +45,16 @@ public class TestDesignerTests
     }
 
     [Fact]
+    public void Required_single_values_are_documented_but_examples_and_optional_fields_are_not()
+    {
+        var schema = """{"required":["state","id"],"properties":{"state":{"enum":["ready"]},"id":{"example":3},"note":{"const":"optional"}}}""";
+        var cases = TestDesigner.Generate(Post with { ResponseContracts = [new("200", "application/json", schema)] }, null);
+        var item = Assert.Single(cases, c => c.Plan.Steps[0].Assertions.Any(a => a.Kind == "jsonEquals"));
+        Assert.Equal(EvidenceKind.Documented, item.Evidence.Kind);
+        Assert.Equal("$.state", item.Plan.Steps[0].Assertions.Single().Path);
+    }
+
+    [Fact]
     public void Sampling_is_bounded()
     {
         var response = new ResponseSnapshot(200, """{"items":[{"id":1},{"id":2}]}""", false, []);
