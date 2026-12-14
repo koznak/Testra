@@ -137,3 +137,26 @@ measured 1.96 s fresh and 2.34 s seeded on first launch. Timing needs a controll
 interleaved retest before drawing conclusions about speed. Idle working set stayed within
 2% across these cases. Private memory in fresh workspaces increased by 15–20 MiB even
 after deferring the scenario and request editors. That increase remains open for profiling.
+
+## Windows rendering and startup follow-up
+
+Compared the previous desktop executable from `758a688` with `372687d` on Windows
+x64 using the same Release publish mode and fixture. Each row shows medians of three
+launches with two idle seconds. Copilot was closed. The seeded fixture contains
+2,000 requests and 20 restored tabs.
+
+| Workspace | Launch | Ready seconds | Private MiB | Working set MiB |
+| --- | --- | ---: | ---: | ---: |
+| Fresh | First | 2.98 → 2.27 | 203.2 → 76.4 | 215.6 → 174.0 |
+| Fresh | Repeat | 4.10 → 2.06 | 201.1 → 75.9 | 211.7 → 172.6 |
+| Seeded | First | 3.57 → 2.69 | 199.0 → 96.5 | 229.4 → 195.3 |
+| Seeded | Repeat | 3.50 → 2.52 | 204.1 → 96.9 | 233.8 → 195.4 |
+
+Storage and UI initialization now overlap. Windows defaults to software rendering.
+An automatic-renderer trial with early storage initialization still used about
+202 MiB private on a fresh launch. Software rendering can cost more CPU when
+redrawing large windows. Set `TESTRA_RENDERER=auto` to compare on the target
+device. Later loopback checks measured median large-response tab switching around
+39 ms across five switches. The runs were sequential with variable load and some
+overlapping test work. Treat timings as directional. Startup measurements precede
+Test Studio and do not measure the cost of an open Studio window.

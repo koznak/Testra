@@ -66,6 +66,28 @@ and cited excerpts per workspace, limited to the most recent 30 turns and a seri
 size budget of 500 KB. Delete an exchange, clear the conversation, or turn history off to
 remove the saved file. Set `TESTRA_AI_ASSISTANT=0` before launch to hide Copilot.
 
+## Generate and review tests
+
+Choose **Test Studio** on a request with a URL and a text or empty body. Use explicit
+headers and variable references for credentials. Send the request first to include
+observations. A changed request or environment invalidates these samples. **Insights**
+can assert or capture a JSON field, compare responses, ignore a path or prepare a
+Copilot suggestion.
+
+Review the evidence, edit expected results and inspect payload changes. Inferred
+4xx responses and duplicate submission conflicts are assumptions. Each selected case
+can send a separate request. Duplicate cases send twice.
+
+- **Open in Scenarios** previews up to eight requests before replacing the draft.
+- **Export suite** saves independent cases after review. Check for literal secrets
+  and personal data in requests and selected values. Use Scenarios → Open suite
+  to review individual cases. Review CI example provides a placeholder template.
+- **Explain failure** shows local evidence. **Review retry** edits a temporary body
+  and replays the prefix through the failed step with separate approvals. Earlier
+  writes can repeat. Original results and assertions stay intact.
+
+Try the [offline exercise and evaluation worksheet](docs/test-studio-pilot.md).
+
 ## Build and debug HTTP requests
 
 Organize requests in collections and folders, switch environments, and reuse values with
