@@ -31,7 +31,15 @@ public partial class App : global::Avalonia.Application
         StartupTrace.Mark("resources-loaded");
     }
 
-    public override void OnFrameworkInitializationCompleted()
+    // Overlap EF model and database initialization with platform and resource loading.
+    // No Avalonia objects or dispatcher access on the worker.
+    private static readonly Lazy<Task<ServiceProvider>> Bootstrap = new(() => Task.Run(BuildServices));
+    internal static Guid InitialWorkspace { get; private set; }
+    private static Task<string?> _theme = Task.FromResult<string?>(null);
+
+    internal static void PrepareStorage() => _ = Bootstrap.Value;
+
+    private static ServiceProvider BuildServices()
     {
         var services = new ServiceCollection();
         services.AddTestraLogging();
@@ -55,6 +63,13 @@ public partial class App : global::Avalonia.Application
 
         // Start storage initialization immediately, but do not block: the window is
         // shown right away and awaits this task before touching the database.
+        _theme = LoadThemeAsync();
+        return provider;
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        var provider = Bootstrap.Value.GetAwaiter().GetResult();
         StorageReady = InitializeStorageAsync();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -70,24 +85,24 @@ public partial class App : global::Avalonia.Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    private static Task<string?> LoadThemeAsync() => Task.Run<string?>(async () =>
+    {
+        using var scope = Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync();
+        StartupTrace.Mark("database-ready");
+        var repository = scope.ServiceProvider.GetRequiredService<IWorkspaceRepository>();
+        var settings = await repository.GetSettingsAsync();
+        InitialWorkspace = (await repository.GetDefaultAsync()).Id;
+        return settings.Theme;
+    });
+
     private static async Task InitializeStorageAsync()
     {
         try
         {
-            await Task.Run(async () =>
-            {
-                using var scope = Services.CreateScope();
-                var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
-                await initializer.InitializeAsync();
-                StartupTrace.Mark("database-ready");
-
-                var settings = await scope.ServiceProvider
-                    .GetRequiredService<IWorkspaceRepository>()
-                    .GetSettingsAsync();
-
-                await Dispatcher.UIThread.InvokeAsync(() => ThemeService.Apply(settings.Theme));
-                StartupTrace.Mark("theme-ready");
-            });
+            var theme = await _theme;
+            await Dispatcher.UIThread.InvokeAsync(() => ThemeService.Apply(theme));
+            StartupTrace.Mark("theme-ready");
         }
         catch (Exception ex)
         {

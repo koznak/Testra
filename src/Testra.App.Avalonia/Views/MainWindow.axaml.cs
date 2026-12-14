@@ -34,7 +34,7 @@ public partial class MainWindow : Window
 
             if (ViewModel is { WorkspaceId: var id } && id == Guid.Empty)
             {
-                await ViewModel.InitializeAsync();
+                await ViewModel.InitializeAsync(App.InitialWorkspace);
                 if (ViewModel.StatusMessage == "Ready")
                 {
                     await Dispatcher.UIThread.InvokeAsync(

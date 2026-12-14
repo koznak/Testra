@@ -103,12 +103,14 @@ public partial class MainViewModel : ObservableObject
         if (result.Succeeded) await RefreshCollectionsAsync();
     }
 
-    public async Task InitializeAsync()
+    public async Task InitializeAsync(Guid initialWorkspace = default)
     {
         IsBusy = true;
         try
         {
-            var workspace = await _mediator.SendAsync(new GetWorkspaceIdQuery());
+            var workspace = initialWorkspace == Guid.Empty
+                ? await _mediator.SendAsync(new GetWorkspaceIdQuery())
+                : Testra.Application.Common.Result.Success(initialWorkspace);
             if (!workspace.Succeeded || workspace.Value == Guid.Empty)
             {
                 StatusMessage = workspace.Error ?? "Failed to load workspace.";

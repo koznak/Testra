@@ -205,6 +205,12 @@ The desktop prompts with the resolved origin. For CI, use `--confirm-host`.
 
 ## Performance
 
+On Windows, Testra defaults to software rendering to reduce graphics memory use.
+For GPU acceleration on high-resolution displays or graphics-heavy workloads, set
+`TESTRA_RENDERER=auto` before launching to restore Avalonia’s platform selection.
+Other platforms retain their native defaults. Startup overlaps service registration
+and SQLite initialization with window creation.
+
 In a Windows fixture with 2,000 requests and 20 restored tabs, the startup
 and collection-rendering changes reduced median first-launch readiness from
 8.70 seconds to 2.58 seconds and post-ready working set from 779 MiB to

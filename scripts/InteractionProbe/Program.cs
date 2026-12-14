@@ -78,7 +78,7 @@ internal static class Program
         server.StartAsync().GetAwaiter().GetResult();
         try
         {
-            return AppBuilder.Configure<App>().UsePlatformDetect().WithInterFont()
+            return Testra.App.Avalonia.Program.BuildAvaloniaApp()
                 .AfterSetup(_ => Dispatcher.UIThread.Post(() => Measure(server.Urls.Single())))
                 .StartWithClassicDesktopLifetime([]);
         }
