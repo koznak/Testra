@@ -10,7 +10,7 @@
         <TextBlock Text="✦" FontSize="18" Foreground="{DynamicResource TestraAccentBrush}" />
         <TextBlock Text="Copilot" FontWeight="SemiBold" FontSize="16" />
       </StackPanel>
-      <Button Grid.Column="1" Content="Clear" Classes="ghost" Click="Clear_Click" AutomationProperties.Name="Clear conversation" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal"><Button x:Name="UndoButton" Content="Undo" Classes="ghost" IsVisible="False" Click="Undo_Click" /><Button Content="Clear" Classes="ghost" Click="Clear_Click" AutomationProperties.Name="Clear conversation" /></StackPanel>
       <Button Grid.Column="2" Content="×" FontSize="18" Classes="icon" Click="Close_Click" AutomationProperties.Name="Close Copilot" />
     </Grid>
     <Border Grid.Row="1" CornerRadius="9" Padding="10" Background="{DynamicResource TestraBgElevatedBrush}">

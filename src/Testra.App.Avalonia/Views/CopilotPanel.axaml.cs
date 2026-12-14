@@ -84,6 +84,10 @@ public partial class CopilotPanel : UserControl
         if (!Model.HasModel) { Shell.Navigate("Settings"); return; }
         if (string.IsNullOrWhiteSpace(Model.Question)) { FocusQuestion(); return; }
         var owner = Shell;
+        var vm = (MainViewModel)owner.DataContext!;
+        var target = vm.SelectedTab;
+        var revision = target?.Revision;
+        var environment = vm.SelectedEnvironment;
         var proposal = await Model.AskAsync((request, token) =>
             Dispatcher.UIThread.InvokeAsync(async () => !token.IsCancellationRequested &&
                 await owner.ReviewAsync("Review Copilot prompt",
@@ -92,5 +96,9 @@ public partial class CopilotPanel : UserControl
         if (proposal == null || !IsVisible) return;
         Conversation.ScrollIntoView(Model.Turns.Count - 1);
         QuestionBox.Focus();
+        if (proposal.Changes.Length > 0 && target != null)
+            await ReviewEdits(owner, vm, target, proposal, () => target.Revision == revision &&
+                environment == vm.SelectedEnvironment && target == vm.SelectedTab && !target.IsSending &&
+                !target.IsDeferred && TopLevel.GetTopLevel(this) == owner);
     }
 }

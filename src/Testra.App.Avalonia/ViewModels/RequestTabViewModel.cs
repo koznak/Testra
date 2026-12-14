@@ -272,10 +272,10 @@ public partial class RequestTabViewModel : ObservableObject
         IsDeferred = false;
     }
 
-    internal RequestSessionTab CaptureSessionTab()
+    internal RequestSessionTab CaptureSessionTab(bool includeSaved = false)
     {
         RequestDetailDto? draft = null;
-        if (RequestId is null || IsDirty)
+        if (includeSaved || RequestId is null || IsDirty)
         {
             var body = BuildBody();
             body.FormUrlEncoded = FormFields.Select(row => row.ToModel()).ToList();
@@ -568,8 +568,11 @@ public partial class RequestTabViewModel : ObservableObject
         StatusText = "Ready";
     }
 
+    internal long Revision { get; private set; }
+
     private void MarkDirtyIfNeeded()
     {
+        Revision++;
         if (string.IsNullOrEmpty(_savedFingerprint))
         {
             return;

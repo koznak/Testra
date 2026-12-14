@@ -65,7 +65,9 @@ internal static class Program
         {
             using var reader = new StreamReader(request.Body);
             _outbound = await reader.ReadToEndAsync();
-            var content = _outbound.Contains("Help a developer") ?
+            var content = _outbound.Contains("edit-fixture") ?
+                """{"version":1,"answer":"Prepared edits.","evidence":[1],"changes":[{"field":"name","value":"Edited"},{"field":"method","value":"PATCH"}],"warning":null}""" :
+                _outbound.Contains("Help a developer") ?
                 """{"version":1,"answer":"The selected operation reads the fixture.","evidence":[1],"changes":[],"warning":null}""" :
                 Interlocked.Increment(ref _modelCalls) == 1
                 ? JsonSerializer.Serialize(new { steps = new[] { new { method = "GET", url = server.Urls.Single() + "/approved" } } })
@@ -262,6 +264,43 @@ internal static class Program
             throw new InvalidOperationException("Missing evidence: " + copilot.Status);
         await Frame(main, token);
         SavePreview(main, "copilot");
+        var editTarget = vm.SelectedTab!;
+        var oldName = editTarget.Name;
+        var oldMethod = editTarget.Method;
+        async Task Edit(string action, bool stale = false)
+        {
+            copilot.Intent = Testra.Application.Features.Scenarios.AssistantIntent.Edit;
+            copilot.Question = "edit-fixture";
+            copilot.Sources.First(s => s.Label == "Request").Included = true;
+            Click(main, "Review  →");
+            foreach (var title in new[] { "Review Copilot prompt", "Review request edits" })
+            {
+                Window? dialog;
+                while ((dialog = desktop.Windows.FirstOrDefault(w => w.Title == title)) == null)
+                    await Task.Delay(25, token);
+                await Frame(dialog, token);
+                if (title == "Review Copilot prompt") Click(dialog, "Send to model");
+                else
+                {
+                    dialog.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Content?.ToString() == "method").IsChecked = false;
+                    if (stale) editTarget.Name = "User edit";
+                    Click(dialog, action);
+                }
+            }
+            await Frame(main, token);
+        }
+        await Edit("Reject");
+        if (editTarget.Name != oldName) throw new InvalidOperationException("Reject failed");
+        await Edit("Apply selected");
+        if (editTarget.Name != "Edited" || editTarget.Method != oldMethod) throw new InvalidOperationException("Partial edit failed");
+        Click(main, "Undo");
+        if (editTarget.Name != oldName) throw new InvalidOperationException("Undo failed");
+        await Edit("Apply selected", true);
+        if (editTarget.Name != "User edit") throw new InvalidOperationException("Lost concurrent edit");
+        await Edit("Open copy");
+        if (editTarget == vm.SelectedTab || vm.SelectedTab!.RequestId != null || editTarget.Name != "User edit" || _approvedCalls != 1)
+            throw new InvalidOperationException("Copy or execution isolation failed");
+        Console.WriteLine("Partial apply, reject, undo, stale revision and copy passed.");
         main.Width = 930;
         await Task.Delay(150, token);
         await Frame(main, token);
