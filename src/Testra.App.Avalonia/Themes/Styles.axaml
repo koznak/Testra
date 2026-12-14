@@ -233,6 +233,12 @@
 
   <!-- ============================== Buttons ============================== -->
 
+  <!-- Plain dialog actions inherit symmetric padding. Compact variants override it below. -->
+  <Style Selector="Button">
+    <Setter Property="Padding" Value="12,5" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
   <!-- Primary action (Send). Filled with the accent gradient, no border, tight radius. -->
   <Style Selector="Button.primary">
     <Setter Property="Background" Value="{DynamicResource TestraAccentButtonGradient}" />
@@ -349,17 +355,18 @@
     <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraTextPrimaryBrush}" />
   </Style>
 
-  <!-- Workbench mode: Scenario and Request. The selected segment stays filled, including on hover. -->
+  <!-- Navigation rail buttons share a single slot size, including the bottom settings button. -->
   <Style Selector="Button.mode">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TestraTextSecondaryBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="Padding" Value="12,0" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="0" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="Medium" />
-    <Setter Property="MinHeight" Value="28" />
-    <Setter Property="MinWidth" Value="88" />
+    <Setter Property="Height" Value="56" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="Width" Value="68" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -426,6 +433,15 @@
   <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="TextBlock.Foreground" Value="{DynamicResource TestraAccentHoverBrush}" />
+  </Style>
+
+  <Style Selector="ToggleButton.contextChip, Button.contextChip">
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Padding" Value="9,0" />
+    <Setter Property="MinHeight" Value="26" />
+    <Setter Property="CornerRadius" Value="13" />
+    <Setter Property="FontSize" Value="11" />
   </Style>
 
   <!-- ============================== Inputs =============================== -->

@@ -304,7 +304,8 @@ internal static class Program
         }
         if (_approvedCalls != 1) throw new InvalidOperationException("Unexpected approved execution count.");
         vm.WorkbenchMode = WorkbenchMode.Request;
-        vm.SelectedTab!.Url = origin + "/approved";
+        vm.SelectedTab!.Url = origin + "/small";
+        await vm.SelectedTab.SendCommand.ExecuteAsync(null);
         await Frame(desktop.MainWindow!, token);
         var main = desktop.MainWindow!;
         Click(main, "✦  Copilot");
@@ -332,6 +333,7 @@ internal static class Program
         if (copilot.Turns.Count != 1 || copilot.Turns[0].Sources.Length != 1)
             throw new InvalidOperationException("Missing evidence: " + copilot.Status);
         await Frame(main, token);
+        CheckAlignment(main, expectFields: true);
         SavePreview(main, "copilot");
         var editTarget = vm.SelectedTab!;
         var cited = copilot.Turns.Single();
@@ -380,7 +382,9 @@ internal static class Program
         SavePreview(main, "compact");
         Testra.App.Avalonia.Services.ThemeService.Apply("Light");
         await Frame(main, token);
-        SavePreview(main, "light", 1.5);
+        CheckAlignment(main, expectFields: false);
+        SavePreview(main, "light");
+        SavePreview(panel, "light-panel-144dpi", 1.5);
         var store = new Testra.App.Avalonia.Services.ConversationStore(
             App.Services.GetRequiredService<Testra.Application.Abstractions.System.IAppDataPathProvider>(),
             App.Services.GetRequiredService<Testra.Application.Abstractions.Security.ISecretProtector>());
@@ -515,14 +519,38 @@ internal static class Program
         Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
     }
 
-    private static void SavePreview(Window window, string name, double scale = 1)
+    private static void CheckAlignment(Window window, bool expectFields)
+    {
+        var buttons = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToArray();
+        var rail = buttons.Where(b => b.Classes.Contains("mode")).ToArray();
+        var studio = rail.Single(b => b.Name == "StudioButton");
+        if (rail.Any(b => b.Bounds.Size != studio.Bounds.Size) || studio.Bounds.Width > 69)
+            throw new InvalidOperationException("Navigation buttons no longer fit the same rail slot.");
+
+        var chips = buttons.Where(b => b.Classes.Contains("contextChip")).ToArray();
+        if (chips.Length < 2 || (expectFields && !chips.Any(b => b.Content?.ToString() == "Fields…")))
+            throw new InvalidOperationException("Missing context actions.");
+        foreach (var chip in chips)
+        {
+            var label = chip.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible);
+            var center = label.TranslatePoint(new Point(label.Bounds.Width / 2, label.Bounds.Height / 2), chip);
+            // Allow a logical pixel for fractional display scaling and layout rounding.
+            if (center == null || Math.Abs(center.Value.X - chip.Bounds.Width / 2) > 1 ||
+                Math.Abs(center.Value.Y - chip.Bounds.Height / 2) > 1 ||
+                Math.Abs(chip.Bounds.Height - chips[0].Bounds.Height) > 1 ||
+                (chip.Content is TextBlock && label.Bounds.Height > 16))
+                throw new InvalidOperationException("Misaligned context label: " + label.Text);
+        }
+    }
+
+    private static void SavePreview(Visual visual, string name, double scale = 1)
     {
         if (Environment.GetEnvironmentVariable("TESTRA_PROBE_IMAGES") is not { } folder) return;
         Directory.CreateDirectory(folder);
-        var size = window.Bounds.Size;
+        var size = visual.Bounds.Size;
         using var bitmap = new global::Avalonia.Media.Imaging.RenderTargetBitmap(
             new PixelSize((int)(size.Width * scale), (int)(size.Height * scale)), new Vector(96 * scale, 96 * scale));
-        bitmap.Render(window);
+        bitmap.Render(visual);
         bitmap.Save(Path.Combine(folder, name + ".png"), new global::Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
 

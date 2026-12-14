@@ -111,8 +111,7 @@
     <Grid Grid.Row="1" x:Name="Shell" ColumnDefinitions="82,*,0,0">
       <DockPanel Margin="6,10,6,6">
         <StackPanel DockPanel.Dock="Bottom">
-          <Button Classes="mode" Click="Settings_Click" AutomationProperties.Name="Settings"
-                  MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button Classes="mode" Click="Settings_Click" AutomationProperties.Name="Settings">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
               <ctl:Glyph Data="{DynamicResource IconSettings}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="Settings" FontSize="10" HorizontalAlignment="Center" />
@@ -121,57 +120,49 @@
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Hidden">
           <StackPanel Spacing="5">
-          <Button Classes="mode" Classes.selected="{Binding IsHome}" Click="Home_Click" AutomationProperties.Name="Home"
-                  MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button Classes="mode" Classes.selected="{Binding IsHome}" Click="Home_Click" AutomationProperties.Name="Home">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
               <ctl:Glyph Data="{DynamicResource IconLayers}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="Home" FontSize="10" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button Classes="mode" Classes.selected="{Binding IsRequestMode}" Click="Client_Click" AutomationProperties.Name="Client"
-                  MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button Classes="mode" Classes.selected="{Binding IsRequestMode}" Click="Client_Click" AutomationProperties.Name="Client">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
               <ctl:Glyph Data="{DynamicResource IconRequest}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="Client" FontSize="10" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button Classes="mode" Classes.selected="{Binding IsScenarioMode}" Click="Scenarios_Click" AutomationProperties.Name="Scenarios"
-                  MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button Classes="mode" Classes.selected="{Binding IsScenarioMode}" Click="Scenarios_Click" AutomationProperties.Name="Scenarios">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
               <ctl:Glyph Data="{DynamicResource IconScenario}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="Scenarios" FontSize="10" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button x:Name="StudioButton" Classes="mode" Click="Studio_Click" AutomationProperties.Name="Test Studio"
-                  Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button x:Name="StudioButton" Classes="mode" Click="Studio_Click" AutomationProperties.Name="Test Studio">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
-              <TextBlock Text="✓" FontSize="15" HorizontalAlignment="Center" />
+              <ctl:Glyph Data="{DynamicResource IconTestStudio}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="Test Studio" FontSize="10" />
             </StackPanel>
           </Button>
-          <Button Classes="mode" Click="Collections_Click" AutomationProperties.Name="Collections"
-                  MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button Classes="mode" Click="Collections_Click" AutomationProperties.Name="Collections">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
               <ctl:Glyph Data="{DynamicResource IconCollection}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="Collections" FontSize="10" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button Classes="mode" Classes.selected="{Binding IsHistoryOpen}" Click="ToggleHistory_Click" AutomationProperties.Name="History"
-                  MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button Classes="mode" Classes.selected="{Binding IsHistoryOpen}" Click="ToggleHistory_Click" AutomationProperties.Name="History">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
               <ctl:Glyph Data="{DynamicResource IconHistory}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="History" FontSize="10" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button Classes="mode" Click="Import_Click" AutomationProperties.Name="Import"
-                  MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button Classes="mode" Click="Import_Click" AutomationProperties.Name="Import">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
               <ctl:Glyph Data="{DynamicResource IconImport}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="Import" FontSize="10" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button Classes="mode" Click="ImportOpenApi_Click" AutomationProperties.Name="OpenAPI"
-                  MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+          <Button Classes="mode" Click="ImportOpenApi_Click" AutomationProperties.Name="OpenAPI">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
               <ctl:Glyph Data="{DynamicResource IconCode}" Size="17" HorizontalAlignment="Center" />
               <TextBlock Text="OpenAPI" FontSize="10" HorizontalAlignment="Center" />
