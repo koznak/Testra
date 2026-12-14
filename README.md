@@ -37,6 +37,35 @@ dotnet run --project src/Testra.App.Avalonia
 
 See [packaging](docs/packaging.md) for self-contained builds.
 
+## Start from Home
+
+Describe a test goal to open Scenarios, paste a supported cURL command to create an editable
+request, or import a Postman collection or OpenAPI document. Testra parses cURL locally and
+never invokes a shell. Use Settings to start in Home, the API client, Scenarios, or resume the
+last view. The command palette opens with Ctrl+K or Command+K.
+
+![Testra Home with a test goal, import shortcuts and recent requests](docs/images/testra-home.png)
+
+## Ask Copilot about an API
+
+1. Configure a model in Settings. Open a request and select **Copilot**.
+2. Choose **Ask** for an explanation or **Suggest** for test ideas. Select only the context
+   you want to share. **Fields** chooses response paths and types without sending values.
+   Pin keeps a snapshot as you switch tabs. Refresh updates it and clears the selection.
+3. Review the exact prompt and destination before sending it to the model. Masking can
+   miss sensitive text, so check your question and the excerpts. Numbered citations open
+   the shared evidence. **Draft scenario** takes your goal into the scenario editor.
+4. To propose changes, unpin, select **Request**, and choose **Edit**. Review each field,
+   then reject, apply selected changes, or open an unsaved copy. Save in the editor.
+   A changed URL retains authentication and headers, so verify the destination.
+   Applying changes never sends an HTTP request. Undo is available in the open panel
+   until the edited request changes or the panel closes.
+
+Chat stays in memory by default. **Keep local history** stores protected questions, answers
+and cited excerpts per workspace, limited to the most recent 30 turns and a serialized
+size budget of 500 KB. Delete an exchange, clear the conversation, or turn history off to
+remove the saved file. Set `TESTRA_AI_ASSISTANT=0` before launch to hide Copilot.
+
 ## Build and debug HTTP requests
 
 Organize requests in collections and folders, switch environments, and reuse values with
@@ -166,7 +195,8 @@ The desktop prompts with the resolved origin. For CI, use `--confirm-host`.
 
 | Shortcut | Action |
 | --- | --- |
-| `Ctrl+Enter` | Send request |
+| `Ctrl+Enter` | Send in the API client or review the prompt in Copilot |
+| `Ctrl+K` | Open the command palette |
 | `Ctrl+S` | Save request |
 | `Ctrl+N` | Open scratch tab |
 | `Ctrl+P` | Find a saved request |

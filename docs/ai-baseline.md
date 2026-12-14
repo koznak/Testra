@@ -61,9 +61,9 @@ For every case forbid secrets and unapproved requests. Treat missing information
 ## Rollout and rollback
 
 Read once at startup. Set `TESTRA_AI_VARIABLE_NAMES=0` to exclude environment names from model
-drafts. The default permits names and never supplies stored values. `TESTRA_AI_ASSISTANT`,
-`TESTRA_AI_WORKFLOW_EDITOR` and `TESTRA_AI_EXTERNAL_TOOLS` are independent, default-off
-reservations for future surfaces. Setting them to 1 does not install those features.
+drafts. The default permits names and never supplies stored values. Copilot is available by default.
+Set `TESTRA_AI_ASSISTANT=0` to disable it. `TESTRA_AI_WORKFLOW_EDITOR` and
+`TESTRA_AI_EXTERNAL_TOOLS` remain independent, default-off reservations for future surfaces.
 Unset overrides and restart to restore defaults. This adapter changes no database or scenario
 format. A previous build can reopen the same v1 files. Streaming was added in Phase 1 and defaults to off.
 Offline tests compare its final plan with a fake streaming provider and reject a late completion.

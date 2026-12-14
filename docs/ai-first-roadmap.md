@@ -48,16 +48,13 @@ Desktop / CLI / MCP
 
 ## Phase 1 — AI foundation
 
-See [verification notes](ai-baseline.md#phase-1-verification). The first implementation supports
-scenario drafting with OpenAI-compatible endpoints. Items with unfinished scope remain open.
-
-- **1.2 and 1.4** — Drafts use typed requests and bounded validation. A general versioned operation format and centralized redaction across future tools remain open.
-- **1.6** — Approval is per generated step on desktop and per exact origin per invocation on the CLI. General tool permissions and project-specific production controls remain open.
-- **1.7** — Named profiles, Ollama preset, streaming, timeouts and usage when reported are available. Origin restrictions apply to the process. Per-project restrictions and native provider adapters remain open.
-- **1.8** — Existing drafting uses the adapter. Oversized drafts are rejected and users can revise the description. Automatic splitting remains open.
+See [verification notes](ai-baseline.md#phase-1-verification). Versioned Copilot tasks use
+bounded proposals and shared masking. Workspace policy restricts model origins, generated writes
+and request editing. Oversized drafts can be split when groups are independent. Native adapters
+beyond the OpenAI-compatible interface and Ollama preset remain optional follow-up work.
 
 - [x] **1.1 · Introduce a provider seam.** Wrap `ILanguageModelClient.CompleteAsync` behind `IAiProvider` with request, streamed events, final result, capabilities and cancellation. Adapt the current OpenAI-compatible client first. Keep existing endpoints, protected keys and model settings working.
-- [ ] **1.2 · Define typed tasks.** Add versioned records for context, evidence references, task intent, proposal, proposed operation, warning and usage. Start with scenario drafting. Reject unknown operation kinds, invalid references, oversized output and incomplete plans. Never execute a truncated proposal.
+- [x] **1.2 · Define typed tasks.** Add versioned records for context, evidence references, task intent, proposal, proposed operation, warning and usage. Start with scenario drafting. Reject unknown operation kinds, invalid references, oversized output and incomplete plans. Never execute a truncated proposal.
 - [x] **1.3 · Build scoped context.** Collect selected method, URL template, variable names, schema fragments and user-selected facts by stable IDs. Exclude secrets, cookies, literal query values, raw bodies and unrelated history by default. Summarize large JSON locally with depth, item and byte limits. Identify omissions.
 - [ ] **1.4 · Add disclosure and redaction.** Apply redaction after context assembly and before transport, logging, caching or persistence. Include nested values, authorization fields, sensitive names, pasted credentials and provider errors in tests. Show the final outbound preview, permit deselection and block sharing when policy disallows it.
 - [x] **1.5 · Implement orchestration.** Route explicit actions to typed handlers. Separate system instructions from untrusted content. Parse and validate the final response locally with bounded time and size. Stream text for display only. Cancel stale requests and discard late results after workspace changes.
@@ -70,14 +67,29 @@ scenario drafting with OpenAI-compatible endpoints. Items with unfinished scope 
 ## Phase 2 — Contextual desktop workspace
 
 - [ ] **2.1 · Prototype navigation.** Preserve the existing editor, tabs, keyboard workflow and response split. Sketch Home, API Client, Workflows, Test Studio, API Intelligence, Run History and Settings. Enable destinations as their features ship. Test narrow windows and high DPI before replacing navigation.
-- [ ] **2.2 · Add the assistant panel.** Introduce an independent assistant view model and a lazily created right panel. Support resize, collapse, keyboard focus return and a compact overlay. Audit existing shortcuts before assigning Ctrl+K or its macOS equivalent.
+- [x] **2.2 · Add the assistant panel.** Introduce an independent assistant view model and a lazily created right panel. Support resize, collapse, keyboard focus return and a compact overlay. Audit existing shortcuts before assigning Ctrl+K or its macOS equivalent.
 - [ ] **2.3 · Show context explicitly.** Add removable chips for request, collection, schema, selected response fields and recent run. Make switching tabs visible. Pin a snapshot or reset it on navigation. Clear project-specific context on workspace changes.
 - [ ] **2.4 · Deliver Ask and Suggest.** Add request explanations, API questions and draft-scenario actions. Link answers to numbered evidence and focus the corresponding field, operation or step. Show missing context, cancellation, retry and provider setup states.
-- [ ] **2.5 · Deliver Edit.** Render before/after changes as typed diffs. Allow per-change acceptance, reject, undo and save-as-copy. Detect concurrent changes. Apply related edits atomically. Keep Send separate from Apply.
-- [ ] **2.6 · Add Home and command palette.** Offer describe a goal, paste cURL, import Postman/OpenAPI, new request and recent work. Parse supported cURL locally without shell execution. Restore previous workspace by preference. Hide empty suggestions when AI is disabled.
+- [x] **2.5 · Deliver Edit.** Render before/after changes as typed diffs. Allow per-change acceptance, reject, undo and save-as-copy. Detect concurrent changes. Apply related edits atomically. Keep Send separate from Apply.
+- [x] **2.6 · Add Home and command palette.** Offer describe a goal, paste cURL, import Postman/OpenAPI, new request and recent work. Parse supported cURL locally without shell execution. Restore previous workspace by preference. Hide empty suggestions when AI is disabled.
 - [ ] **2.7 · Add session controls.** Default to session-only chat. Offer opt-in bounded local history with delete/clear controls and protected sensitive content. Virtualize messages, throttle stream updates and release inactive previews. Test keyboard navigation, screen-reader names, both themes and reduced motion.
 
 **Exit evidence** — Complete Ask → review → edit → undo using keyboard only. Switch workspace during a streamed response and verify isolation. Confirm that cancel, reject and close never send API requests. Compare closed-panel performance with Phase 0.
+
+### Desktop verification
+
+The Windows Release interaction probe exercises Home, cURL, model settings, prompt review
+via Ctrl+Enter, evidence targets, path selection, partial apply, reject, stale changes, undo,
+copy isolation, local history controls, tab-change cancellation and scenario round trips.
+It renders the compact overlay at 930 logical pixels and a light-theme bitmap at 144 DPI.
+The provider is a loopback fixture. Copilot displays only validated final messages.
+Physical display scaling, screen readers, end-to-end keyboard-only review, live provider
+quality and workspace changes during a real stream still need separate verification.
+Citations reopen available request tabs. Archived citations show the saved excerpt.
+Run citations focus the first failed step in the sampled run, or its first step on success.
+Schema citations lead to the request and show the excerpt without selecting an individual field.
+See the [desktop comparison](performance.md#contextual-desktop-comparison) for the remaining
+fresh-workspace private memory increase.
 
 ## Phase 3 — AI testing and debugging
 

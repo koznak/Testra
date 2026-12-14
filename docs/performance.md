@@ -114,3 +114,26 @@ workspace on first and repeat launch. Both CLI package variants completed the sa
 36-step loopback suite with captures, a JSON contract check, and JUnit output.
 The cross-platform CI configuration is checked in for future runs. Trimming is
 outside the measured package comparison.
+
+## Contextual desktop comparison
+
+Windows x64, framework-dependent Release builds of `87db615` and the desktop code in
+`758a688`. The panel was closed. Each figure is the median of three launches per case
+using `Measure-Desktop.ps1` with three idle seconds. The seeded fixture used 2,000 requests
+and 20 restored tabs. The new default opens Home. The original build opens its earlier
+default view. The probe separately checks that switching to the client loads the editor
+and preserves response search and the split layout.
+
+| Workspace | Launch | Ready, original → new | Private MiB | Working set MiB |
+| --- | --- | ---: | ---: | ---: |
+| Fresh | First | 5.65 → 3.10 s | 185.5 → 205.8 | 211.9 → 215.5 |
+| Fresh | Repeat | 5.52 → 2.86 s | 185.9 → 201.0 | 214.5 → 211.5 |
+| Seeded | First | 2.36 → 3.68 s | 205.2 → 199.4 | 230.2 → 229.3 |
+| Seeded | Repeat | 2.86 → 3.42 s | 205.3 → 203.1 | 230.3 → 233.0 |
+
+These runs were sequential and machine load varied. Other development work overlapped
+some measurements. An earlier five-run original-build sample with five idle seconds
+measured 1.96 s fresh and 2.34 s seeded on first launch. Timing needs a controlled
+interleaved retest before drawing conclusions about speed. Idle working set stayed within
+2% across these cases. Private memory in fresh workspaces increased by 15–20 MiB even
+after deferring the scenario and request editors. That increase remains open for profiling.
