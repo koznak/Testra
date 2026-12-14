@@ -145,6 +145,14 @@ internal static class Program
                         var split = window.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "RequestResponseGrid");
                         if (split.RowDefinitions[1].ActualHeight <= 0 || split.RowDefinitions[3].ActualHeight <= 0)
                             throw new InvalidOperationException("Request or response hidden");
+                        window.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == "Insights")
+                            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        await Frame(window, timeout.Token);
+                        var insights = desktop.Windows.Single(w => w.Title == "Response insights");
+                        await Frame(insights, timeout.Token);
+                        if (insights.GetVisualDescendants().OfType<ListBox>().Single().ItemCount == 0)
+                            throw new InvalidOperationException("No response paths");
+                        insights.Close();
                         Console.WriteLine("Lazy editor, response split and keyboard search passed.");
                     }
                     baseline ??= tab.LatestResponse;

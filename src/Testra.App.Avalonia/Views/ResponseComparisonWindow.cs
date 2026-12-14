@@ -26,8 +26,9 @@ internal sealed class ResponseComparisonWindow : Window
 
     public ResponseSnapshot? Baseline { get; private set; }
 
-    public ResponseComparisonWindow(ResponseSnapshot current, ResponseSnapshot? baseline)
+    public ResponseComparisonWindow(ResponseSnapshot current, ResponseSnapshot? baseline, string? ignoredPath = null)
     {
+        _ignored.Text = ignoredPath;
         _current = current;
         Baseline = baseline;
         Title = "Compare responses";
