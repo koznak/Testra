@@ -53,7 +53,10 @@
           <DataTemplate x:DataType="vm:ChatTurn">
             <StackPanel Spacing="9" Margin="0,6">
               <Border Padding="12" Background="{DynamicResource TestraAccentSoftBrush}" CornerRadius="10">
-                <SelectableTextBlock Text="{Binding Question}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <SelectableTextBlock Text="{Binding Question}" TextWrapping="Wrap" />
+                  <Button Grid.Column="1" Classes="icon" Content="×" Tag="{Binding}" Click="Delete_Click" AutomationProperties.Name="Delete this exchange" />
+                </Grid>
               </Border>
               <SelectableTextBlock Text="{Binding Answer}" TextWrapping="Wrap" FontSize="13" LineHeight="20" />
               <ItemsControl ItemsSource="{Binding Sources}">
@@ -75,7 +78,8 @@
       </ListBox>
     </Panel>
     <TextBlock Grid.Row="3" Classes="caption" Text="{Binding Status}" TextWrapping="Wrap" MaxLines="3" />
-    <StackPanel Grid.Row="4" Spacing="7">
+    <StackPanel Grid.Row="4" Spacing="5">
+      <CheckBox Content="Keep local history · up to 30 turns" IsChecked="{Binding Remember, Mode=OneWay}" Click="History_Click" ToolTip.Tip="Store protected messages and cited context on this device. Turn off to delete saved history." />
       <Grid ColumnDefinitions="104,*,Auto" ColumnSpacing="5">
         <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Intent}" IsEnabled="{Binding Idle}"
                   AutomationProperties.Name="Copilot action" HorizontalAlignment="Stretch" />

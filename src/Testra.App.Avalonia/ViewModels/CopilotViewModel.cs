@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Testra.App.Avalonia.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Testra.Application.Abstractions.Llm;
 using Testra.Application.Abstractions.Messaging;
@@ -15,7 +16,7 @@ public sealed partial class ContextChip(EvidenceRef evidence) : ObservableObject
 
 public sealed record ChatTurn(string Question, string Answer, EvidenceRef[] Sources, Guid Snapshot);
 
-public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator mediator, WorkspaceAiPolicy policy)
+public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator mediator, WorkspaceAiPolicy policy, ConversationStore store)
     : ObservableObject
 {
     private CancellationTokenSource? _pending;
@@ -39,7 +40,36 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
     public bool HasModel => workspace.ModelReady;
     public string Model => workspace.ModelLabel;
     public bool Current(Guid id) => _snapshot == id && workspace.WorkspaceId == _workspace;
-    public event Action? Updated;
+    [ObservableProperty] private bool _remember;
+
+    public void SetHistory(bool enabled)
+    {
+        try
+        {
+            store.Save(_workspace, enabled ? Turns : null);
+            Remember = enabled;
+            Status = enabled ? "Protected history enabled for this workspace." : "Saved history deleted.";
+        }
+        catch (Exception)
+        {
+            Status = "History update failed. Previously saved messages may remain.";
+            OnPropertyChanged(nameof(Remember));
+        }
+    }
+
+    private void Persist()
+    {
+        if (Remember) SetHistory(true);
+    }
+
+    public void Delete(ChatTurn turn)
+    {
+        if (!Turns.Remove(turn)) return;
+        Pinned = false;
+        Refresh(true);
+        OnPropertyChanged(nameof(Empty));
+        Persist();
+    }
 
     partial void OnBusyChanged(bool value) => OnPropertyChanged(nameof(Idle));
     partial void OnPinnedChanged(bool value)
@@ -49,10 +79,21 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
 
     public void Refresh(bool force = false)
     {
+        bool historyError = false;
         if (_workspace != workspace.WorkspaceId)
         {
             _workspace = workspace.WorkspaceId;
             Turns.Clear();
+            Remember = false;
+            try
+            {
+                if (store.Read(_workspace) is { } saved)
+                {
+                    Remember = true;
+                    foreach (var savedTurn in saved) Turns.Add(savedTurn);
+                }
+            }
+            catch (Exception) { Remember = true; historyError = true; }
             Question = "";
             Intent = AssistantIntent.Ask;
             Pinned = false;
@@ -65,7 +106,7 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
         Cancel();
         _snapshot = Guid.NewGuid();
         Sources.Clear();
-        Status = "";
+        Status = historyError ? "Cannot read local history. Disable history to delete it." : "";
         CanRetry = false;
         var tab = workspace.SelectedTab;
         ContextTitle = tab is { IsDeferred: false } ? tab.Name : "No active request";
@@ -101,6 +142,7 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
         Pinned = false;
         Refresh(true);
         OnPropertyChanged(nameof(Empty));
+        Persist();
     }
 
     public void Cancel() => _pending?.Cancel();
@@ -138,16 +180,17 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
                 CanRetry = true;
                 return null;
             }
-            Turns.Add(new(AiPrivacy.Mask(question), proposal.Answer,
-                proposal.Evidence.Distinct().Select(id => evidence.Single(e => e.Id == id)).ToArray(), snapshot));
+            Turns.Add(new(AiPrivacy.Mask(question), AiPrivacy.Mask(proposal.Answer),
+                proposal.Evidence.Distinct().Select(id => evidence.Single(e => e.Id == id))
+                    .Select(e => e with { Text = AiPrivacy.Mask(e.Text) }).ToArray(), snapshot));
             while (Turns.Count > 30) Turns.RemoveAt(0);
             Question = "";
             Status = proposal.Warning ?? (evidence.Length == 0 ? "No workspace context shared." : "");
             OnPropertyChanged(nameof(Empty));
             if (Sources.LastOrDefault()?.Label == "Last answer") Sources.RemoveAt(Sources.Count - 1);
-            Sources.Add(new(new EvidenceRef(Sources.Count + 1, "Last answer", proposal.Answer)));
+            Sources.Add(new(new EvidenceRef(Sources.Count + 1, "Last answer", Turns[^1].Answer)));
             OnPropertyChanged(nameof(HasSources));
-            Updated?.Invoke();
+            Persist();
             return proposal;
         }
         catch (OperationCanceledException) { Status = "Cancelled."; return null; }

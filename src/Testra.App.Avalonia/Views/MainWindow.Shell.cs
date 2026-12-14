@@ -1,4 +1,7 @@
 using System.ComponentModel;
+using Testra.Application.Abstractions.Security;
+using Testra.Application.Abstractions.System;
+using Testra.App.Avalonia.Services;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Testra.Application.Abstractions.Llm;
@@ -38,6 +41,7 @@ public partial class MainWindow
         if (e.PropertyName is nameof(vm.WorkspaceId) or nameof(vm.SelectedTab) or nameof(vm.ModelLabel)
             or nameof(vm.SelectedEnvironment) or nameof(vm.WorkbenchMode))
         {
+            if (e.PropertyName == nameof(vm.WorkspaceId)) _copilotPanel?.ForgetUndo();
             if (AssistantHost.IsVisible || e.PropertyName == nameof(vm.WorkspaceId)) _copilot?.Refresh();
         }
         if (e.PropertyName is nameof(vm.WorkbenchMode) or nameof(vm.IsHistoryOpen) or nameof(vm.IsBusy))
@@ -90,7 +94,8 @@ public partial class MainWindow
         if (!AssistantToggle.IsVisible || ViewModel is not { } vm) return;
         _returnFocus = FocusManager?.GetFocusedElement();
         _copilot ??= new CopilotViewModel(vm, App.Services.GetRequiredService<IMediator>(),
-            App.Services.GetRequiredService<WorkspaceAiPolicy>());
+            App.Services.GetRequiredService<WorkspaceAiPolicy>(), new ConversationStore(
+                App.Services.GetRequiredService<IAppDataPathProvider>(), App.Services.GetRequiredService<ISecretProtector>()));
         _copilotPanel ??= new CopilotPanel { DataContext = _copilot };
         _copilot.Refresh();
         AssistantHost.Child = _copilotPanel;
@@ -104,6 +109,8 @@ public partial class MainWindow
         _copilot?.Cancel();
         AssistantHost.IsVisible = false;
         AssistantHost.Child = null;
+        _copilotPanel?.ForgetUndo();
+        _copilotPanel = null;
         LayoutShell();
         if (_returnFocus?.Focus() != true) AssistantToggle.Focus();
         _returnFocus = null;

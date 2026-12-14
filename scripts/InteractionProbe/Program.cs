@@ -305,6 +305,23 @@ internal static class Program
         await Task.Delay(150, token);
         await Frame(main, token);
         SavePreview(main, "compact");
+        Testra.App.Avalonia.Services.ThemeService.Apply("Light");
+        await Frame(main, token);
+        SavePreview(main, "light", 1.5);
+        var store = new Testra.App.Avalonia.Services.ConversationStore(
+            App.Services.GetRequiredService<Testra.Application.Abstractions.System.IAppDataPathProvider>(),
+            App.Services.GetRequiredService<Testra.Application.Abstractions.Security.ISecretProtector>());
+        if (store.Read(vm.WorkspaceId) != null) throw new InvalidOperationException("Unrequested storage");
+        copilot.SetHistory(true);
+        var count = copilot.Turns.Count;
+        if (store.Read(vm.WorkspaceId)?.Length != count) throw new InvalidOperationException("History read failed");
+        copilot.Delete(copilot.Turns[0]);
+        if (store.Read(vm.WorkspaceId)?.Length != count - 1) throw new InvalidOperationException("Delete failed");
+        copilot.Clear();
+        if (store.Read(vm.WorkspaceId)?.Length != 0) throw new InvalidOperationException("Clear failed");
+        copilot.SetHistory(false);
+        if (store.Read(vm.WorkspaceId) != null) throw new InvalidOperationException("History disable failed");
+        Console.WriteLine("Session-only default, protected persistence, delete, clear and opt-out passed.");
         Click(main, "✦  Copilot");
         main.Width = 1440;
         vm.WorkbenchMode = WorkbenchMode.Scenario;
@@ -327,13 +344,13 @@ internal static class Program
         Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
     }
 
-    private static void SavePreview(Window window, string name)
+    private static void SavePreview(Window window, string name, double scale = 1)
     {
         if (Environment.GetEnvironmentVariable("TESTRA_PROBE_IMAGES") is not { } folder) return;
         Directory.CreateDirectory(folder);
         var size = window.Bounds.Size;
         using var bitmap = new global::Avalonia.Media.Imaging.RenderTargetBitmap(
-            new PixelSize((int)(size.Width), (int)(size.Height)), new Vector(96, 96));
+            new PixelSize((int)(size.Width * scale), (int)(size.Height * scale)), new Vector(96 * scale, 96 * scale));
         bitmap.Render(window);
         bitmap.Save(Path.Combine(folder, name + ".png"), new global::Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }

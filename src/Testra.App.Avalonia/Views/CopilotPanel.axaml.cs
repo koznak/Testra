@@ -39,6 +39,14 @@ public partial class CopilotPanel : UserControl
     }
 
     private void Settings_Click(object? sender, RoutedEventArgs e) => Shell.Navigate("Settings");
+    private void History_Click(object? sender, RoutedEventArgs e) =>
+        Model.SetHistory(((CheckBox)sender!).IsChecked == true);
+
+    private void Delete_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ChatTurn turn }) Model.Delete(turn);
+    }
+
     private void Clear_Click(object? sender, RoutedEventArgs e) => Model.Clear();
 
     private void Suggest_Click(object? sender, RoutedEventArgs e)
