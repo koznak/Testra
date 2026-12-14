@@ -145,6 +145,10 @@ public partial class MainWindow
             }
             status.Text = "Saved suite to " + path;
         });
+        Action("Review CI example", async () =>
+        {
+            await ReviewAsync("CI template · copy and adapt", StudioSuite.CiExample, "Done", dialog);
+        });
         if (AssistantToggle.IsVisible) Action("Suggest with AI", () =>
         {
             dialog.Close();

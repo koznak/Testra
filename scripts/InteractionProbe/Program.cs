@@ -433,6 +433,29 @@ internal static class Program
         if (_approvedCalls != 3 || vm.Scenario.Results.Single() != failed)
             throw new InvalidOperationException("Retry replaced original evidence");
         Console.WriteLine("Failure review and approved isolated retry passed.");
+        if (Environment.GetEnvironmentVariable("TESTRA_PROBE_CLI") is { } executable)
+        {
+            var cliHome = Directory.CreateTempSubdirectory("testra-offline-").FullName;
+            var request = failedStep with { Url = origin + "/small", Assertions = [], ResponseContracts = null };
+            var candidate = TestDesigner.Generate(request, new ResponseSnapshot(200, "{}", false, []))
+                .Single(item => item.Group == "Happy path");
+            var files = StudioSuite.Build([candidate]);
+            foreach (var file in files) await File.WriteAllTextAsync(Path.Combine(cliHome, file.Key), file.Value, token);
+            var entry = SuiteFile.Read(files["suite.json"]).Value!.Single();
+            var reopened = StudioSuite.Reopen(files["suite.json"], entry.Path, files[entry.Path]);
+            vm.Scenario.LoadPlan(reopened);
+            var calls = _modelCalls;
+            await vm.Scenario.RunAsync(vm.WorkspaceId, null, (_, _) => Task.FromResult(true));
+            await Frame(main, token);
+            var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true,
+                WorkingDirectory = cliHome, ArgumentList = { "run-suite", "suite.json", "--approve-origin", origin, "--junit", "results.xml" } };
+            start.Environment["TESTRA_DATA_HOME"] = cliHome;
+            using var cli = Process.Start(start)!;
+            await cli.WaitForExitAsync(token);
+            if (cli.ExitCode != 0 || !vm.Scenario.Results.Single().Passed || calls != _modelCalls ||
+                !File.Exists(Path.Combine(cliHome, "results.xml"))) throw new InvalidOperationException("Offline suite mismatch");
+            Console.WriteLine("Studio suite desktop and CLI parity passed with a fresh CLI workspace and no model calls.");
+        }
         Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
     }
 

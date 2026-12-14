@@ -25,6 +25,8 @@
                        Classes="caption" />
             <Button Margin="0,0,8,4" Content="Open" Classes="ghost" Click="OpenScenario_Click"
                     IsEnabled="{Binding Scenario.IsBusy, Converter={StaticResource InverseBool}}" />
+            <Button Margin="0,0,8,4" Content="Open suite" Classes="ghost" Click="OpenSuite_Click"
+                    IsEnabled="{Binding Scenario.IsBusy, Converter={StaticResource InverseBool}}" />
             <Button Margin="0,0,8,4" Content="Save" Classes="ghost" Click="SaveScenario_Click"
                     IsEnabled="{Binding Scenario.HasPlan}" />
             <Button Margin="0,0,8,4" Content="Clear" Classes="ghost" MinWidth="88"

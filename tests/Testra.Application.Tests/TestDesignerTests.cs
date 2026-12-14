@@ -36,7 +36,9 @@ public class TestDesignerTests
         var item = TestDesigner.Generate(Post, null).Single(c => c.Group == "Duplicates");
         var files = StudioSuite.Build([item, item]);
         var entry = Assert.Single(SuiteFile.Read(files["suite.json"]).Value!);
-        var steps = ScenarioFile.Read(files[entry.Path]).Value!.Steps;
+        var steps = StudioSuite.Reopen(files["suite.json"], entry.Path, files[entry.Path]).Steps;
+        Assert.False(StudioSuite.IsLocalEntry("../other.testra.json"));
+        Assert.False(StudioSuite.IsLocalEntry(@"C:\other.testra.json"));
         Assert.Equal(2, steps.Count);
         Assert.All(steps, s => Assert.True(s.RequiresApproval));
         Assert.DoesNotContain(item.Evidence.Reason, files[entry.Path]);
