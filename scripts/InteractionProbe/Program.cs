@@ -448,10 +448,19 @@ internal static class Program
             return target;
         }
         var diagnosis = await Dialog("Explain failure");
-        var facts = diagnosis.GetVisualDescendants().OfType<SelectableTextBlock>().First().Text!;
+        var facts = string.Join("\n", diagnosis.GetVisualDescendants().OfType<SelectableTextBlock>().Select(b => b.Text));
         if (!facts.Contains("Pinned run") || !facts.Contains("201 → 422") || !facts.Contains("check 1 passed → failed"))
             throw new InvalidOperationException("Missing historical comparison: " + facts);
         SavePreview(diagnosis, "diagnosis");
+        Click(diagnosis, "Ask Copilot");
+        await Frame(main, token);
+        if (!copilot.Sources.Any(c => c.Included && c.Label == "Failure") ||
+            !copilot.Sources.Any(c => c.Included && c.Label == "Baseline" && c.Evidence.Text.Contains("201 → 422")) ||
+            copilot.Question.Contains("422") || copilot.Sources.Any(c => c.Included && c.Evidence.Text.Contains("invalid")))
+            throw new InvalidOperationException("Incorrect historical evidence selection");
+        Click(main, "✦  Copilot");
+        Click(main, "Explain failure");
+        diagnosis = await Dialog("Explain failure");
         diagnosis.GetVisualDescendants().OfType<TextBox>().Single().Text = "valid";
         Click(diagnosis, "Review retry");
         Click(await Dialog("Review retry"), "Continue to approvals");

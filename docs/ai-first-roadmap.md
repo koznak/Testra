@@ -98,16 +98,19 @@ are reviewed as text. Mutations use top-level JSON properties and are marked inf
 Documented checks use imported response contracts, including required single-value
 properties. Desktop suite opening supports individual sibling files. The CLI runs suites.
 
-Failure review identifies declared captures and withholds comparison values from the
-suggested question. It cannot prove variable resolution or automatically attach a
-historical baseline to a failed step. Claim-level verification and a developer pilot
-remain outstanding.
+Failure review traces lookups and successful captures, identifies failed checks and
+compares the original run with a matching pinned or session baseline. Failure and
+baseline evidence can be deselected independently. The desktop fixture exercises
+201 → 422, protected pin reopening, removal and retry isolation. Historical evidence
+is limited to summaries from instrumented runs. Citation IDs are validated, but the
+accuracy of each model inference still needs human review. The developer pilot remains
+outstanding.
 
 - [x] **3.1 · Create a shared evidence model.** Normalize OpenAPI constraints, saved requests, comparison results, observed responses and developer rules. Tag each proposed expectation as documented, observed, developer-defined or inferred. Keep source locations and confidence explanations. An observed value alone does not establish a business rule.
 - [x] **3.2 · Ship Generate Tests.** Start with status, JSON equality, response time, header and contract checks supported by the current engine. Generate deterministic schema cases locally. Ask the model for meaningful combinations and business cases. Flag unsupported checks and ambiguous expected outcomes for review.
 - [x] **3.3 · Build Test Studio.** Group happy path, missing fields, types, boundaries, duplicates, contracts and performance. Show payload diffs, expected results, environment, request count and side effects. Deduplicate, select, edit and save approved cases as existing scenarios and suite manifests. Split independent cases without breaking capture dependencies.
 - [x] **3.4 · Add response intelligence.** Add AI Insights and JSON selection actions for explain, assert, capture, compare, ignore path and generate data. Implement direct transformations locally. Label sampled or truncated data. Avoid retaining full responses in chat.
-- [ ] **3.5 · Ship Explain Failure.** Assemble failed assertions, expected versus actual values, resolved variable provenance without values, previous steps, contract errors and baseline changes. Return observed facts, possible causes, missing evidence and the smallest suggested correction. Link each claim to available evidence.
+- [x] **3.5 · Ship Explain Failure.** Assemble failed assertions, expected versus actual values, resolved variable provenance without values, previous steps, contract errors and baseline changes. Return observed facts, possible causes, missing evidence and the smallest suggested correction. Link each claim to available evidence.
 - [x] **3.6 · Add reviewed retry.** Preview corrections in a temporary draft. Require separate approval for retries that can change server state. Never weaken checks, silently accept a changed baseline or auto-repeat a write. Compare original and retried runs side by side.
 - [x] **3.7 · Close the CI loop.** Save the approved suite, reopen it, run with the AI endpoint disabled, and compare desktop and CLI outcomes. Offer reviewed CI snippets using placeholder secret references. Keep prompts, model keys and raw response data out of exported files.
 - [ ] **3.8 · Pilot the first release.** Ask consenting developers to complete the same small task manually and with assistance. Record time to first useful test, accepted versus edited suggestions, misdiagnoses, provider latency, cost where known and reasons for rejection. Collect sanitized feedback without background telemetry.

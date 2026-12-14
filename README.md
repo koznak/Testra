@@ -86,6 +86,28 @@ can send a separate request. Duplicate cases send twice.
   and replays the prefix through the failed step with separate approvals. Earlier
   writes can repeat. Original results and assertions stay intact.
 
+### Diagnose a scenario regression
+
+After a successful run, **Baseline** lets you pin its summary on this device. Unpinned
+comparisons use the latest matching successful run from the current session. Matching
+requires the same workspace, environment ID and scenario definition. Comparison stops
+at a changed or unavailable destination origin. Edits to a scenario create a different
+comparison key. Changing an environment value in place keeps its environment ID.
+
+**Explain failure** identifies failed checks, earlier steps and variable sources. Look
+for a change in HTTP status, a previously passing check, a different variable source or
+a path present in only one JSON sample. Durations are individual measurements. A
+difference alone does not identify the cause. Review **Failure** and **Baseline**
+separately before sending either evidence excerpt to Copilot. Expected and actual
+assertion values stay in the local diagnosis.
+
+![Failure details showing a change from HTTP 201 to 422 and a reviewed retry](docs/images/scenario-diagnosis.png)
+
+Pins use Testra's local secret protection. They include timestamps, fingerprints,
+status, timing, check results, source labels and sampled paths and types. They omit
+bodies, variable values and resolved URLs. Up to 20 pins are supported per workspace.
+Use **Baseline → Remove pin** to delete a saved pin. Retries never replace it.
+
 Try the [offline exercise and evaluation worksheet](docs/test-studio-pilot.md).
 
 ## Build and debug HTTP requests

@@ -55,7 +55,8 @@ public sealed record RunSnapshot(Guid Workspace, Guid? Environment, string PlanK
             if (i != index && !change) continue;
             string Code(Checkpoint s) => s.TransportFailed ? "incomplete" : s.Status?.ToString() ?? "unknown";
             lines.Add($"Step {i + 1} · HTTP {Code(before)} → {Code(now)} · {before.DurationMs} → {now.DurationMs} ms");
-            if (!now.Passed) lines.Add($"Step {i + 1} · passed → failed");
+            if (!now.Passed && (now.TransportFailed || now.Checks.Length != before.Checks.Length))
+                lines.Add($"Step {i + 1} · passed → failed");
             foreach (var old in before.Sources.Except(now.Sources).Take(4)) lines.Add($"Earlier source: {old}");
             foreach (var added in now.Sources.Except(before.Sources).Take(4)) lines.Add($"Current source: {added}");
             if (now.TransportFailed) continue;
@@ -69,6 +70,7 @@ public sealed record RunSnapshot(Guid Workspace, Guid? Environment, string PlanK
                 foreach (var path in now.Shape.Except(before.Shape).Take(5)) lines.Add($"Only in current sample: {path}");
             }
         }
-        return string.Join("\n", lines);
+        var summary = string.Join("\n", lines);
+        return summary.Length > 8192 ? summary[..8160] + "\nFurther changes omitted." : summary;
     }
 }

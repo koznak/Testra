@@ -10,7 +10,7 @@ public static class FailureReview
         bool transportFailed = false)
     {
         var step = steps[index];
-        var lines = new List<string> { $"Step {index + 1} · {step.Method} · {status}" };
+        var lines = new List<string> { $"Step {index + 1} · {step.Method.ToString().ToUpperInvariant()} · {status}" };
         if (transportFailed)
             lines.Add("Request did not complete. Inspect the local error and destination approval before changing checks.");
         var failures = outcomes.Select((check, i) => (check, i)).Where(x => !x.check.Passed).ToArray();

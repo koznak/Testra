@@ -27,12 +27,29 @@ public partial class ScenarioWorkbench
         var history = scenario.LastRun is { } runInfo && runInfo.Workspace == workspace
             ? scenario.Baselines.Compare(runInfo, index)
             : "No completed run available for comparison.";
-        var facts = Describe(true) + "\n\nHistorical comparison\n" + history;
-        var dialog = new Window { Title = "Explain failure", Width = 660, Height = 540,
+        var dialog = new Window { Title = "Explain failure", Width = 680, Height = 570,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
-        var panel = new StackPanel { Spacing = 12, Margin = new Thickness(18) };
-        panel.Children.Add(new SelectableTextBlock { Text = facts, TextWrapping = TextWrapping.Wrap });
-        panel.Children.Add(new TextBlock { Text = $"Temporary body for step {index + 1}. Retry replays all {index + 1} requests, including earlier writes. Checks and the original draft remain unchanged.",
+        var panel = new StackPanel { Spacing = 10 };
+        void Section(string title, string facts)
+        {
+            panel.Children.Add(new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeight.SemiBold });
+            panel.Children.Add(new Border
+            {
+                Padding = new Thickness(12), CornerRadius = new CornerRadius(8),
+                Background = new SolidColorBrush(Color.Parse("#10808080")),
+                Child = new SelectableTextBlock { Text = facts, TextWrapping = TextWrapping.Wrap, LineHeight = 20 }
+            });
+        }
+        Section("Failed checks and inputs", Describe(true));
+        Section("Historical comparison", history);
+        bool sameEnvironment = scenario.LastRun is { } completed && completed.Workspace == workspace &&
+            completed.Environment == environment?.Id;
+        var retryNote = index == 0 ? "Retry sends one request." :
+            $"Retry sends all {index + 1} requests, including earlier writes.";
+        panel.Children.Add(new TextBlock { Text = $"Temporary body · step {index + 1}", FontSize = 15, FontWeight = FontWeight.SemiBold });
+        panel.Children.Add(new TextBlock { Text = sameEnvironment
+            ? $"{retryNote} Checks and the original draft stay unchanged."
+            : "Retry unavailable. Select the original environment and reopen the failure.",
             TextWrapping = TextWrapping.Wrap });
         var body = new TextBox { Text = result.Request.Body, AcceptsReturn = true, MinHeight = 110,
             MaxHeight = 220, TextWrapping = TextWrapping.Wrap };
@@ -41,12 +58,18 @@ public partial class ScenarioWorkbench
         foreach (var label in new[] { "Close", "Ask Copilot", "Review retry" })
         {
             if (label == "Ask Copilot" && !shell.HasAssistant) continue;
+            if (label == "Review retry" && !sameEnvironment) continue;
             var button = new Button { Content = label, Margin = new Thickness(0,0,8,4) };
+            button.Classes.Add(label == "Review retry" ? "primary" : "ghost");
             button.Click += (_, _) => dialog.Close(label);
             buttons.Children.Add(button);
         }
-        panel.Children.Add(buttons);
-        dialog.Content = new ScrollViewer { Content = panel };
+        var root = new DockPanel { Margin = new Thickness(20) };
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        buttons.Margin = new Thickness(0, 12, 0, 0);
+        root.Children.Add(buttons);
+        root.Children.Add(new ScrollViewer { Content = panel });
+        dialog.Content = root;
         var action = await dialog.ShowDialog<string?>(shell);
         bool Current() => workspace == vm.WorkspaceId && environment == vm.SelectedEnvironment &&
             scenario.Results.IndexOf(result) == index && !scenario.IsBusy;
