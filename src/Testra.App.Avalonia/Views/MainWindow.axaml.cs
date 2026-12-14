@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeShell();
         Closing += (_, _) => ViewModel?.SaveSession();
         Opened += async (_, _) =>
         {
@@ -49,6 +50,13 @@ public partial class MainWindow : Window
     protected override async void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (!e.Handled && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta && e.Key is Key.K or Key.N)
+        {
+            e.Handled = true;
+            if (e.Key == Key.K) Palette_Click(this, new RoutedEventArgs());
+            else Navigate("New request");
+            return;
+        }
         if (e.Key == Key.F && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta &&
             ViewModel is { IsRequestMode: true, SelectedTab.HasResponse: true })
         {

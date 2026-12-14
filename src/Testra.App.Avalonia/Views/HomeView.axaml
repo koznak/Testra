@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Testra.App.Avalonia.ViewModels"
+             xmlns:dto="using:Testra.Application.DTOs"
+             xmlns:ctl="using:Testra.App.Avalonia.Controls"
+             x:Class="Testra.App.Avalonia.Views.HomeView" x:DataType="vm:MainViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel MaxWidth="740" HorizontalAlignment="Stretch" Margin="28,36" Spacing="18" VerticalAlignment="Center">
+      <StackPanel Spacing="8">
+        <TextBlock Text="TESTRA  /  LOCAL WORKSPACE" Classes="section" Foreground="{DynamicResource TestraAccentBrush}" />
+        <TextBlock Text="What would you like to test?" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Classes="muted" Text="Describe a scenario or paste a cURL command to open an editable request." TextWrapping="Wrap" />
+      </StackPanel>
+      <Border Background="{DynamicResource TestraBgRailBrush}" BorderBrush="{DynamicResource TestraAccentDimBrush}"
+              BorderThickness="1" CornerRadius="14" Padding="14">
+        <StackPanel Spacing="10">
+          <TextBox x:Name="Goal" MinHeight="94" MaxHeight="180" TextWrapping="Wrap" AcceptsReturn="True"
+                   AutomationProperties.Name="Test goal or cURL" KeyDown="Goal_KeyDown"
+                   PlaceholderText="Get a post, capture the author ID, then verify the author’s profile…"
+                   BorderThickness="0" Background="Transparent" FontSize="15" />
+          <Grid ColumnDefinitions="*,Auto">
+            <Button Classes="ghost" Content="{Binding ModelLabel}" Tag="Settings" Click="Action_Click"
+                    ToolTip.Tip="Model settings" MaxWidth="200" />
+            <Button Grid.Column="1" Classes="primary" Click="Continue_Click" Content="Continue  →" />
+          </Grid>
+        </StackPanel>
+      </Border>
+      <WrapPanel>
+        <Button Classes="ghost" Margin="0,0,8,6" Tag="New request" Click="Action_Click" Content="+  New request" />
+        <Button Classes="ghost" Margin="0,0,8,6" Tag="Import Postman" Click="Action_Click" Content="Import Postman" />
+        <Button Classes="ghost" Margin="0,0,8,6" Tag="Import OpenAPI" Click="Action_Click" Content="Import OpenAPI" />
+        <Button Classes="ghost" Margin="0,0,8,6" Tag="Scenarios" Click="Action_Click" Content="Open scenarios" />
+      </WrapPanel>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="section" Text="RECENT REQUESTS" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="ghost" Tag="History" Content="All history" Click="Action_Click" />
+      </Grid>
+      <TextBlock x:Name="Empty" Text="Requests you send will appear here." Classes="muted" />
+      <ItemsControl x:Name="Recents">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="dto:HistoryItemDto">
+            <Button Classes="ghost" Height="45" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                    Tag="{Binding}" Click="Recent_Click" Margin="0,0,0,5">
+              <Grid ColumnDefinitions="72,*,Auto" ColumnSpacing="10">
+                <TextBlock Text="{Binding Method}" FontWeight="Bold" Foreground="{DynamicResource TestraAccentBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding RequestName}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding StatusCode}" Classes="caption" />
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

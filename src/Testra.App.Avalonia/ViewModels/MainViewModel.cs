@@ -83,6 +83,11 @@ public partial class MainViewModel : ObservableObject
 
     public bool HasHistory => HistoryItems.Count > 0;
 
+    private bool _resume;
+    public bool IsHome => WorkbenchMode == WorkbenchMode.Home;
+    [ObservableProperty] private bool _modelReady;
+    [ObservableProperty] private string _modelLabel = "Configure model";
+
     public bool IsScenarioMode => WorkbenchMode == WorkbenchMode.Scenario;
 
     public string ScenarioEnvironmentLabel => $"Environment: {SelectedEnvironment?.Name ?? "None"}";
@@ -113,7 +118,13 @@ public partial class MainViewModel : ObservableObject
             WorkspaceId = workspace.Value;
             var settings = await _mediator.SendAsync(new GetSettingsQuery());
             SetModelDraftDisclosure(settings.Value);
-            WorkbenchMode = settings.Value?.StartupView == "Request" ? WorkbenchMode.Request : WorkbenchMode.Scenario;
+            _resume = settings.Value?.StartupView == "Resume";
+            WorkbenchMode = settings.Value?.StartupView switch
+            {
+                "Request" => WorkbenchMode.Request,
+                "Scenario" => WorkbenchMode.Scenario,
+                _ => WorkbenchMode.Home
+            };
             StartupTrace.Mark("workspace-settings-ready");
             await RefreshCollectionsAsync();
             StartupTrace.Mark("collections-ready");
@@ -158,7 +169,7 @@ public partial class MainViewModel : ObservableObject
             Scenario.Description,
             Scenario.Steps.Select(step => new ScenarioSessionStep(
                 step.Name, step.Method, step.Url, step.QueryText, step.HeaderText, step.Body,
-                step.AssertionText, step.CaptureText, step.IsExpanded, step.OauthProfile, step.ResponseContracts, step.RequiresApproval)).ToArray()));
+                step.AssertionText, step.CaptureText, step.IsExpanded, step.OauthProfile, step.ResponseContracts, step.RequiresApproval)).ToArray(), WorkbenchMode.ToString()));
     }
 
     private async Task RestoreSessionAsync()
@@ -167,6 +178,9 @@ public partial class MainViewModel : ObservableObject
         {
             return;
         }
+
+        if (_resume && Enum.TryParse<WorkbenchMode>(session.LastView, out var last) && Enum.IsDefined(last))
+            WorkbenchMode = last;
 
         for (var index = 0; index < session.Tabs.Count; index++)
         {
@@ -225,10 +239,14 @@ public partial class MainViewModel : ObservableObject
             Uri.TryCreate(settings.LlmBaseUrl, UriKind.Absolute, out var endpoint))
         {
             var destination = endpoint.IsDefaultPort ? endpoint.IdnHost : $"{endpoint.IdnHost}:{endpoint.Port}";
+            ModelReady = true;
+            ModelLabel = settings.LlmModel;
             ModelDraftDisclosure = $"Review the prompt before sharing with {destination}.";
             return;
         }
 
+        ModelReady = false;
+        ModelLabel = "Configure model";
         ModelDraftDisclosure = "Configure an AI model in Settings to draft a scenario.";
     }
 
@@ -553,6 +571,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenRequestAsync(Guid requestId)
     {
+        ShowRequest();
         var existing = OpenTabs.FirstOrDefault(t => t.RequestId == requestId);
         if (existing is not null)
         {
@@ -633,6 +652,7 @@ public partial class MainViewModel : ObservableObject
         // One tab per history entry. Re-clicking the same row repeatedly used to stack identical
         // tabs; bringing the existing one forward is what a history list should do. The drawer
         // stays open so the list remains browsable after each pick.
+        ShowRequest();
         var existing = OpenTabs.FirstOrDefault(t => t.HistoryId == item.Id);
         if (existing is not null)
         {
@@ -795,6 +815,7 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnWorkbenchModeChanged(WorkbenchMode value)
     {
+        OnPropertyChanged(nameof(IsHome));
         OnPropertyChanged(nameof(IsScenarioMode));
         OnPropertyChanged(nameof(IsRequestMode));
         if (IsRequestMode && !IsBusy && SelectedTab is { } selected)
@@ -1096,6 +1117,7 @@ public partial class MainViewModel : ObservableObject
 
 public enum WorkbenchMode
 {
+    Home,
     Scenario,
     Request
 }

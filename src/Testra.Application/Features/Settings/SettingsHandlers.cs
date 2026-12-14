@@ -99,7 +99,7 @@ public sealed class SaveSettingsHandler(IWorkspaceRepository workspaces, ISecret
 
         var settings = await workspaces.GetSettingsAsync(cancellationToken);
         settings.Theme = string.IsNullOrWhiteSpace(request.Theme) ? "Dark" : request.Theme;
-        settings.StartupView = request.StartupView == "Request" ? "Request" : "Scenario";
+        settings.StartupView = request.StartupView is "Request" or "Home" or "Resume" ? request.StartupView : "Scenario";
         settings.RequestTimeoutSeconds = request.RequestTimeoutSeconds;
         settings.ValidateSsl = request.ValidateSsl;
         settings.MaxResponseBodyBytes = request.MaxResponseBodyBytes;

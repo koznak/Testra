@@ -94,6 +94,16 @@ internal static class Program
                 await Task.Delay(50, timeout.Token);
             var window = desktop.MainWindow!;
             var vm = (MainViewModel)window.DataContext!;
+            vm.WorkbenchMode = WorkbenchMode.Home;
+            await Frame(window, timeout.Token);
+            SavePreview(window, "home");
+            var goal = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "Goal");
+            goal.Text = "curl -X POST http://127.0.0.1/fixture -H 'X-Test: yes' -d data";
+            window.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == "Continue  →")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (vm.SelectedTab?.MethodDisplay != "POST" || vm.SelectedTab.BodyContent != "data" ||
+                vm.SelectedTab.LatestResponse != null) throw new InvalidOperationException("cURL import failed.");
+            vm.OpenScratchTabCommand.Execute(null);
             vm.WorkbenchMode = WorkbenchMode.Request;
             var blank = vm.SelectedTab!;
             vm.OpenScratchTabCommand.Execute(null);
@@ -242,6 +252,17 @@ internal static class Program
         if (vm.Scenario.Steps.Single() != prior) throw new InvalidOperationException("Stale stream replaced plan.");
         Console.WriteLine("Streaming cancellation on tab change passed.");
         Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
+    }
+
+    private static void SavePreview(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("TESTRA_PROBE_IMAGES") is not { } folder) return;
+        Directory.CreateDirectory(folder);
+        var size = window.Bounds.Size;
+        using var bitmap = new global::Avalonia.Media.Imaging.RenderTargetBitmap(
+            new PixelSize((int)(size.Width), (int)(size.Height)), new Vector(96, 96));
+        bitmap.Render(window);
+        bitmap.Save(Path.Combine(folder, name + ".png"), new global::Avalonia.Media.Imaging.PngBitmapEncoderOptions());
     }
 
     // Wait through one render opportunity. This measures UI latency, not physical display time.

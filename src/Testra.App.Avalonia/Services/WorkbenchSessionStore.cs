@@ -68,7 +68,7 @@ internal sealed record WorkbenchSession(
     int SelectedTab,
     IReadOnlyList<RequestSessionTab> Tabs,
     string ScenarioDescription,
-    IReadOnlyList<ScenarioSessionStep> ScenarioSteps);
+    IReadOnlyList<ScenarioSessionStep> ScenarioSteps, string? LastView = null);
 
 internal sealed record RequestSessionTab(
     Guid? RequestId, RequestDetailDto? Draft, bool IsDirty, int EditorTab);

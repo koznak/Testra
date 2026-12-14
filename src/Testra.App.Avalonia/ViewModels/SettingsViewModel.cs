@@ -99,7 +99,7 @@ public partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<string> AvailableThemes => ThemeService.AvailableThemes;
 
-    public IReadOnlyList<string> StartupViews { get; } = ["Scenario", "Request"];
+    public IReadOnlyList<string> StartupViews { get; } = ["Home", "Resume", "Scenario", "Request"];
 
     [ObservableProperty] private string _startupView = "Scenario";
     [ObservableProperty] private string _theme = "Dark";

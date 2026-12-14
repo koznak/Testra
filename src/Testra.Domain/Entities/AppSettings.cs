@@ -6,7 +6,7 @@ public sealed class AppSettings : Entity
 {
     public string Theme { get; set; } = "Dark";
 
-    public string StartupView { get; set; } = "Scenario";
+    public string StartupView { get; set; } = "Home";
 
     public int RequestTimeoutSeconds { get; set; } = 30;
 
