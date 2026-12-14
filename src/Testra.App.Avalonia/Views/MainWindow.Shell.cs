@@ -116,10 +116,18 @@ public partial class MainWindow
         _returnFocus = null;
     }
 
-    internal async Task ShowSourceAsync(EvidenceRef source)
+    internal async Task ShowSourceAsync(EvidenceRef source, RequestTabViewModel? target, bool current)
     {
+        if (source.Source == "Last answer" || (source.Source == "Last run" ? !current :
+            target == null || ViewModel?.OpenTabs.Contains(target) != true))
+        {
+            await ReviewAsync($"Archived source {source.Id} · {source.Source}", source.Text, "Done");
+            return;
+        }
         if (!await ReviewAsync($"Source {source.Id} · {source.Source}", source.Text, "Go to source")) return;
         if (Bounds.Width < 1160) CloseCopilot();
+        if (source.Source != "Last run" && target != null && ViewModel?.OpenTabs.Contains(target) == true)
+            ViewModel.SelectedTab = target;
         if (source.Source == "Last run") Navigate("Scenarios");
         else if (source.Source == "Collection")
         {

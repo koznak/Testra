@@ -11,16 +11,28 @@ public sealed partial class ContextChip(EvidenceRef evidence) : ObservableObject
 {
     public EvidenceRef Evidence { get; } = evidence;
     public string Label => Evidence.Source;
+    public string[] Paths { get; } = evidence.Source == "Response"
+        ? evidence.Text.Split('\n').Skip(1).Where(s => s.StartsWith('$')).ToArray() : [];
+    public bool HasPaths => Paths.Length != 0;
+    public string[]? SelectedPaths { get; set; }
+    public EvidenceRef SelectedEvidence => SelectedPaths is null ? Evidence :
+        Evidence with { Text = Evidence.Text.Split('\n')[0] + "\n" + string.Join("\n", SelectedPaths) };
     [ObservableProperty] private bool _included;
 }
 
-public sealed record ChatTurn(string Question, string Answer, EvidenceRef[] Sources, Guid Snapshot);
+public sealed record ChatTurn(string Question, string Answer, EvidenceRef[] Sources, Guid Snapshot)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public WeakReference<RequestTabViewModel>? Target { get; init; }
+}
 
 public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator mediator, WorkspaceAiPolicy policy, ConversationStore store)
     : ObservableObject
 {
     private CancellationTokenSource? _pending;
     private Guid _snapshot;
+    private WeakReference<RequestTabViewModel>? _target;
+    private long? _revision;
     private Guid _workspace;
     public ObservableCollection<ChatTurn> Turns { get; } = [];
     public ObservableCollection<ContextChip> Sources { get; } = [];
@@ -109,6 +121,8 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
         Status = historyError ? "Cannot read local history. Disable history to delete it." : "";
         CanRetry = false;
         var tab = workspace.SelectedTab;
+        _target = tab == null ? null : new(tab);
+        _revision = tab?.Revision;
         ContextTitle = tab is { IsDeferred: false } ? tab.Name : "No active request";
         void Add(string name, string? text)
         {
@@ -152,8 +166,14 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
         if (Busy || Question.Trim().Length == 0) return null;
         var snapshot = _snapshot;
         var question = Question.Trim();
-        var evidence = Sources.Where(c => c.Included).Select(c => c.Evidence).ToArray();
+        var evidence = Sources.Where(c => c.Included).Select(c => c.SelectedEvidence).ToArray();
         var intent = Intent;
+        if (intent == AssistantIntent.Edit && workspace.SelectedTab?.Revision != _revision)
+        {
+            Refresh(true);
+            Status = "Request changed. Review and select the refreshed context.";
+            return null;
+        }
         if (intent == AssistantIntent.Edit && (Pinned || !evidence.Any(e => e.Source == "Request")))
         {
             Status = "Unpin and select Request to propose edits to the active tab.";
@@ -182,7 +202,7 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
             }
             Turns.Add(new(AiPrivacy.Mask(question), AiPrivacy.Mask(proposal.Answer),
                 proposal.Evidence.Distinct().Select(id => evidence.Single(e => e.Id == id))
-                    .Select(e => e with { Text = AiPrivacy.Mask(e.Text) }).ToArray(), snapshot));
+                    .Select(e => e with { Text = AiPrivacy.Mask(e.Text) }).ToArray(), snapshot) { Target = _target });
             while (Turns.Count > 30) Turns.RemoveAt(0);
             Question = "";
             Status = proposal.Warning ?? (evidence.Length == 0 ? "No workspace context shared." : "");

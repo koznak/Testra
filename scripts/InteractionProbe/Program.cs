@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -250,7 +251,13 @@ internal static class Program
         var copilot = (CopilotViewModel)panel.DataContext!;
         Click(main, "Explain this request");
         if (!copilot.Sources.Any(s => s.Included)) throw new InvalidOperationException("Context selection failed");
-        Click(main, "Review  →");
+        var fields = new ContextChip(new EvidenceRef(3, "Response", "Status 200\n$.id (Number)\n$.name (String)"));
+        fields.SelectedPaths = [fields.Paths[0]];
+        if (fields.SelectedEvidence.Text != "Status 200\n$.id (Number)") throw new InvalidOperationException("Path selection leaked fields");
+        var questionBox = panel.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "QuestionBox");
+        questionBox.Focus();
+        questionBox.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent,
+            Key = Key.Enter, KeyModifiers = KeyModifiers.Control });
         Window? review;
         while ((review = desktop.Windows.FirstOrDefault(w => w.Title == "Review Copilot prompt")) == null)
         {
@@ -265,6 +272,9 @@ internal static class Program
         await Frame(main, token);
         SavePreview(main, "copilot");
         var editTarget = vm.SelectedTab!;
+        var cited = copilot.Turns.Single();
+        if (cited.Target == null || !cited.Target.TryGetTarget(out var sourceTab) || sourceTab != editTarget)
+            throw new InvalidOperationException("Wrong source tab");
         var oldName = editTarget.Name;
         var oldMethod = editTarget.Method;
         async Task Edit(string action, bool stale = false)
@@ -297,6 +307,7 @@ internal static class Program
         if (editTarget.Name != oldName) throw new InvalidOperationException("Undo failed");
         await Edit("Apply selected", true);
         if (editTarget.Name != "User edit") throw new InvalidOperationException("Lost concurrent edit");
+        copilot.Refresh(true);
         await Edit("Open copy");
         if (editTarget == vm.SelectedTab || vm.SelectedTab!.RequestId != null || editTarget.Name != "User edit" || _approvedCalls != 1)
             throw new InvalidOperationException("Copy or execution isolation failed");

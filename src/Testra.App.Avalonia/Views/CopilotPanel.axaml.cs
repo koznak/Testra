@@ -20,8 +20,14 @@ public partial class CopilotPanel : UserControl
 
     public void FocusQuestion() => QuestionBox.Focus();
 
-    private void OnPanelKey(object? sender, KeyEventArgs e)
+    private async void OnPanelKey(object? sender, KeyEventArgs e)
     {
+        if (e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta && e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            await AskAsync();
+            return;
+        }
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
@@ -78,10 +84,35 @@ public partial class CopilotPanel : UserControl
         vm.StatusMessage = "Review your goal and use Draft to build the plan.";
     }
 
+    private async void Fields_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ContextChip chip }) return;
+        var window = new Window { Title = "Choose response paths and types", Width = 440, Height = 400,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var choices = chip.Paths.Select(path => new CheckBox { Content = path,
+            IsChecked = chip.SelectedPaths?.Contains(path) ?? chip.Included }).ToArray();
+        var list = new StackPanel();
+        foreach (var choice in choices) list.Children.Add(choice);
+        var apply = new Button { Content = "Use selected fields" };
+        apply.Click += (_, _) => window.Close(true);
+        DockPanel.SetDock(apply, Dock.Bottom);
+        window.Content = new DockPanel { Margin = new global::Avalonia.Thickness(14),
+            Children = { apply, new ScrollViewer { Content = list } } };
+        if (!await window.ShowDialog<bool>(Shell)) return;
+        chip.SelectedPaths = choices.Where(c => c.IsChecked == true).Select(c => (string)c.Content!).ToArray();
+        chip.Included = chip.SelectedPaths.Length > 0;
+        Model.Status = $"Selected {chip.SelectedPaths.Length} response paths. Values excluded.";
+    }
+
     private async void Source_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: EvidenceRef source })
-            await Shell.ShowSourceAsync(source);
+        {
+            var turn = Model.Turns.FirstOrDefault(t => t.Sources.Any(s => ReferenceEquals(s, source)));
+            RequestTabViewModel? target = null;
+            turn?.Target?.TryGetTarget(out target);
+            await Shell.ShowSourceAsync(source, target, turn != null && Model.Current(turn.Snapshot));
+        }
     }
 
     private async void Ask_Click(object? sender, RoutedEventArgs e) => await AskAsync();
