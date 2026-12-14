@@ -1,0 +1,41 @@
+using Testra.Application.Features.Scenarios;
+using Testra.Application.Features.Responses;
+using Testra.Domain.Enums;
+
+namespace Testra.Application.Tests;
+
+public class TestDesignerTests
+{
+    private static readonly ScenarioStep Post = new("Create", HttpMethodType.Post, "https://example.test/items",
+        [], [], """{"name":"Sample","size":5}""", [], []);
+
+    [Fact]
+    public void Documents_take_precedence_and_samples_are_optional()
+    {
+        var request = Post with { ResponseContracts = [new("201", "application/json", "{}")] };
+        var cases = TestDesigner.Generate(request, new(201, """{"id":4,"token":"private"}""", false, []));
+        Assert.Equal(EvidenceKind.Documented, Assert.Single(cases, c => c.Plan.Steps[0].Assertions.Any(a => a.Kind == "status")).Evidence.Kind);
+        Assert.Contains(cases, c => c.Evidence.Location == "$.id" && c.Evidence.Kind == EvidenceKind.Observed);
+        Assert.DoesNotContain(cases, c => c.Evidence.Location.Contains("token"));
+        Assert.All(cases, c => Assert.True(ScenarioFile.Read(ScenarioFile.Write(c.Plan)).Succeeded));
+    }
+
+    [Fact]
+    public void Negative_cases_are_inferred_and_writes_require_review()
+    {
+        var cases = TestDesigner.Generate(Post, null);
+        Assert.All(cases, c => Assert.Equal(EvidenceKind.Inferred, c.Evidence.Kind));
+        Assert.Equal(2, cases.Single(c => c.Group == "Duplicates").Plan.Steps.Count);
+        Assert.Contains(cases, c => c.Group == "Missing fields" && !c.Plan.Steps[0].Body.Contains("name"));
+        Assert.All(cases.SelectMany(c => c.Plan.Steps), s => Assert.True(s.RequiresApproval));
+    }
+
+    [Fact]
+    public void Sampling_is_bounded()
+    {
+        var response = new ResponseSnapshot(200, """{"items":[{"id":1},{"id":2}]}""", false, []);
+        Assert.Equal("$.items[0].id", Assert.Single(TestDesigner.Fields(response)).Path);
+        Assert.Empty(TestDesigner.Fields(response with { Truncated = true }));
+        Assert.Empty(TestDesigner.Fields(response with { Body = new string('a', 300000) }));
+    }
+}

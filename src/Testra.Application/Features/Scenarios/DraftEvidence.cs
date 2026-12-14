@@ -64,7 +64,7 @@ public sealed class DraftEvidence
     private static readonly string[] SensitiveNames =
         ["password", "authorization", "cookie", "secret", "token", "apikey", "api_key"];
 
-    private static bool SafeName(string key) => key.Length is > 0 and <= 40 && char.IsAsciiLetter(key[0])
+    internal static bool SafeName(string key) => key.Length is > 0 and <= 40 && char.IsAsciiLetter(key[0])
         && key.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
         && !SensitiveNames
             .Any(term => key.Contains(term, StringComparison.OrdinalIgnoreCase));
