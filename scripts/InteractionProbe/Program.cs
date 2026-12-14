@@ -206,6 +206,28 @@ internal static class Program
             true, origin + "/v1", "fixture", ""), token);
         if (!settings.Succeeded) throw new InvalidOperationException(settings.Error);
         await vm.RefreshModelDraftDisclosureAsync();
+        var shell = desktop.MainWindow!;
+        vm.SelectedTab!.Url = origin + "/small";
+        shell.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "StudioButton")
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Window? studio;
+        while ((studio = desktop.Windows.FirstOrDefault(w => w.Title == "Test Studio")) == null)
+            await Task.Delay(25, token);
+        await Frame(studio, token);
+        var timing = studio.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Content?.ToString()?.Contains("under 1 second") == true);
+        timing.IsChecked = true;
+        SavePreview(studio, "studio");
+        Click(studio, "Open in Scenarios");
+        Window? preview;
+        while ((preview = desktop.Windows.FirstOrDefault(w => w.Title == "Review generated scenario")) == null)
+            await Task.Delay(25, token);
+        await Frame(preview, token);
+        Click(preview, "Open draft");
+        await Frame(shell, token);
+        if (vm.Scenario.BuildPlan().Value?.Steps.Single().Assertions.Single().Kind != "durationUnder" || _approvedCalls != 0)
+            throw new InvalidOperationException("Studio review failed");
+        vm.Scenario.ClearCommand.Execute(null);
+        Console.WriteLine("Studio selection and draft review passed.");
         vm.WorkbenchMode = WorkbenchMode.Scenario;
         vm.Scenario.Description = "GET {{baseUrl}}/small?key=SYNTHETIC_SECRET_ONLY";
         await Frame(desktop.MainWindow!, token);

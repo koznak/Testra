@@ -848,6 +848,12 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        var step = CreateScenarioRequest(tab, additionalAssertion);
+        AppendScenarioStep(step);
+    }
+
+    internal static ScenarioStep CreateScenarioRequest(RequestTabViewModel tab, ScenarioAssertion? additionalAssertion = null)
+    {
         var headers = ToScenarioPairs(tab.Headers);
         if (tab.BodyMode is BodyMode.Json or BodyMode.Xml &&
             !headers.Any(header => header.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)))
@@ -863,9 +869,13 @@ public partial class MainViewModel : ObservableObject
             ? [new(ScenarioAssertionKind.Status, expected, null, null)] : [];
         if (additionalAssertion is not null)
             assertions = [..assertions, additionalAssertion];
-        var step = new ScenarioStep(
+        return new ScenarioStep(
             tab.Name, tab.Method, tab.Url, ToScenarioPairs(tab.QueryParams), headers,
             tab.BodyMode == BodyMode.None ? string.Empty : tab.BodyContent, assertions, [], tab.OauthProfile, tab.ResponseContracts);
+    }
+
+    private void AppendScenarioStep(ScenarioStep step)
+    {
         var editor = ScenarioStepViewModel.From(step);
         var validated = editor.Build();
         if (!validated.Succeeded)

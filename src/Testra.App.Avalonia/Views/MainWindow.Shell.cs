@@ -189,6 +189,7 @@ public partial class MainWindow
                 vm.OpenScratchTabCommand.Execute(null);
                 vm.ShowRequestCommand.Execute(null);
                 break;
+            case "Test Studio": Studio_Click(this, args); break;
             case "API client": vm.ShowRequestCommand.Execute(null); break;
             case "Scenarios": vm.ShowScenarioCommand.Execute(null); break;
             case "Collections":
@@ -210,7 +211,7 @@ public partial class MainWindow
 
     private async void Palette_Click(object? sender, RoutedEventArgs e)
     {
-        string[] commands = [.. (AssistantToggle.IsVisible ? new[] { "Copilot" } : Array.Empty<string>()), "Home", "New request", "Find request", "API client", "Scenarios",
+        string[] commands = [.. (AssistantToggle.IsVisible ? new[] { "Copilot" } : Array.Empty<string>()), "Home", "New request", "Find request", "API client", "Scenarios", "Test Studio",
             "Collections", "History", "Import Postman", "Import OpenAPI", "Environments", "Settings" ];
         var search = new TextBox { PlaceholderText = "Search commands…" };
         var list = new ListBox { ItemsSource = commands, SelectedIndex = 0 };

@@ -31,6 +31,18 @@ public class TestDesignerTests
     }
 
     [Fact]
+    public void Suite_round_trip_keeps_dependencies_and_omits_evidence()
+    {
+        var item = TestDesigner.Generate(Post, null).Single(c => c.Group == "Duplicates");
+        var files = StudioSuite.Build([item, item]);
+        var entry = Assert.Single(SuiteFile.Read(files["suite.json"]).Value!);
+        var steps = ScenarioFile.Read(files[entry.Path]).Value!.Steps;
+        Assert.Equal(2, steps.Count);
+        Assert.All(steps, s => Assert.True(s.RequiresApproval));
+        Assert.DoesNotContain(item.Evidence.Reason, files[entry.Path]);
+    }
+
+    [Fact]
     public void Sampling_is_bounded()
     {
         var response = new ResponseSnapshot(200, """{"items":[{"id":1},{"id":2}]}""", false, []);

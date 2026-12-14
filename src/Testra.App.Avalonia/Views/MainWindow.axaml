@@ -142,6 +142,13 @@
               <TextBlock Text="Scenarios" FontSize="10" HorizontalAlignment="Center" />
             </StackPanel>
           </Button>
+          <Button x:Name="StudioButton" Classes="mode" Click="Studio_Click" AutomationProperties.Name="Test Studio"
+                  Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
+            <StackPanel Spacing="5" HorizontalAlignment="Center">
+              <TextBlock Text="✓" FontSize="15" HorizontalAlignment="Center" />
+              <TextBlock Text="Test Studio" FontSize="10" />
+            </StackPanel>
+          </Button>
           <Button Classes="mode" Click="Collections_Click" AutomationProperties.Name="Collections"
                   MinWidth="0" Width="68" Height="56" Padding="0" CornerRadius="10" HorizontalContentAlignment="Center">
             <StackPanel Spacing="5" HorizontalAlignment="Center">
