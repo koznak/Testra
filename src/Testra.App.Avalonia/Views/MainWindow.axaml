@@ -757,7 +757,8 @@
           </Grid>
           </Grid>
 
-          <views:ScenarioWorkbench IsVisible="{Binding IsScenarioMode}" />
+          <ContentControl x:Name="ScenarioHost" IsVisible="{Binding IsScenarioMode}"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
           <ContentControl x:Name="HomeHost" IsVisible="{Binding IsHome}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
           </Panel>
         </Grid>

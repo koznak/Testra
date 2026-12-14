@@ -56,7 +56,12 @@ public partial class MainWindow
     private void LayoutShell()
     {
         if (ViewModel is not { } vm || Bounds.Width < 1) return;
-        if (vm.IsHome && HomeHost.Content == null) HomeHost.Content = new HomeView();
+        // Wait for the startup preference and restored session before constructing either surface.
+        if (vm.WorkspaceId != Guid.Empty && !vm.IsBusy)
+        {
+            if (vm.IsHome) HomeHost.Content ??= new HomeView();
+            if (vm.IsScenarioMode) ScenarioHost.Content ??= new ScenarioWorkbench();
+        }
         var rail = WorkspaceGrid.ColumnDefinitions[0];
         if (CollectionPane.IsVisible && rail.ActualWidth >= 225) _railWidth = rail.ActualWidth;
         var available = Bounds.Width - 100 - (vm.IsHistoryOpen ? 322 : 0);
