@@ -18,6 +18,11 @@ public partial class RequestTabViewModel : ObservableObject
     private readonly IMediator _mediator;
     private readonly Func<Guid?> _getActiveEnvironmentId;
     private readonly Func<Guid> _getWorkspaceId;
+    private long _responseRevision = -1;
+    private Guid? _responseEnvironment;
+    internal bool ResponseIsCurrent => LatestResponse != null && Revision == _responseRevision &&
+        _getActiveEnvironmentId() == _responseEnvironment;
+
     public Testra.Application.Features.Responses.ResponseSnapshot? LatestResponse { get; private set; }
 
     private string? _protectedPostmanTests;
@@ -339,6 +344,8 @@ public partial class RequestTabViewModel : ObservableObject
 
         try
         {
+            var sentRevision = Revision;
+            var sentEnvironment = _getActiveEnvironmentId();
             var result = await _mediator.SendAsync(new SendRequestCommand(
                 _getWorkspaceId(),
                 RequestId,
@@ -361,6 +368,8 @@ public partial class RequestTabViewModel : ObservableObject
 
             var response = result.Value;
 
+            _responseRevision = sentRevision;
+            _responseEnvironment = sentEnvironment;
             LatestResponse = response.StatusCode is int status
                 ? new(status, response.Body, response.BodyTruncated, response.Headers
                     .Select(h => new Testra.Application.Features.Responses.ResponseHeader(h.Key, h.Value)).ToArray())

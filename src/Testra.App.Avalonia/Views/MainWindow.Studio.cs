@@ -23,7 +23,7 @@ public partial class MainWindow
             return;
         }
         var request = MainViewModel.CreateScenarioRequest(tab) with { Assertions = [] };
-        var response = tab.LatestResponse;
+        var response = tab.ResponseIsCurrent ? tab.LatestResponse : null;
         var baseline = _comparisonBaseline;
         var revision = tab.Revision;
         var workspace = vm.WorkspaceId;
@@ -48,6 +48,8 @@ public partial class MainWindow
         top.Children.Add(new TextBlock { Text = $"{vm.ScenarioEnvironmentLabel}   ·   {request.Method} {request.Url}",
             TextTrimming = TextTrimming.CharacterEllipsis });
         top.Children.Add(summary);
+        if (response == null && tab.LatestResponse != null) top.Children.Add(new TextBlock
+            { Text = "Request or environment changed. Send again to include the latest response." });
         if (response is not null) top.Children.Add(new TextBlock { Text = response.Truncated || response.Body.Length > 262144
             ? "Large or truncated response. JSON fields omitted." : "JSON samples use bounded paths and the first array item." });
         DockPanel.SetDock(top, Dock.Top);
@@ -60,7 +62,7 @@ public partial class MainWindow
         {
             var count = selected.Where(x => x.Box.IsChecked == true).Sum(x => x.Item.Plan.Steps.Count);
             var effects = request.Method is HttpMethodType.Get or HttpMethodType.Head ? "Read requests" : "May change server data";
-            summary.Text = $"{count} requests selected   ·   {effects}   ·   Review assumptions before running";
+            summary.Text = $"{count} {(count == 1 ? "request" : "requests")} selected   ·   {effects}   ·   Review assumptions before running";
         }
         foreach (var group in cases.GroupBy(c => c.Group))
         {

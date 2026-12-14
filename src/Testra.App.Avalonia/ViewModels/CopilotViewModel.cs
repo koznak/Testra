@@ -139,7 +139,7 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
         }
         if (tab is { IsDeferred: false } && !string.IsNullOrWhiteSpace(tab.Url))
         {
-            var snapshot = DraftEvidence.Capture(tab.RequestId, tab.Method, tab.Url, tab.ResponseContracts, tab.LatestResponse);
+            var snapshot = DraftEvidence.Capture(tab.RequestId, tab.Method, tab.Url, tab.ResponseContracts, tab.ResponseIsCurrent ? tab.LatestResponse : null);
             Add("Request", snapshot.Request);
             Add("Response", snapshot.Response);
             Add("Schema", snapshot.Schema);

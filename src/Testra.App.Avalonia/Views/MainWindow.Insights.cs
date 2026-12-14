@@ -12,6 +12,11 @@ public partial class MainWindow
     private async void Insights_Click(object? sender, RoutedEventArgs e)
     {
         if (ViewModel is not { SelectedTab: { LatestResponse: { } response } tab } vm) return;
+        if (!tab.ResponseIsCurrent)
+        {
+            vm.StatusMessage = "Send the current request before using response insights.";
+            return;
+        }
         var fields = TestDesigner.Fields(response);
         var dialog = new Window { Title = "Response insights", Width = 600, Height = 470,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };

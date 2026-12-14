@@ -37,6 +37,12 @@ internal static class Program
         var server = builder.Build();
         server.Urls.Add("http://127.0.0.1:0");
         var large = new { text = new string('x', 512 * 1024) };
+        server.MapPost("/correct", async (HttpContext context) =>
+        {
+            Interlocked.Increment(ref _approvedCalls);
+            using var reader = new StreamReader(context.Request.Body);
+            return Results.StatusCode(await reader.ReadToEndAsync() == "valid" ? 201 : 422);
+        });
         server.MapGet("/approved", () => new { count = Interlocked.Increment(ref _approvedCalls) });
         server.MapGet("/small", () => new { id = 7 });
         server.MapGet("/large", () => large);
@@ -216,6 +222,8 @@ internal static class Program
         await vm.RefreshModelDraftDisclosureAsync();
         var shell = desktop.MainWindow!;
         vm.SelectedTab!.Url = origin + "/small";
+        await vm.SelectedTab.SendCommand.ExecuteAsync(null);
+        await Frame(shell, token);
         shell.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "StudioButton")
             .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Window? studio;
@@ -407,8 +415,8 @@ internal static class Program
         vm.WorkbenchMode = WorkbenchMode.Scenario;
         var failedStep = vm.Scenario.BuildPlan().Value!.Steps.Single() with
         {
-            Url = origin + "/approved",
-            Assertions = [new("status", "418", null, null)]
+            Url = origin + "/correct", Method = Testra.Domain.Enums.HttpMethodType.Post,
+            Body = "invalid", Assertions = [new("status", "201", null, null)]
         };
         vm.Scenario.LoadPlan(new([failedStep]));
         await vm.Scenario.RunAsync(vm.WorkspaceId, null, (_, _) => Task.FromResult(true));
@@ -424,20 +432,25 @@ internal static class Program
             await Frame(target, token);
             return target;
         }
-        Click(await Dialog("Explain failure"), "Review retry");
+        var diagnosis = await Dialog("Explain failure");
+        diagnosis.GetVisualDescendants().OfType<TextBox>().Single().Text = "valid";
+        Click(diagnosis, "Review retry");
         Click(await Dialog("Review retry"), "Continue to approvals");
         var retryApproval = await Dialog("Confirm scenario destination");
         if (_approvedCalls != 2) throw new InvalidOperationException("Retry skipped approval");
         Click(retryApproval, "Send request");
-        (await Dialog("Compare retry")).Close();
+        var compared = await Dialog("Compare retry");
+        if (!compared.GetVisualDescendants().OfType<SelectableTextBlock>().Any(b => b.Text?.Contains("201") == true && b.Text.Contains("Pass")))
+            throw new InvalidOperationException("Correction did not pass");
+        compared.Close();
         if (_approvedCalls != 3 || vm.Scenario.Results.Single() != failed)
             throw new InvalidOperationException("Retry replaced original evidence");
         Console.WriteLine("Failure review and approved isolated retry passed.");
         if (Environment.GetEnvironmentVariable("TESTRA_PROBE_CLI") is { } executable)
         {
             var cliHome = Directory.CreateTempSubdirectory("testra-offline-").FullName;
-            var request = failedStep with { Url = origin + "/small", Assertions = [], ResponseContracts = null };
-            var candidate = TestDesigner.Generate(request, new ResponseSnapshot(200, "{}", false, []))
+            var request = failedStep with { Body = "valid", Assertions = [], ResponseContracts = null };
+            var candidate = TestDesigner.Generate(request, new ResponseSnapshot(201, "{}", false, []))
                 .Single(item => item.Group == "Happy path");
             var files = StudioSuite.Build([candidate]);
             foreach (var file in files) await File.WriteAllTextAsync(Path.Combine(cliHome, file.Key), file.Value, token);
@@ -454,6 +467,12 @@ internal static class Program
             await cli.WaitForExitAsync(token);
             if (cli.ExitCode != 0 || !vm.Scenario.Results.Single().Passed || calls != _modelCalls ||
                 !File.Exists(Path.Combine(cliHome, "results.xml"))) throw new InvalidOperationException("Offline suite mismatch");
+            var wrong = candidate with { Plan = new([candidate.Plan.Steps.Single() with { Body = "invalid" }]) };
+            foreach (var file in StudioSuite.Build([wrong]))
+                await File.WriteAllTextAsync(Path.Combine(cliHome, file.Key), file.Value, token);
+            using var negative = Process.Start(start)!;
+            await negative.WaitForExitAsync(token);
+            if (negative.ExitCode != 1 || _modelCalls != calls) throw new InvalidOperationException("Wrong response passed");
             Console.WriteLine("Studio suite desktop and CLI parity passed with a fresh CLI workspace and no model calls.");
         }
         Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
