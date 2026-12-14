@@ -65,7 +65,9 @@ internal static class Program
         {
             using var reader = new StreamReader(request.Body);
             _outbound = await reader.ReadToEndAsync();
-            var content = Interlocked.Increment(ref _modelCalls) == 1
+            var content = _outbound.Contains("Help a developer") ?
+                """{"version":1,"answer":"The selected operation reads the fixture.","evidence":[1],"changes":[],"warning":null}""" :
+                Interlocked.Increment(ref _modelCalls) == 1
                 ? JsonSerializer.Serialize(new { steps = new[] { new { method = "GET", url = server.Urls.Single() + "/approved" } } })
                 : """{"steps":[]}""";
             return new { choices = new[] { new { message = new { content } } } };
@@ -236,6 +238,38 @@ internal static class Program
             await Frame(desktop.MainWindow!, token);
         }
         if (_approvedCalls != 1) throw new InvalidOperationException("Unexpected approved execution count.");
+        vm.WorkbenchMode = WorkbenchMode.Request;
+        vm.SelectedTab!.Url = origin + "/approved";
+        await Frame(desktop.MainWindow!, token);
+        var main = desktop.MainWindow!;
+        Click(main, "✦  Copilot");
+        await Frame(main, token);
+        var panel = main.GetVisualDescendants().OfType<Testra.App.Avalonia.Views.CopilotPanel>().Single();
+        var copilot = (CopilotViewModel)panel.DataContext!;
+        Click(main, "Explain this request");
+        if (!copilot.Sources.Any(s => s.Included)) throw new InvalidOperationException("Context selection failed");
+        Click(main, "Review  →");
+        Window? review;
+        while ((review = desktop.Windows.FirstOrDefault(w => w.Title == "Review Copilot prompt")) == null)
+        {
+            if (!copilot.Busy) throw new InvalidOperationException("Copilot preview failed: " + copilot.Status);
+            await Task.Delay(30, token);
+        }
+        await Frame(review, token);
+        Click(review, "Send to model");
+        while (copilot.Busy) await Task.Delay(30, token);
+        if (copilot.Turns.Count != 1 || copilot.Turns[0].Sources.Length != 1)
+            throw new InvalidOperationException("Missing evidence: " + copilot.Status);
+        await Frame(main, token);
+        SavePreview(main, "copilot");
+        main.Width = 930;
+        await Task.Delay(150, token);
+        await Frame(main, token);
+        SavePreview(main, "compact");
+        Click(main, "✦  Copilot");
+        main.Width = 1440;
+        vm.WorkbenchMode = WorkbenchMode.Scenario;
+        await Frame(main, token);
         var pending = await mediator.SendAsync(new SaveSettingsCommand("Dark", 30, true, 1048576,
             true, origin + "/pending", "fixture", "", LlmStreaming: true), token);
         if (!pending.Succeeded) throw new InvalidOperationException(pending.Error);

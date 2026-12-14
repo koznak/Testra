@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Testra.App.Avalonia.ViewModels"
+             xmlns:sc="using:Testra.Application.Features.Scenarios"
+             x:Class="Testra.App.Avalonia.Views.CopilotPanel"
+             x:DataType="vm:CopilotViewModel">
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" Margin="14" RowSpacing="10">
+    <Grid ColumnDefinitions="*,Auto,Auto">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="7">
+        <TextBlock Text="✦" FontSize="18" Foreground="{DynamicResource TestraAccentBrush}" />
+        <TextBlock Text="Copilot" FontWeight="SemiBold" FontSize="16" />
+      </StackPanel>
+      <Button Grid.Column="1" Content="Clear" Classes="ghost" Click="Clear_Click" AutomationProperties.Name="Clear conversation" />
+      <Button Grid.Column="2" Content="×" FontSize="18" Classes="icon" Click="Close_Click" AutomationProperties.Name="Close Copilot" />
+    </Grid>
+    <Border Grid.Row="1" CornerRadius="9" Padding="10" Background="{DynamicResource TestraBgElevatedBrush}">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Text="{Binding ContextTitle}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          <CheckBox Grid.Column="1" Content="Pin" IsChecked="{Binding Pinned}" IsEnabled="{Binding Idle}" ToolTip.Tip="Keep this snapshot when changing tabs" />
+          <Button Grid.Column="2" Content="↻" Classes="icon" Click="Refresh_Click" AutomationProperties.Name="Refresh context" IsEnabled="{Binding Idle}" />
+        </Grid>
+        <TextBlock Text="Select context to share" Classes="muted" IsVisible="{Binding HasSources}" />
+        <ItemsControl ItemsSource="{Binding Sources}" IsEnabled="{Binding Idle}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ContextChip">
+              <ToggleButton Content="{Binding Label}" IsChecked="{Binding Included}" Margin="0,0,5,4"
+                            FontSize="11" Padding="9,3" MinHeight="26" CornerRadius="12" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+    <Panel Grid.Row="2">
+      <ScrollViewer IsVisible="{Binding Empty}">
+        <StackPanel Spacing="8" Margin="0,12">
+          <TextBlock Text="Start with a question" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Text="Only the text you approve goes to the model. Previous replies stay local unless you select Last answer." TextWrapping="Wrap" Classes="muted" />
+          <StackPanel Spacing="6" IsVisible="{Binding HasModel}">
+            <Button Classes="ghost" Content="Explain this request" HorizontalAlignment="Stretch" Tag="Request" Click="Suggest_Click" />
+            <Button Classes="ghost" Content="Suggest checks for the response" HorizontalAlignment="Stretch" Tag="Response" Click="Suggest_Click" />
+            <Button Classes="ghost" Content="Investigate the last run" HorizontalAlignment="Stretch" Tag="Last run" Click="Suggest_Click" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+      <ListBox x:Name="Conversation" ItemsSource="{Binding Turns}" IsVisible="{Binding !Empty}" Background="Transparent"
+               Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.Styles>
+          <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
+        </ListBox.Styles>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChatTurn">
+            <StackPanel Spacing="9" Margin="0,6">
+              <Border Padding="12" Background="{DynamicResource TestraAccentSoftBrush}" CornerRadius="10">
+                <SelectableTextBlock Text="{Binding Question}" TextWrapping="Wrap" />
+              </Border>
+              <SelectableTextBlock Text="{Binding Answer}" TextWrapping="Wrap" FontSize="13" LineHeight="20" />
+              <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="sc:EvidenceRef">
+                    <Button Classes="ghost" Tag="{Binding}" Click="Source_Click" Padding="6,0" Margin="0,0,5,5">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="{Binding Id}" Foreground="{DynamicResource TestraAccentBrush}" />
+                        <TextBlock Text="{Binding Source}" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Panel>
+    <TextBlock Grid.Row="3" Classes="caption" Text="{Binding Status}" TextWrapping="Wrap" MaxLines="3" />
+    <StackPanel Grid.Row="4" Spacing="7">
+      <Grid ColumnDefinitions="104,*,Auto" ColumnSpacing="5">
+        <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Intent}" IsEnabled="{Binding Idle}"
+                  AutomationProperties.Name="Copilot action" HorizontalAlignment="Stretch" />
+        <Button Grid.Column="1" Content="{Binding Model}" Classes="ghost" Click="Settings_Click" HorizontalAlignment="Stretch" AutomationProperties.Name="Model settings" />
+        <Button Grid.Column="2" Content="Retry" Click="Ask_Click" IsVisible="{Binding CanRetry}" Classes="ghost" />
+      </Grid>
+      <TextBox x:Name="QuestionBox" Text="{Binding Question}" PlaceholderText="Ask about your API…" MinHeight="70" MaxHeight="130"
+               IsReadOnly="{Binding Busy}" MaxLength="8192" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="Copilot question" />
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+        <Button Content="Draft scenario" Click="Draft_Click" IsEnabled="{Binding Idle}" Classes="ghost" />
+        <Button Grid.Column="1" Content="Cancel" Click="Cancel_Click" IsVisible="{Binding Busy}" Classes="ghost" />
+        <Button Grid.Column="2" Content="Review  →" Click="Ask_Click" Classes="primary" IsVisible="{Binding Idle}" />
+      </Grid>
+    </StackPanel>
+  </Grid>
+</UserControl>

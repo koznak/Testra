@@ -16,7 +16,7 @@
         Background="{DynamicResource TestraBgDeepBrush}">
 
   <Window.KeyBindings>
-    <KeyBinding Gesture="Ctrl+Enter" Command="{Binding SendSelectedTabCommand}" />
+
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveSelectedTabCommand}" />
 
     <KeyBinding Gesture="Ctrl+H" Command="{Binding ToggleHistoryCommand}" />
@@ -416,7 +416,7 @@
                               HorizontalContentAlignment="Center" />
                   </Border>
 
-                  <TextBox Grid.Column="1" Text="{Binding Url}" Classes="bare"
+                  <TextBox x:Name="UrlEditor" Grid.Column="1" Text="{Binding Url}" Classes="bare"
                            PlaceholderText="https://api.example.com/v1/resource"
                            FontFamily="{DynamicResource TestraMonoFont}"
                            FontSize="12.5"

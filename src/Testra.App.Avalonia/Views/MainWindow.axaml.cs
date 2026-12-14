@@ -57,6 +57,13 @@ public partial class MainWindow : Window
             else Navigate("New request");
             return;
         }
+        if (!e.Handled && e.Key == Key.Enter && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta)
+        {
+            e.Handled = true;
+            if (_copilotPanel?.IsKeyboardFocusWithin == true) await _copilotPanel.AskAsync();
+            else if (ViewModel is { IsRequestMode: true } vm) await vm.SendSelectedTabCommand.ExecuteAsync(null);
+            return;
+        }
         if (e.Key == Key.F && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta &&
             ViewModel is { IsRequestMode: true, SelectedTab.HasResponse: true })
         {
@@ -263,7 +270,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private Task<bool> ReviewAsync(string title, string report, string action, Window? owner = null)
+    internal Task<bool> ReviewAsync(string title, string report, string action, Window? owner = null)
     {
         var dialog = new Window { Title = title, Width = 600, Height = 420, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var accept = new Button { Content = action };

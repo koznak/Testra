@@ -1,4 +1,9 @@
 using System.ComponentModel;
+using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using Testra.Application.Abstractions.Llm;
+using Testra.Application.Abstractions.Messaging;
+using Testra.Application.Features.Scenarios;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -15,7 +20,8 @@ public partial class MainWindow
 
     private void InitializeShell()
     {
-        AssistantToggle.IsVisible = false;
+        AssistantToggle.IsVisible = App.Services.GetRequiredService<AiRollout>().Assistant;
+        Closing += (_, _) => _copilot?.Cancel();
         DataContextChanged += (_, _) =>
         {
             if (_shellModel != null) _shellModel.PropertyChanged -= WorkspaceChanged;
@@ -29,6 +35,11 @@ public partial class MainWindow
     private async void WorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (sender is not MainViewModel vm) return;
+        if (e.PropertyName is nameof(vm.WorkspaceId) or nameof(vm.SelectedTab) or nameof(vm.ModelLabel)
+            or nameof(vm.SelectedEnvironment) or nameof(vm.WorkbenchMode))
+        {
+            if (AssistantHost.IsVisible || e.PropertyName == nameof(vm.WorkspaceId)) _copilot?.Refresh();
+        }
         if (e.PropertyName is nameof(vm.WorkbenchMode) or nameof(vm.IsHistoryOpen) or nameof(vm.IsBusy))
         {
             _showNarrowRail = false;
@@ -45,6 +56,19 @@ public partial class MainWindow
         var rail = WorkspaceGrid.ColumnDefinitions[0];
         if (CollectionPane.IsVisible && rail.ActualWidth >= 225) _railWidth = rail.ActualWidth;
         var available = Bounds.Width - 100 - (vm.IsHistoryOpen ? 322 : 0);
+        var overlay = Bounds.Width < 1160 || vm.IsHistoryOpen;
+        var docked = AssistantHost.IsVisible && !overlay;
+        var column = Shell.ColumnDefinitions[3];
+        if (column.ActualWidth >= 320) _panelWidth = column.ActualWidth;
+        column.MinWidth = docked ? 340 : 0;
+        column.MaxWidth = docked ? Math.Min(640, Bounds.Width - 800) : 0;
+        column.Width = new GridLength(docked ? Math.Clamp(_panelWidth, 340, column.MaxWidth) : 0);
+        Shell.ColumnDefinitions[2].Width = new GridLength(docked ? 8 : 0);
+        AssistantSplitter.IsVisible = docked;
+        Grid.SetColumn(AssistantHost, overlay ? 1 : 3);
+        AssistantHost.HorizontalAlignment = overlay ? global::Avalonia.Layout.HorizontalAlignment.Right : global::Avalonia.Layout.HorizontalAlignment.Stretch;
+        AssistantHost.Width = overlay ? 380 : double.NaN;
+        if (docked) available -= column.Width.Value + 8;
         var narrow = available < 940;
         var visible = !vm.IsHome && (narrow ? _showNarrowRail : _collections);
         rail.MinWidth = visible ? 225 : 0;
@@ -54,6 +78,58 @@ public partial class MainWindow
         CollectionPane.IsVisible = CollectionSplit.IsVisible = visible;
         Grid.SetColumn(HistoryDrawer, available < 610 ? 2 : 3);
         HistoryDrawer.HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right;
+    }
+
+    private CopilotViewModel? _copilot;
+    private CopilotPanel? _copilotPanel;
+    private double _panelWidth = 384;
+    private IInputElement? _returnFocus;
+
+    private void OpenCopilot()
+    {
+        if (!AssistantToggle.IsVisible || ViewModel is not { } vm) return;
+        _returnFocus = FocusManager?.GetFocusedElement();
+        _copilot ??= new CopilotViewModel(vm, App.Services.GetRequiredService<IMediator>(),
+            App.Services.GetRequiredService<WorkspaceAiPolicy>());
+        _copilotPanel ??= new CopilotPanel { DataContext = _copilot };
+        _copilot.Refresh();
+        AssistantHost.Child = _copilotPanel;
+        AssistantHost.IsVisible = true;
+        LayoutShell();
+        Dispatcher.UIThread.Post(_copilotPanel.FocusQuestion);
+    }
+
+    internal void CloseCopilot()
+    {
+        _copilot?.Cancel();
+        AssistantHost.IsVisible = false;
+        AssistantHost.Child = null;
+        LayoutShell();
+        if (_returnFocus?.Focus() != true) AssistantToggle.Focus();
+        _returnFocus = null;
+    }
+
+    internal async Task ShowSourceAsync(EvidenceRef source)
+    {
+        if (!await ReviewAsync($"Source {source.Id} · {source.Source}", source.Text, "Go to source")) return;
+        if (Bounds.Width < 1160) CloseCopilot();
+        if (source.Source == "Last run") Navigate("Scenarios");
+        else if (source.Source == "Collection")
+        {
+            Navigate("API client");
+            if (!CollectionPane.IsVisible) Navigate("Collections");
+            CollectionRows.Focus();
+        }
+        else if (source.Source != "Last answer")
+        {
+            Navigate("API client");
+            if (source.Source == "Response" && ViewModel?.SelectedTab is { } tab)
+            {
+                tab.SelectedResponseTab = 1;
+                Dispatcher.UIThread.Post(() => RawResponseText.Focus());
+            }
+            else UrlEditor.Focus();
+        }
     }
 
     internal Task<bool> ConfirmDescriptionAsync() =>
@@ -72,6 +148,10 @@ public partial class MainWindow
         var args = new RoutedEventArgs();
         switch (command)
         {
+            case "Copilot":
+                if (AssistantHost.IsVisible) CloseCopilot();
+                else OpenCopilot();
+                break;
             case "Home": vm.WorkbenchMode = WorkbenchMode.Home; break;
             case "New request":
                 vm.OpenScratchTabCommand.Execute(null);
@@ -83,7 +163,7 @@ public partial class MainWindow
                 var home = vm.IsHome;
                 if (home) vm.ShowRequestCommand.Execute(null);
                 vm.IsHistoryOpen = false;
-                if (Bounds.Width < 1040) _showNarrowRail = !_showNarrowRail;
+                if (Bounds.Width - Shell.ColumnDefinitions[3].Width.Value < 1048) _showNarrowRail = !_showNarrowRail;
                 else _collections = home || !_collections;
                 LayoutShell();
                 break;
@@ -98,8 +178,8 @@ public partial class MainWindow
 
     private async void Palette_Click(object? sender, RoutedEventArgs e)
     {
-        var commands = new[] { "Home", "New request", "Find request", "API client", "Scenarios",
-            "Collections", "History", "Import Postman", "Import OpenAPI", "Environments", "Settings" };
+        string[] commands = [.. (AssistantToggle.IsVisible ? new[] { "Copilot" } : Array.Empty<string>()), "Home", "New request", "Find request", "API client", "Scenarios",
+            "Collections", "History", "Import Postman", "Import OpenAPI", "Environments", "Settings" ];
         var search = new TextBox { PlaceholderText = "Search commands…" };
         var list = new ListBox { ItemsSource = commands, SelectedIndex = 0 };
         var dialog = new Window { Title = "Command palette", Width = 500, Height = 420,
