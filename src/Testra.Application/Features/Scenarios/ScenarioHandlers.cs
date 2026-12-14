@@ -218,6 +218,8 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
             return Result.Failure<ScenarioRunDto>("Workspace policy prohibits this generated run.");
 
         var captures = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var captureSteps = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        StepEvidence? evidence = null;
         var results = new List<ScenarioStepResultDto>();
         var count = request.Plan.Steps.Count;
 
@@ -226,7 +228,9 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
             cancellationToken.ThrowIfCancellationRequested();
             var step = request.Plan.Steps[i];
             var source = request.Collection?.Requests[i];
-            var prepared = source is null ? Prepare(step, captures) : step;
+            evidence = source == null ? new StepEvidence() : null;
+            var prepared = source is null ? Prepare(step, captures, name =>
+                evidence!.Record(name, $"captured in step {captureSteps[name]}")) : step;
             var runtime = source is null ? request.RuntimeVariables :
                 (request.RuntimeVariables ?? []).Concat(captures.Select(pair =>
                     new Variable { Key = pair.Key, Value = pair.Value, IsSecret = true })).ToArray();
@@ -255,7 +259,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 request.ConfirmOrigin is null ? null : (origin, token) =>
                     request.ConfirmOrigin(new ScenarioApproval(origin, prepared.Method, i + 1, count,
                         request.WorkspaceId, request.EnvironmentId, step.RequiresApproval), token),
-                request.InteractiveOAuth, request.Collection?.Variables), cancellationToken);
+                request.InteractiveOAuth, request.Collection?.Variables, evidence), cancellationToken);
 
             if (!send.Succeeded || send.Value is null || !send.Value.Succeeded)
             {
@@ -296,6 +300,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
                 if (ScenarioAssertionEvaluator.TryCapture(response.Body, capture.Path, out var captured))
                 {
                     captures[capture.Name] = captured;
+                    captureSteps[capture.Name] = i + 1;
                     outcomes.Add(new AssertionOutcome($"captured {capture.Name} from {capture.Path}", true));
                 }
                 else
@@ -318,6 +323,7 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
 
         void Record(ScenarioStepResultDto step)
         {
+            step = step with { Evidence = evidence };
             results.Add(step);
             request.Progress?.Report(new ScenarioStepUpdate(results.Count - 1, count, step));
         }
@@ -329,9 +335,9 @@ public sealed class RunScenarioHandler(IMediator mediator, ScenarioExecutionPoli
         return Result.Success(new ScenarioRunDto(results, summary));
     }
 
-    private static ScenarioStep Prepare(ScenarioStep step, IReadOnlyDictionary<string, string> captures)
+    private static ScenarioStep Prepare(ScenarioStep step, IReadOnlyDictionary<string, string> captures, Action<string> used)
     {
-        string Apply(string? value) => ScenarioAssertionEvaluator.ApplyCaptures(value, captures);
+        string Apply(string? value) => ScenarioAssertionEvaluator.ApplyCaptures(value, captures, used);
         return new ScenarioStep(
             Apply(step.Name),
             step.Method,

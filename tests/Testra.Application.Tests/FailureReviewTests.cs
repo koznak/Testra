@@ -9,6 +9,24 @@ public class FailureReviewTests
         [], [], "original", [new("status", "201", null, null)], [new("$.id", "itemId")]);
 
     [Fact]
+    public void Lookup_uses_actual_precedence_and_omits_values()
+    {
+        var resolver = new Testra.Domain.Services.VariableResolver();
+        Testra.Domain.Entities.Variable V(string name, bool enabled = true) =>
+            new() { Key = name, Value = "private", IsEnabled = enabled };
+        var runtime = new[] { V("region"), V("id", false) };
+        var env = new[] { V("region"), V("id") };
+        var context = resolver.BuildContext(env.Concat(runtime), [V("group")], [V("globalId")]);
+        var evidence = new StepEvidence();
+        evidence.Observe(context, runtime, env, [V("group")]);
+        resolver.Resolve("{{REGION}}/{{id}}/{{group}}/{{globalId}}/{{unknown}}", context);
+        Assert.Equal(["REGION · runtime", "id · environment", "group · collection", "globalId · global", "unknown · unresolved"], evidence.Sources);
+        var report = FailureReview.Describe([First], 0, "422", [new("private", false, "private", "private")], false, evidence);
+        Assert.DoesNotContain("private", report);
+        Assert.Contains("check 1 · status failed", report);
+    }
+
+    [Fact]
     public void Retry_is_a_separate_prefix_with_all_checks_and_approvals()
     {
         var plan = new ScenarioPlan([First, First, First]);

@@ -23,7 +23,9 @@ public sealed partial class VariableResolver
         return VariablePattern.Replace(input, match =>
         {
             var key = match.Groups[1].Value;
-            if (context.TryGetValue(key, out var value))
+            var found = context.TryGetValue(key, out var value);
+            context.OnLookup?.Invoke(key, found);
+            if (found)
             {
                 return value;
             }
@@ -72,6 +74,8 @@ public sealed class VariableResolutionContext
     {
         _values = values;
     }
+
+    public Action<string, bool>? OnLookup { get; set; }
 
     public bool TryGetValue(string key, out string value) => _values.TryGetValue(key, out value!);
 

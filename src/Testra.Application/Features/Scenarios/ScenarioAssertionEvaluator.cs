@@ -8,7 +8,7 @@ public static class ScenarioAssertionEvaluator
 {
     private static readonly Regex Placeholder = new(@"\{\{\s*([^{}]+?)\s*\}\}", RegexOptions.Compiled);
 
-    public static string ApplyCaptures(string? input, IReadOnlyDictionary<string, string> captures)
+    public static string ApplyCaptures(string? input, IReadOnlyDictionary<string, string> captures, Action<string>? used = null)
     {
         if (string.IsNullOrEmpty(input) || captures.Count == 0)
         {
@@ -18,7 +18,9 @@ public static class ScenarioAssertionEvaluator
         return Placeholder.Replace(input, match =>
         {
             var key = match.Groups[1].Value.Trim();
-            return captures.TryGetValue(key, out var value) ? value : match.Value;
+            if (!captures.TryGetValue(key, out var value)) return match.Value;
+            used?.Invoke(key);
+            return value;
         });
     }
 

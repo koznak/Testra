@@ -76,7 +76,11 @@ public sealed record ScenarioStepResultDto(
     string BodyPreview,
     bool Passed,
     bool TransportFailed,
-    IReadOnlyList<AssertionOutcome> Assertions);
+    IReadOnlyList<AssertionOutcome> Assertions)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public StepEvidence? Evidence { get; init; }
+}
 
 public sealed record ScenarioRunDto(IReadOnlyList<ScenarioStepResultDto> Steps, string Summary);
 

@@ -355,6 +355,8 @@ public partial class ScenarioStepResultViewModel : ObservableObject
     public string StatusText { get; init; } = string.Empty;
     public bool Passed { get; init; }
     public bool ExpandResponse { get; init; }
+    public StepEvidence? Evidence { get; init; }
+    public bool TransportFailed { get; init; }
     public required ScenarioStep Request { get; init; }
     public string Body { get; init; } = string.Empty;
     public IReadOnlyList<AssertionOutcome> Assertions { get; init; } = [];
@@ -366,6 +368,8 @@ public partial class ScenarioStepResultViewModel : ObservableObject
         Url = step.Url,
         Passed = step.Passed,
         ExpandResponse = expandResponse,
+        Evidence = step.Evidence,
+        TransportFailed = step.TransportFailed,
         Request = request,
         Body = string.IsNullOrEmpty(step.BodyPreview) ? "No body." : step.BodyPreview,
         StatusText = step.TransportFailed

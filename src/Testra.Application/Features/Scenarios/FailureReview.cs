@@ -6,19 +6,40 @@ namespace Testra.Application.Features.Scenarios;
 public static class FailureReview
 {
     public static string Describe(IReadOnlyList<ScenarioStep> steps, int index, string status,
-        IEnumerable<AssertionOutcome> outcomes, bool includeValues)
+        IEnumerable<AssertionOutcome> outcomes, bool includeValues, StepEvidence? evidence = null,
+        bool transportFailed = false)
     {
         var step = steps[index];
         var lines = new List<string> { $"Step {index + 1} · {step.Method} · {status}" };
-        foreach (var check in outcomes.Where(a => !a.Passed).Take(8))
+        if (transportFailed)
+            lines.Add("Request did not complete. Inspect the local error and destination approval before changing checks.");
+        var failures = outcomes.Select((check, i) => (check, i)).Where(x => !x.check.Passed).ToArray();
+        foreach (var (check, i) in failures.Take(8))
         {
             string Short(string? value) => AiPrivacy.Mask((value ?? "missing")[..Math.Min(value?.Length ?? 7, 128)]);
-            lines.Add(includeValues ? $"{Short(check.Text)} | expected {Short(check.Expected)} | actual {Short(check.Actual)}"
-                : $"Check failed · {check.Text.Split(' ', 2)[0] switch
-                {
-                    "Status" or "status" => "status", "Duration" => "duration", "JSON" => "JSON",
-                    "Header" => "header", _ => "assertion or contract"
-                }} · values withheld");
+            var assertion = step.Assertions.ElementAtOrDefault(i);
+            var kind = assertion?.Kind ?? (check.Text.StartsWith("OpenAPI", StringComparison.Ordinal) ? "contract" : "capture");
+            var hint = kind switch
+            {
+                "contract" => "Inspect the reported schema location and content type.",
+                "capture" => "Verify the source path exists before using this variable downstream.",
+                "jsonEquals" when check.Actual == "Path was absent" => "Path absent. Check response shape and content type.",
+                "jsonEquals" => "Check the selected record and variable source before changing the expected value.",
+                "durationUnder" => "Compare timing across runs before changing the budget.",
+                "headerEquals" => "Check the response header and content negotiation.",
+                "status" or "statusClass" => "Check method, destination and payload against the API contract.",
+                _ => "Inspect the response against the original check."
+            };
+            lines.Add($"Step {index + 1} · check {i + 1} · {kind} failed. {hint}");
+            if (includeValues)
+                lines.Add($"{Short(check.Text)} | expected {Short(check.Expected)} | actual {Short(check.Actual)}");
+        }
+        if (failures.Length > 8) lines.Add($"{failures.Length - 8} more failed checks omitted.");
+        if (evidence != null)
+        {
+            lines.AddRange(evidence.Sources);
+            if (evidence.Limited) lines.Add("Variable source list limited.");
+            return string.Join("\n", lines);
         }
         var sources = steps.Take(index).SelectMany((s, i) => s.Captures.Select(c => (c.Name, Step: i + 1))).ToArray();
         var templates = new[] { step.Url, step.Body }.Concat(step.Query.Concat(step.Headers).Select(p => p.Value))

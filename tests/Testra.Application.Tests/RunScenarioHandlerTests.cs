@@ -89,6 +89,7 @@ public class RunScenarioHandlerTests
         result.Value.Steps[1].Passed.Should().BeTrue();
         result.Value.Summary.Should().Be("1 of 2 steps passed.");
         sent[1].Url.Should().Be("https://example.test/users/abc");
+        Assert.Contains("userId · captured in step 1", result.Value.Steps[1].Evidence!.Sources);
     }
 
     [Fact]

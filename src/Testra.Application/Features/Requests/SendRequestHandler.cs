@@ -31,7 +31,8 @@ public sealed record SendRequestCommand(
     IReadOnlyList<Variable>? RuntimeVariables = null,
     string? HistoryUrl = null,
     Func<string, CancellationToken, Task<bool>>? ConfirmScenarioOrigin = null,
-    bool InteractiveOAuth = false, IReadOnlyList<Variable>? LoadedCollectionVariables = null) : IRequest<Result<SendRequestResultDto>>;
+    bool InteractiveOAuth = false, IReadOnlyList<Variable>? LoadedCollectionVariables = null,
+    Scenarios.StepEvidence? Evidence = null) : IRequest<Result<SendRequestResultDto>>;
 
 public sealed class SendRequestHandler(
     IHttpRequestExecutor executor,
@@ -78,6 +79,7 @@ public sealed class SendRequestHandler(
             : envVars;
         var context = variableResolver.BuildContext(effectiveEnvironment, collectionVars, globals);
 
+        request.Evidence?.Observe(context, request.RuntimeVariables, envVars, collectionVars);
         var resolvedUrl = variableResolver.Resolve(request.Url, context);
         var query = CloneAndResolve(request.QueryParams, context);
         var headers = CloneAndResolve(request.Headers, context);
@@ -100,6 +102,7 @@ public sealed class SendRequestHandler(
                 return Result.Failure<SendRequestResultDto>("Scenario destination policy prohibits overriding the Host header.");
             }
             var destination = new Uri(resolvedUrl);
+            request.Evidence?.RecordOrigin(destination);
             if (policy.RequiresConfirmation(destination.IdnHost) &&
                 (request.ConfirmScenarioOrigin is null ||
                  !await request.ConfirmScenarioOrigin(destination.GetLeftPart(UriPartial.Authority), cancellationToken)))

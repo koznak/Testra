@@ -21,7 +21,10 @@ public partial class ScenarioWorkbench
         if (index < 0) return;
         var rows = scenario.Results.Take(index + 1).ToArray();
         var steps = rows.Select(r => r.Request).ToArray();
-        var facts = FailureReview.Describe(steps, index, result.StatusText, result.Assertions, true);
+        string Describe(bool local) => string.Join("\n", rows.Take(index).Select((r, i) =>
+            $"Prior step {i + 1} · {r.StatusText} · {(r.Passed ? "passed" : "failed")}").Append(
+                FailureReview.Describe(steps, index, result.StatusText, result.Assertions, local, result.Evidence, result.TransportFailed)));
+        var facts = Describe(true);
         var dialog = new Window { Title = "Explain failure", Width = 660, Height = 540,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new StackPanel { Spacing = 12, Margin = new Thickness(18) };
@@ -47,7 +50,7 @@ public partial class ScenarioWorkbench
         if (!Current()) return;
         if (action == "Ask Copilot")
         {
-            var context = FailureReview.Describe(steps, index, result.StatusText, result.Assertions, false);
+            var context = Describe(false);
             shell.PrepareSuggestion("Explain the failure. Cite sources for facts, separate possible causes from missing evidence, and suggest the smallest correction without weakening checks.\n" + context, "Last run");
             return;
         }
