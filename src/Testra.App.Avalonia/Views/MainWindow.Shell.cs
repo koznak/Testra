@@ -90,6 +90,7 @@ public partial class MainWindow
         HistoryDrawer.HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Right;
     }
 
+    internal bool HasAssistant => AssistantToggle.IsVisible;
     private CopilotViewModel? _copilot;
     private CopilotPanel? _copilotPanel;
     private double _panelWidth = 384;

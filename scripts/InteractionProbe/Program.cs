@@ -404,6 +404,35 @@ internal static class Program
         await draft.WaitAsync(TimeSpan.FromSeconds(4), token);
         if (vm.Scenario.Steps.Single() != prior) throw new InvalidOperationException("Stale stream replaced plan.");
         Console.WriteLine("Streaming cancellation on tab change passed.");
+        vm.WorkbenchMode = WorkbenchMode.Scenario;
+        var failedStep = vm.Scenario.BuildPlan().Value!.Steps.Single() with
+        {
+            Url = origin + "/approved",
+            Assertions = [new("status", "418", null, null)]
+        };
+        vm.Scenario.LoadPlan(new([failedStep]));
+        await vm.Scenario.RunAsync(vm.WorkspaceId, null, (_, _) => Task.FromResult(true));
+        await Frame(main, token);
+        var failed = vm.Scenario.Results.Single();
+        if (failed.Passed || _approvedCalls != 2) throw new InvalidOperationException("Missing failure");
+        Click(main, "Explain failure");
+        async Task<Window> Dialog(string title)
+        {
+            Window? target;
+            while ((target = desktop.Windows.FirstOrDefault(w => w.Title == title)) == null)
+                await Task.Delay(25, token);
+            await Frame(target, token);
+            return target;
+        }
+        Click(await Dialog("Explain failure"), "Review retry");
+        Click(await Dialog("Review retry"), "Continue to approvals");
+        var retryApproval = await Dialog("Confirm scenario destination");
+        if (_approvedCalls != 2) throw new InvalidOperationException("Retry skipped approval");
+        Click(retryApproval, "Send request");
+        (await Dialog("Compare retry")).Close();
+        if (_approvedCalls != 3 || vm.Scenario.Results.Single() != failed)
+            throw new InvalidOperationException("Retry replaced original evidence");
+        Console.WriteLine("Failure review and approved isolated retry passed.");
         Console.WriteLine("Draft review, cancellation, masking, recovery and scenario round-trip passed.");
     }
 

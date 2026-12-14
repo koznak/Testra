@@ -116,6 +116,8 @@
                       <TextBlock Text="{Binding StatusText}" Classes="muted" FontSize="11"
                                  VerticalAlignment="Center" />
                     </StackPanel>
+                    <Button Content="Explain failure" Classes="ghost" Click="Failure_Click" Tag="{Binding}"
+                            IsVisible="{Binding Passed, Converter={StaticResource InverseBool}}" />
                     <TextBlock Text="{Binding Url}" Classes="muted" FontSize="11"
                                TextWrapping="Wrap" />
                     <ItemsControl ItemsSource="{Binding Assertions}">

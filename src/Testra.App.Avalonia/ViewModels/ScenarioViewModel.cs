@@ -152,6 +152,23 @@ public partial class ScenarioViewModel : ObservableObject
         }
     }
 
+    internal async Task<ScenarioRunDto?> RetryAsync(Guid workspaceId, Guid? environmentId, ScenarioPlan plan,
+        Func<ScenarioApproval, CancellationToken, Task<bool>> confirm)
+    {
+        if (IsBusy) return null;
+        var token = BeginOperation();
+        IsRunning = true;
+        try
+        {
+            var result = await _mediator.SendAsync(new RunScenarioCommand(workspaceId, environmentId,
+                plan, ConfirmOrigin: confirm, InteractiveOAuth: true), token);
+            Message = result.Error ?? result.Value?.Summary;
+            return result.Value;
+        }
+        catch (OperationCanceledException) { Message = "Retry cancelled."; return null; }
+        finally { EndOperation(); }
+    }
+
     public Result<ScenarioPlan> BuildPlan()
     {
         if (Steps.Count == 0)
