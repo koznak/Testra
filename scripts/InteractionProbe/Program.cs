@@ -102,6 +102,8 @@ internal static class Program
             vm.WorkbenchMode = WorkbenchMode.Home;
             await Frame(window, timeout.Token);
             SavePreview(window, "home");
+            if (window.GetVisualDescendants().Any(c => c.Name == "RequestResponseGrid"))
+                throw new InvalidOperationException("Client allocated on Home.");
             var goal = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "Goal");
             goal.Text = "curl -X POST http://127.0.0.1/fixture -H 'X-Test: yes' -d data";
             window.GetVisualDescendants().OfType<Button>().Single(b => b.Content?.ToString() == "Continue  →")
@@ -113,6 +115,9 @@ internal static class Program
             var blank = vm.SelectedTab!;
             vm.OpenScratchTabCommand.Execute(null);
             var tab = vm.SelectedTab!;
+            await Frame(window, timeout.Token);
+            if (!window.GetVisualDescendants().OfType<TextBox>().Any(c => c.Name == "UrlEditor"))
+                throw new InvalidOperationException("Client did not load.");
             ResponseSnapshot? baseline = null;
             foreach (var size in new[] { "small", "large" })
             {
@@ -125,6 +130,23 @@ internal static class Program
                     await Frame(window, timeout.Token);
                     var sendMs = timer.Elapsed.TotalMilliseconds;
                     if (tab.LatestResponse?.Status != 200) throw new InvalidOperationException("Loopback send failed");
+                    if (baseline == null)
+                    {
+                        window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent,
+                            Key = Key.F, KeyModifiers = KeyModifiers.Control });
+                        await Frame(window, timeout.Token);
+                        var search = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "ResponseFindText");
+                        if (!search.IsEffectivelyVisible || tab.SelectedResponseTab != 1)
+                            throw new InvalidOperationException("Response search unavailable");
+                        search.Text = "text";
+                        search.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+                        search.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+                        tab.SelectedResponseTab = 0;
+                        var split = window.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "RequestResponseGrid");
+                        if (split.RowDefinitions[1].ActualHeight <= 0 || split.RowDefinitions[3].ActualHeight <= 0)
+                            throw new InvalidOperationException("Request or response hidden");
+                        Console.WriteLine("Lazy editor, response split and keyboard search passed.");
+                    }
                     baseline ??= tab.LatestResponse;
                     vm.SelectedTab = blank;
                     await Frame(window, timeout.Token);

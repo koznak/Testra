@@ -304,7 +304,10 @@
               Background="{DynamicResource TestraBgWorkbenchBrush}">
         <Grid RowDefinitions="Auto,*">
           <Panel Grid.Row="1">
-          <Grid IsVisible="{Binding IsRequestMode}" RowDefinitions="36,*">
+          <ContentControl x:Name="ClientHost" IsVisible="{Binding IsRequestMode}" TemplateApplied="ClientReady">
+          <ContentControl.Template>
+          <ControlTemplate TargetType="ContentControl" x:DataType="vm:MainViewModel">
+          <Grid RowDefinitions="36,*">
 
           <!-- Open document tabs -->
           <Border Background="{DynamicResource TestraBgElevatedBrush}"
@@ -757,6 +760,9 @@
           </Grid>
           </Grid>
 
+          </ControlTemplate>
+          </ContentControl.Template>
+          </ContentControl>
           <ContentControl x:Name="ScenarioHost" IsVisible="{Binding IsScenarioMode}"
                           HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
           <ContentControl x:Name="HomeHost" IsVisible="{Binding IsHome}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />

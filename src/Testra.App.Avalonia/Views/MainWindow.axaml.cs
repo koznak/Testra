@@ -30,7 +30,7 @@ public partial class MainWindow : Window
             Testra.App.Avalonia.Services.StartupTrace.Mark("window-opened");
             // Wait for background storage initialization before issuing queries.
             await App.StorageReady;
-            RestoreResponseSplit();
+
 
             if (ViewModel is { WorkspaceId: var id } && id == Guid.Empty)
             {
@@ -94,6 +94,22 @@ public partial class MainWindow : Window
             await viewModel.OpenRequestCommand.ExecuteAsync(id);
             viewModel.ShowRequestCommand.Execute(null);
         }
+    }
+
+    private Grid RequestResponseGrid = null!;
+    private Grid ResponseFindBar = null!;
+    private TextBox ResponseFindText = null!;
+    private TextBox RawResponseText = null!;
+    private TextBox UrlEditor = null!;
+
+    private void ClientReady(object? sender, global::Avalonia.Controls.Primitives.TemplateAppliedEventArgs e)
+    {
+        RequestResponseGrid = e.NameScope.Get<Grid>("RequestResponseGrid");
+        ResponseFindBar = e.NameScope.Get<Grid>("ResponseFindBar");
+        ResponseFindText = e.NameScope.Get<TextBox>("ResponseFindText");
+        RawResponseText = e.NameScope.Get<TextBox>("RawResponseText");
+        UrlEditor = e.NameScope.Get<TextBox>("UrlEditor");
+        RestoreResponseSplit();
     }
 
     private void RestoreResponseSplit()

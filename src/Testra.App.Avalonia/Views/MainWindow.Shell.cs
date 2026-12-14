@@ -160,7 +160,7 @@ public partial class MainWindow
                 tab.SelectedResponseTab = 1;
                 Dispatcher.UIThread.Post(() => RawResponseText.Focus());
             }
-            else UrlEditor.Focus();
+            else Dispatcher.UIThread.Post(() => UrlEditor?.Focus(), DispatcherPriority.Loaded);
         }
     }
 
