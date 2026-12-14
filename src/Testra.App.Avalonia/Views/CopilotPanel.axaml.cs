@@ -111,7 +111,9 @@ public partial class CopilotPanel : UserControl
             var turn = Model.Turns.FirstOrDefault(t => t.Sources.Any(s => ReferenceEquals(s, source)));
             RequestTabViewModel? target = null;
             turn?.Target?.TryGetTarget(out target);
-            await Shell.ShowSourceAsync(source, target, turn != null && Model.Current(turn.Snapshot));
+            ScenarioStepResultViewModel? step = null;
+            turn?.RunStep?.TryGetTarget(out step);
+            await Shell.ShowSourceAsync(source, target, step);
         }
     }
 

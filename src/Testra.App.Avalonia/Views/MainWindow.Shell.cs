@@ -8,6 +8,7 @@ using Testra.Application.Abstractions.Llm;
 using Testra.Application.Abstractions.Messaging;
 using Testra.Application.Features.Scenarios;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Testra.App.Avalonia.ViewModels;
@@ -121,9 +122,10 @@ public partial class MainWindow
         _returnFocus = null;
     }
 
-    internal async Task ShowSourceAsync(EvidenceRef source, RequestTabViewModel? target, bool current)
+    internal async Task ShowSourceAsync(EvidenceRef source, RequestTabViewModel? target, ScenarioStepResultViewModel? step)
     {
-        if (source.Source == "Last answer" || (source.Source == "Last run" ? !current :
+        if (source.Source == "Last answer" || (source.Source == "Last run" ?
+            step == null || ViewModel?.Scenario.Results.Contains(step) != true :
             target == null || ViewModel?.OpenTabs.Contains(target) != true))
         {
             await ReviewAsync($"Archived source {source.Id} · {source.Source}", source.Text, "Done");
@@ -133,7 +135,17 @@ public partial class MainWindow
         if (Bounds.Width < 1160) CloseCopilot();
         if (source.Source != "Last run" && target != null && ViewModel?.OpenTabs.Contains(target) == true)
             ViewModel.SelectedTab = target;
-        if (source.Source == "Last run") Navigate("Scenarios");
+        if (source.Source == "Last run")
+        {
+            Navigate("Scenarios");
+            Dispatcher.UIThread.Post(() =>
+            {
+                var row = ScenarioHost.GetVisualDescendants().OfType<Border>()
+                    .FirstOrDefault(b => b.Focusable && ReferenceEquals(b.DataContext, step));
+                row?.BringIntoView();
+                row?.Focus();
+            }, DispatcherPriority.Loaded);
+        }
         else if (source.Source == "Collection")
         {
             Navigate("API client");

@@ -24,15 +24,19 @@ public sealed record ChatTurn(string Question, string Answer, EvidenceRef[] Sour
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public WeakReference<RequestTabViewModel>? Target { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public WeakReference<ScenarioStepResultViewModel>? RunStep { get; init; }
 }
 
 public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator mediator, WorkspaceAiPolicy policy, ConversationStore store)
     : ObservableObject
 {
     private CancellationTokenSource? _pending;
+    private bool _historyUnreadable;
     private Guid _snapshot;
     private WeakReference<RequestTabViewModel>? _target;
     private long? _revision;
+    private WeakReference<ScenarioStepResultViewModel>? _runStep;
     private Guid _workspace;
     public ObservableCollection<ChatTurn> Turns { get; } = [];
     public ObservableCollection<ContextChip> Sources { get; } = [];
@@ -59,6 +63,7 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
         try
         {
             store.Save(_workspace, enabled ? Turns : null);
+            _historyUnreadable = false;
             Remember = enabled;
             Status = enabled ? "Protected history enabled for this workspace." : "Saved history deleted.";
         }
@@ -71,7 +76,9 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
 
     private void Persist()
     {
-        if (Remember) SetHistory(true);
+        if (!Remember || _historyUnreadable) return;
+        try { store.Save(_workspace, Turns); }
+        catch (Exception) { Status = "Could not update history. Previously saved messages may remain."; }
     }
 
     public void Delete(ChatTurn turn)
@@ -91,12 +98,13 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
 
     public void Refresh(bool force = false)
     {
-        bool historyError = false;
+
         if (_workspace != workspace.WorkspaceId)
         {
             _workspace = workspace.WorkspaceId;
             Turns.Clear();
             Remember = false;
+            _historyUnreadable = false;
             try
             {
                 if (store.Read(_workspace) is { } saved)
@@ -105,7 +113,7 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
                     foreach (var savedTurn in saved) Turns.Add(savedTurn);
                 }
             }
-            catch (Exception) { Remember = true; historyError = true; }
+            catch (Exception) { Remember = true; _historyUnreadable = true; }
             Question = "";
             Intent = AssistantIntent.Ask;
             Pinned = false;
@@ -118,7 +126,7 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
         Cancel();
         _snapshot = Guid.NewGuid();
         Sources.Clear();
-        Status = historyError ? "Cannot read local history. Disable history to delete it." : "";
+        Status = _historyUnreadable ? "Cannot read local history. Disable history to delete it." : "";
         CanRetry = false;
         var tab = workspace.SelectedTab;
         _target = tab == null ? null : new(tab);
@@ -140,6 +148,9 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
                 Add("Collection", $"{collection.Name} · top-level entries: " +
                     string.Join(", ", collection.Children.Take(20).Select(c => $"{c.MethodLabel} {c.Name}")));
         }
+        var results = workspace.Scenario.Results;
+        var focus = results.Take(8).FirstOrDefault(step => !step.Passed) ?? results.FirstOrDefault();
+        _runStep = focus == null ? null : new(focus);
         if (workspace.Scenario.Results.Count != 0)
             Add("Last run", string.Join("\n", workspace.Scenario.Results.Take(8).Select((s, i) =>
                 $"Step {i + 1}: {s.Method} {s.StatusText}, {s.Assertions.Count(a => !a.Passed)} failed checks")));
@@ -202,7 +213,7 @@ public sealed partial class CopilotViewModel(MainViewModel workspace, IMediator 
             }
             Turns.Add(new(AiPrivacy.Mask(question), AiPrivacy.Mask(proposal.Answer),
                 proposal.Evidence.Distinct().Select(id => evidence.Single(e => e.Id == id))
-                    .Select(e => e with { Text = AiPrivacy.Mask(e.Text) }).ToArray(), snapshot) { Target = _target });
+                    .Select(e => e with { Text = AiPrivacy.Mask(e.Text) }).ToArray(), snapshot) { Target = _target, RunStep = _runStep });
             while (Turns.Count > 30) Turns.RemoveAt(0);
             Question = "";
             Status = proposal.Warning ?? (evidence.Length == 0 ? "No workspace context shared." : "");

@@ -99,7 +99,7 @@
                         IsVisible="{Binding Scenario.HasResults}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:ScenarioStepResultViewModel">
-                <Border Margin="0,0,0,10" Padding="12" CornerRadius="8"
+                <Border Margin="0,0,0,10" Padding="12" CornerRadius="8" Focusable="True" AutomationProperties.Name="{Binding Name}"
                         Background="{DynamicResource TestraBgElevatedBrush}"
                         BorderBrush="{DynamicResource TestraBorderBrush}" BorderThickness="1">
                   <StackPanel Spacing="6">
