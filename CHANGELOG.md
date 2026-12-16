@@ -1,8 +1,8 @@
 # Change log
 
-## Unreleased
+## [1.0.0](https://github.com/koznak/Testra/releases/tag/v1.0.0) — 2026-12-16
 
-Highlights of the current development build. The release date and version are pending.
+First public release with Windows x64 Setup, a macOS Apple silicon disk image, a Debian/Ubuntu amd64 package and portable desktop and CLI archives.
 
 ### API testing
 

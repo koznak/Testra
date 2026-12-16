@@ -58,19 +58,19 @@ Release desktop packages omit PDB files by default. Publish with
 
 ## Prepare release candidates
 
-The build workflow also uploads a separate release artifact per platform. Each contains desktop and CLI
+The build workflow also uploads a separate release artifact per platform. Each contains a native desktop installer, desktop and CLI
 archives and a shared SHA-256 manifest. Each archive includes the license, security policy, examples, loopback sample server and offline user, CLI, operations, migration and Test Studio guides. Open `Testra/docs/user-guide.md` after extraction. The archives are
 unsigned. No workflow publishes a GitHub release.
 
 For a local candidate, publish the self-contained desktop and CLI into `dist/desktop` and `dist/cli`
-for the same runtime. Run the packaged CLI check, then create the archives.
+for the same runtime. Run the packaged CLI check, then create the archives. Use Python 3.12 and run on the target OS with Inno Setup 6 on Windows, dpkg-deb on Linux or codesign and hdiutil on macOS. Omit `--installer` for archives only. Before a new release, update the installer version in `scripts/package-release.py` and check that it matches the application version.
 
 ```powershell
 dotnet publish src/Testra.App.Avalonia -c Release -r win-x64 --self-contained true -o dist/desktop
 dotnet publish src/Testra.Cli -c Release -r win-x64 --self-contained true -o dist/cli
 python scripts/test-packaged-cli.py dist/cli/Testra.Cli.exe
-python scripts/package-release.py win-x64 dist artifacts/packages
-Get-FileHash artifacts/packages/*.zip -Algorithm SHA256
+python scripts/package-release.py win-x64 dist artifacts/packages --installer
+Get-FileHash artifacts/packages/*.zip,artifacts/packages/*.exe -Algorithm SHA256
 ```
 
 Compare each digest with the matching manifest, extract into an empty directory and follow the

@@ -4,6 +4,12 @@ Build HTTP requests, turn them into repeatable tests and investigate regressions
 
 [Install](docs/user-guide.md#installation) · [User guide](docs/user-guide.md) · [Connect a model](docs/user-guide.md#connect-a-model) · [Move from Postman](docs/migration.md) · [Benchmarks](docs/performance.md)
 
+## Download Testra 1.0.0
+
+[Windows x64 Setup](https://github.com/koznak/Testra/releases/download/v1.0.0/Testra-1.0.0-win-x64-Setup.exe) · [macOS Apple silicon DMG](https://github.com/koznak/Testra/releases/download/v1.0.0/Testra-1.0.0-macOS-arm64.dmg) · [Debian and Ubuntu x64 DEB](https://github.com/koznak/Testra/releases/download/v1.0.0/testra_1.0.0_amd64.deb)
+
+No separate .NET installation required. See the [release page](https://github.com/koznak/Testra/releases/tag/v1.0.0) for portable builds, CLI downloads and checksums. These packages lack publisher signatures. Windows may show a warning and macOS Gatekeeper may block the app. Follow your device's security policy.
+
 ![Testra Home with a test goal, import shortcuts and recent requests](docs/images/testra-home.png)
 
 ## Try it locally

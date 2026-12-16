@@ -4,7 +4,15 @@ Start with [installation](#installation) and [a local test](#your-first-test). F
 
 ## Installation
 
-The desktop and CLI are separate programs. Neither requires a Testra account. Choose a build from the [build workflow](https://github.com/koznak/Testra/actions/workflows/build.yml) after verifying its source commit, or build the repository with the .NET 10 SDK. Workflow artifacts require GitHub access and may expire. A build artifact is an unsigned candidate. Follow your organization's software approval process.
+Choose an installer from [GitHub Releases](https://github.com/koznak/Testra/releases/latest). Download the corresponding SHA-256 manifest and verify the digest before installation. No Testra account or separate .NET runtime is required.
+
+- **Windows x64** — Run the Setup executable and open Testra from Start. To uninstall, use Installed apps.
+- **macOS Apple silicon** — Open the DMG, drag Testra to Applications and eject the disk image. To uninstall, remove the application from Applications.
+- **Debian or Ubuntu x64** — Open a terminal in Downloads and run `sudo apt install ./testra_1.0.0_amd64.deb`. Launch from the applications menu or run `testra`. To uninstall, run `sudo apt remove testra`.
+
+Version 1.0.0 has no verified publisher signatures. Windows may warn you. The Mac app uses an ad hoc signature and lacks Apple notarization. Gatekeeper may block it. Follow your organization's software approval process. Back up workspace data separately before uninstalling.
+
+### Portable desktop and CLI
 
 | Target | Self-contained archive suffix | Desktop executable | CLI executable |
 | --- | --- | --- | --- |
@@ -12,7 +20,7 @@ The desktop and CLI are separate programs. Neither requires a Testra account. Ch
 | Linux x64 | `linux-x64.tar.gz` | `./Testra` | `./Testra.Cli` |
 | macOS Apple silicon | `osx-arm64.tar.gz` | `./Testra` | `./Testra.Cli` |
 
-1. Download the matching `release-<rid>` artifact and unpack the outer download. Find the desktop or CLI archive and `SHA256SUMS-<rid>.txt`.
+1. Download the desktop or CLI archive and `SHA256SUMS-<rid>.txt` from the matching release.
 2. Compare the archive digest with its manifest. For example, on Windows run `Get-FileHash .\Testra-desktop-win-x64.zip -Algorithm SHA256`. On Linux use `sha256sum -c SHA256SUMS-linux-x64.txt` with both archives present. On macOS use `shasum -a 256 -c SHA256SUMS-osx-arm64.txt`. A matching digest checks integrity. Verify the source of the artifact separately.
 3. Extract each product into a different empty directory. Both archives have a top-level `Testra` folder. Keep its files together and start the executable from that folder. The self-contained packages include .NET. A framework-dependent build needs the matching .NET 10 runtime.
 4. If the OS blocks execution, check the source and signing policy with your administrator. For upgrades, [back up first](operations.md#back-up-and-restore).
