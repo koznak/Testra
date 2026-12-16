@@ -49,8 +49,37 @@ jobs:
             $bytes = (Get-ChildItem -LiteralPath $path -Recurse -File | Measure-Object Length -Sum).Sum
             Write-Output "$path size: $bytes bytes"
           }
-      - name: Package desktop and CLI with samples and checksums
-        run: python scripts/package-release.py ${{ matrix.rid }} dist packages
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Ensure Inno Setup is available
+        if: runner.os == 'Windows'
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Package desktop installer and portable archives with checksums
+        run: python scripts/package-release.py ${{ matrix.rid }} dist packages --installer
+      - name: Install and start Windows desktop
+        if: runner.os == 'Windows'
+        run: |
+          $setup = Get-Item packages/*-Setup.exe
+          $target = Join-Path $env:RUNNER_TEMP TestraInstall
+          $result = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT /NORESTART /DIR=`"$target`"" -Wait -PassThru -WindowStyle Hidden
+          if ($result.ExitCode) { exit $result.ExitCode }
+          ./scripts/Measure-Desktop.ps1 -Executable "$target/Testra.exe" -Runs 1 -IdleSeconds 1 -OutputDirectory artifacts/installed
+      - name: Install Linux package and check launcher
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./packages/*.deb
+          test -x /usr/bin/testra
+      - name: Mount macOS disk image and verify app
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach packages/*.dmg -readonly -nobrowse
+          test -x /Volumes/Testra/Testra.app/Contents/MacOS/Testra
+          codesign --verify --deep /Volumes/Testra/Testra.app
+          hdiutil detach /Volumes/Testra
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.rid }}

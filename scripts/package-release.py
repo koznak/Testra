@@ -4,6 +4,7 @@ import hashlib
 from pathlib import Path
 import shutil
 import tempfile
+from installers import build
 
 
 def main():
@@ -11,6 +12,7 @@ def main():
     parser.add_argument("rid", choices=["win-x64", "osx-arm64", "linux-x64"])
     parser.add_argument("publish", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--installer", action="store_true")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     args.output.mkdir(parents=True, exist_ok=True)
@@ -41,6 +43,11 @@ def main():
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
         checksums.append(f"{digest.hexdigest()}  {archive.name}\n")
+    if args.installer:
+        installer = build(args.rid, args.publish / "desktop", args.output, "1.0.0")
+        with installer.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256")
+        checksums.append(f"{digest.hexdigest()}  {installer.name}\n")
     (args.output / f"SHA256SUMS-{args.rid}.txt").write_text("".join(checksums), encoding="ascii", newline="\n")
 
 
