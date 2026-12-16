@@ -14,11 +14,13 @@ if (args is ["--verify-restore", var fixture])
     Testra.Application.DependencyInjection.AddApplication(validationServices);
     validationServices.AddInfrastructure();
     validationServices.AddSingleton<Testra.App.Avalonia.Services.WorkbenchSessionStore>();
+    validationServices.AddSingleton<Testra.App.Avalonia.Services.ScenarioBaselines>();
     await using var validationProvider = validationServices.BuildServiceProvider();
     var vm = new Testra.App.Avalonia.ViewModels.MainViewModel(
         validationProvider.GetRequiredService<Testra.Application.Abstractions.Messaging.IMediator>(),
         new ImmediateDispatcher(),
-        validationProvider.GetRequiredService<Testra.App.Avalonia.Services.WorkbenchSessionStore>());
+        validationProvider.GetRequiredService<Testra.App.Avalonia.Services.WorkbenchSessionStore>(),
+        validationProvider.GetRequiredService<Testra.App.Avalonia.Services.ScenarioBaselines>());
     await vm.InitializeAsync();
     if (vm.OpenTabs.Count != 20 || vm.SelectedTab is not { IsDeferred: false } ||
         vm.OpenTabs.Count(tab => tab.IsDeferred) != 19 || vm.HistoryItems.Count != 0)

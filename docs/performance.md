@@ -32,6 +32,36 @@ For manual traces, set `TESTRA_STARTUP_TRACE` to a writable file path. Set
 database, sessions, and keys. Normal startup uses the default data directory when
 this override is absent.
 
+## Windows desktop benchmark, 16 December 2026
+
+Revision [e280b79](https://github.com/koznak/Testra/commit/e280b798ac3aaf9235e84d0148f7e517f360f159), framework-dependent Release, default software rendering, Windows x64 build 26300, 20 logical processors. Download the [fresh samples](performance/e280b79-fresh.json) and [seeded samples](performance/e280b79-seeded.json) for individual timings, process metrics, startup traces and executable digest.
+
+Each row summarizes five launches. Values are medians with the full range for wall time to the application's ready signal. Private memory and working set are separate measurements in MiB. CPU is process time during roughly five idle seconds.
+
+| Workspace | Launch | Ready seconds (range) | Idle private | Idle working set | Sampled startup peak working set | Idle CPU ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Fresh | First | 2.84 (2.73–6.78) | 76.2 | 169.7 | 177.1 | 93.8 |
+| Fresh | Repeat | 2.88 (2.73–5.54) | 75.9 | 168.5 | 174.4 | 109.4 |
+| Seeded | First | 3.39 (3.21–3.77) | 96.6 | 191.1 | 198.6 | 125.0 |
+| Seeded | Repeat | 3.50 (3.27–3.56) | 96.1 | 190.9 | 190.1 | 125.0 |
+
+Each pair starts in a new directory, empty or copied from a fixture containing 2,000 requests, 20 folders, 1,000 history entries and 20 tabs. Repeat uses the same workspace. The OS may cache files. Sampling stops at ready for the startup peak, so idle memory can exceed it. Two first launches on fresh workspaces took over six seconds. All samples are included. These measurements describe one machine under variable load. They do not establish a cross-platform guarantee or a current comparison with another client.
+
+### Reproduce the measurement
+
+Use the updated fixture utility in this checkout with the .NET 10 SDK and new output paths. The verification command exercises workspace restoration. Use a separate copy for verification to preserve the original fixture.
+
+```powershell
+dotnet publish src/Testra.App.Avalonia -c Release --self-contained false -o artifacts/measure/desktop
+dotnet run --project scripts/PerformanceFixture -c Release -- artifacts/measure/fixture
+Copy-Item artifacts/measure/fixture artifacts/measure/check -Recurse
+dotnet run --project scripts/PerformanceFixture -c Release -- --verify-restore artifacts/measure/check
+./scripts/Measure-Desktop.ps1 -Executable artifacts/measure/desktop/Testra.exe -Runs 5 -IdleSeconds 5 -OutputDirectory artifacts/measure/fresh
+./scripts/Measure-Desktop.ps1 -Executable artifacts/measure/desktop/Testra.exe -Runs 5 -IdleSeconds 5 -Fixture artifacts/measure/fixture -OutputDirectory artifacts/measure/seeded
+```
+
+The sections below preserve earlier experiments. Compare results only when the launch signal, workspace, build type and idle interval match.
+
 ## Baseline on master
 
 These are medians of three runs on the same Windows x64 machine, with three
@@ -160,3 +190,15 @@ device. Later loopback checks measured median large-response tab switching aroun
 39 ms across five switches. The runs were sequential with variable load and some
 overlapping test work. Treat timings as directional. Startup measurements precede
 Test Studio and do not measure the cost of an open Studio window.
+
+## Historical comparison with Postman
+
+On 10 December 2026 a Release build of Testra (`698fdd5`) and Postman 12.31.6 were cold-started three times each on a Dell XPS 15 9530 (13th Gen Core i9-13900H, 64 GB). The bars are the median. The mark on each bar is the lowest and highest run.
+
+![Cold start and idle memory for Testra and Postman 12.31.6](images/postman-comparison.png)
+
+Testra's window was ready in **3.0 seconds** (2.7–3.5) and was using **212 MB** (207–219) fifteen seconds later. Postman's workspace window was ready in **10.5 seconds** (8.4–12.7) and was using **1,049 MB** (1,047–1,053).
+
+The clock starts at process launch and stops when the main window is visible and showing a workspace. Postman is the whole process tree (five processes on these runs). Testra is the one `Testra.exe`. Memory is the sum of working sets. Opening ten more blank request tabs in Testra, on top of the scratch tab it opens at launch, brought the working set to **242 MB** (238–245). Postman's new-request control could not be driven repeatably on this workspace, so that step is left off the chart.
+
+Testra loaded its local database (`testra.db`, 120 KB). Postman loaded the existing local profile. The workspace store is about 380 KB, inside a 111 MB roaming profile that also holds Chromium cache. The numbers are from this PC on this date, and they cover start time and memory only.
