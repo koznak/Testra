@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "steps": [
+    {
+      "name": "Create a sample item",
+      "method": "POST",
+      "url": "http://127.0.0.1:28765/items",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "query": [],
+      "body": "{\"name\":\"sample\"}",
+      "assertions": [
+        {
+          "kind": "status",
+          "expected": "201"
+        },
+        {
+          "kind": "jsonEquals",
+          "path": "$.id",
+          "expected": "7"
+        },
+        {
+          "kind": "jsonEquals",
+          "path": "$.state",
+          "expected": "ready"
+        }
+      ],
+      "captures": [],
+      "requiresApproval": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "path": "items.testra.json",
+      "tags": [
+        "smoke"
+      ]
+    }
+  ]
+}

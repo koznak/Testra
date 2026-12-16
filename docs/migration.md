@@ -4,9 +4,9 @@
 
 Open **Testra** from the extracted desktop package. Select **Import**, choose
 [postman.json](../examples/postman.json), review the two requests and confirm.
-Select no environment in a clean workspace. Right-click **Posts** and choose **Run requests…**.
+Select no environment in a clean workspace. Right-click **Posts** and choose **Run requestsâ€¦**.
 The first GET captures an author ID. The next GET checks that the author's username is Bret.
-The example contacts JSONPlaceholder. **Run with CSV or JSON…** and
+The example contacts JSONPlaceholder. **Run with CSV or JSONâ€¦** and
 [posts.csv](../examples/posts.csv) repeat the pair twice.
 
 From the extracted CLI package on Windows, run

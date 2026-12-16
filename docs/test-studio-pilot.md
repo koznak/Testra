@@ -9,7 +9,7 @@ test workspace. Stop at any time and delete your worksheet if you withdraw.
 Start `python scripts/pilot-api.py`. Use this request in both rounds.
 
 ```sh
-curl -X POST http://127.0.0.1:18765/items -H "Content-Type: application/json" -d '{"name":"sample"}'
+curl -X POST http://127.0.0.1:28765/items -H "Content-Type: application/json" -d '{"name":"sample"}'
 ```
 
 The success contract requires HTTP 201 and `$.state` equal to `ready`. A missing or

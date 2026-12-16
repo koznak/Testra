@@ -25,7 +25,14 @@ def main():
             shutil.copytree(source, staging)
             shutil.copytree(root / "examples", staging / "examples")
             (staging / "docs").mkdir()
-            shutil.copy(root / "docs/migration.md", staging / "docs")
+            for name in ("migration.md", "user-guide.md", "cli.md", "operations.md", "test-studio-pilot.md"):
+                shutil.copy(root / "docs" / name, staging / "docs")
+            (staging / "docs/images").mkdir()
+            for name in ("testra-home.png", "scenario-diagnosis.png"):
+                shutil.copy(root / "docs/images" / name, staging / "docs/images")
+            (staging / "scripts").mkdir()
+            shutil.copy(root / "scripts/pilot-api.py", staging / "scripts")
+            shutil.copy(root / "SECURITY.md", staging)
             shutil.copy(root / "LICENSE", staging)
             archive = Path(shutil.make_archive(str(args.output / f"Testra-{folder}-{args.rid}"),
                                                "zip" if windows else "gztar", temp, "Testra"))

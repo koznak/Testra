@@ -31,8 +31,15 @@ class PilotApi(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    with HTTPServer(("127.0.0.1", 18765), PilotApi) as server:
-        print("POST http://127.0.0.1:18765/items   Ctrl+C to stop")
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run the Testra loopback sample API.")
+    parser.add_argument("--port", type=int, default=28765)
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("Choose a port between 1 and 65535.")
+    with HTTPServer(("127.0.0.1", args.port), PilotApi) as server:
+        print(f"POST http://127.0.0.1:{args.port}/items   Ctrl+C to stop")
         try:
             server.serve_forever()
         except KeyboardInterrupt:
